@@ -45,13 +45,26 @@ const PUSH_ROUTES = {
   FruitValuesStack: { screen: 'ValuesHome', pop: true },
 };
 
+// Push routes inside a tab's own stack, as navigate() arguments. 'News'
+// (2026-11-26) opens More ▸ News for news-post pushes (data.type 'news');
+// `initial: false` keeps the More hub under it so Back lands there. Builds
+// before this ignore the route and just open the app.
+const NESTED_PUSH_ROUTES = {
+  News: ['Home', { screen: 'More', params: { screen: 'MoreNews', initial: false } }],
+};
+
+const isPushRoute = (route) =>
+  typeof route === 'string' &&
+  (Object.prototype.hasOwnProperty.call(PUSH_ROUTES, route) ||
+    Object.prototype.hasOwnProperty.call(NESTED_PUSH_ROUTES, route));
+
 // A cold-start tap can arrive before the NavigationContainer exists (or while
 // onboarding is still on screen); it waits here until onNavigationReady.
 let pendingPushRoute = null;
 
 /** Open the screen a tapped notification points to, if it is allowlisted. */
 export function openPushRoute(route) {
-  if (typeof route !== 'string' || !Object.prototype.hasOwnProperty.call(PUSH_ROUTES, route)) {
+  if (!isPushRoute(route)) {
     return;
   }
   if (!navigationRef.isReady()) {
@@ -60,6 +73,10 @@ export function openPushRoute(route) {
   }
   pendingPushRoute = null;
   try {
+    if (Object.prototype.hasOwnProperty.call(NESTED_PUSH_ROUTES, route)) {
+      navigationRef.navigate(...NESTED_PUSH_ROUTES[route]);
+      return;
+    }
     navigationRef.navigate(route, PUSH_ROUTES[route], { pop: true });
   } catch (_) {
     // Never let a notification tap crash the app.

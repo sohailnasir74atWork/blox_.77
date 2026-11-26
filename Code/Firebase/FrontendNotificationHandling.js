@@ -27,6 +27,9 @@ const messaging = getMessaging();
 const openFromNotificationData = (data) => {
   if (data?.type === VALUE_UPDATES_TYPE && typeof data?.route === 'string') {
     openPushRoute(data.route);
+  } else if (data?.type === 'news' && data?.route === 'News') {
+    // News-post pushes (2026-11-26): open More ▸ News.
+    openPushRoute('News');
   }
 };
 
@@ -180,10 +183,15 @@ const NotificationHandler = () => {
         const dmExtras = type === 'private_message' && data?.chatId
           ? { id: `dm_${data.chatId}` }
           : {};
+        // News-post pushes keep their type + route so a tap opens More ▸ News.
+        const newsExtras = type === 'news' && data?.route === 'News'
+          ? { id: 'news', data: { type: 'news', route: 'News' } }
+          : {};
 
         await notifee.displayNotification({
           ...valuesUpdateExtras,
           ...dmExtras,
+          ...newsExtras,
           title: notificationTitle,
           body: notificationBody,
           android: {
