@@ -34,7 +34,7 @@ import { useGlobalState, modGateText } from '../GlobelStats';
 import { useLocalState } from '../LocalGlobelStats';
 import FontAwesome from 'react-native-vector-icons/FontAwesome6';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { bannerAware, FLOATING_BUTTON_ICON_SIZE, FLOATING_BUTTON_RIGHT, aboveBanner } from '../Helper/floatingButtonLayout';
+import { bannerAware, FLOATING_BUTTON_RIGHT, aboveBanner } from '../Helper/floatingButtonLayout';
 import { useBannerHeight } from '../Ads/bannerHeight';
 import PostCard from './componenets/PostCard';
 import UploadModal from './componenets/UploadModal';
@@ -868,7 +868,12 @@ const DesignFeedScreen = ({ route }) => {
             onPress={handleFeedScrollToTop}
             activeOpacity={0.8}
           >
-            <Ionicons name="chevron-up-circle" size={FLOATING_BUTTON_ICON_SIZE} color={'#3b82f6'} />
+            {/* A filled circle the same size as the "+" (2026-11-27, as Adopt
+                Me): the chevron-up-circle glyph drew its circle smaller than
+                its box, so the pair looked like two sizes. */}
+            <View style={[styles.fabInner, styles.scrollTopInner]}>
+              <Ionicons name="chevron-up" size={22} color="#fff" />
+            </View>
           </TouchableOpacity>
         )}
 
@@ -878,7 +883,7 @@ const DesignFeedScreen = ({ route }) => {
         <TouchableOpacity
           style={[
             styles.fab,
-            { bottom: bannerAware(aboveBanner(bannerHeight), !!(localState?.isPro || proGranted), bannerHeight) + (showScrollTop ? FLOATING_BUTTON_ICON_SIZE + 12 : 0) },
+            { bottom: bannerAware(aboveBanner(bannerHeight), !!(localState?.isPro || proGranted), bannerHeight) + (showScrollTop ? FAB_SIZE + 12 : 0) },
           ]}
           onPress={() => user?.id ? setModalVisible(true) : setSigninDrawerVisible(true)}
           activeOpacity={0.85}
@@ -909,6 +914,9 @@ const DesignFeedScreen = ({ route }) => {
   );
 };
 
+// The "+" and the scroll-to-top circle share one size (2026-11-27).
+const FAB_SIZE = 54;
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -931,9 +939,9 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
   },
   fabInner: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
+    width: FAB_SIZE,
+    height: FAB_SIZE,
+    borderRadius: FAB_SIZE / 2,
     backgroundColor: config.colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
@@ -942,6 +950,10 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.45,
     shadowRadius: 10,
     elevation: 8,
+  },
+  scrollTopInner: {
+    backgroundColor: '#3b82f6',
+    shadowColor: '#3b82f6',
   },
   skeletonPost: {
     height: 180,

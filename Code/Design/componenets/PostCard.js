@@ -184,6 +184,16 @@ const PostCard = ({ item, userId, onReaction, localState, appdatabase, onDelete,
   }, [item, onReaction]);
 
   const s = useMemo(() => getStyles(isDark), [isDark]);
+  // Tag pills (cleaner feed 2026-11-27): beside the text on text-only posts.
+  const tagPills = (item.selectedTags || []).map((tag, idx) => {
+    const cfg = getTagConfig(tag);
+    return (
+      <View key={idx} style={[s.overlayPill, { backgroundColor: cfg.color }]}>
+        <FontAwesome6 name={cfg.icon} size={9} color="#fff" solid />
+        <Text style={s.overlayPillText}>{getTagLabel(tag)}</Text>
+      </View>
+    );
+  });
   const formattedTime = item.createdAt ? dayjs(item.createdAt.toDate()).fromNow() : t('chat.anonymous');
   const hasNoImages = !Array.isArray(item.imageUrl) || item.imageUrl.length === 0;
 
@@ -228,23 +238,29 @@ const PostCard = ({ item, userId, onReaction, localState, appdatabase, onDelete,
           <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4 }}>
             <Text style={s.name} numberOfLines={1}>{item.displayName}</Text>
             <RoleBadges userItem={item} cacheVersion={profileVersion} />
-            {item.isPro && (
-              <Image resizeMethod="resize" source={require('../../../assets/pro.png')} style={s.badge} />
-            )}
-            {item.robloxUsernameVerified && (
-              <Image resizeMethod="resize" source={require('../../../assets/verification.png')} style={s.badge} />
-            )}
             {(() => {
+              // Image badges capped at 2 with "+N" (cleaner feed 2026-11-27, as Adopt Me).
               const hasRecentWin =
                 !!item?.hasRecentGameWin ||
                 (typeof item?.lastGameWinAt === 'number' &&
                   Date.now() - item.lastGameWinAt <= 24 * 60 * 60 * 1000);
-              return hasRecentWin ? (
-                <Image resizeMethod="resize" source={require('../../../assets/trophy.webp')} style={s.badge} />
-              ) : null;
+              const imgs = [
+                item.isPro && require('../../../assets/pro.png'),
+                item.robloxUsernameVerified && require('../../../assets/verification.png'),
+                hasRecentWin && require('../../../assets/trophy.webp'),
+              ].filter(Boolean);
+              return (
+                <>
+                  {imgs.slice(0, 2).map((src, i) => (
+                    <Image key={i} resizeMethod="resize" source={src} style={s.badge} />
+                  ))}
+                  {imgs.length > 2 && <Text style={s.moreBadges}>+{imgs.length - 2}</Text>}
+                </>
+              );
             })()}
+            {/* Time on the name line (cleaner feed 2026-11-27; was its own line). */}
+            <Text style={[s.time, s.timeInline]} numberOfLines={1}>{formattedTime}</Text>
           </View>
-          <Text style={s.time}>{formattedTime}</Text>
         </TouchableOpacity>
 
         {/* Kebab menu */}
@@ -300,27 +316,26 @@ const PostCard = ({ item, userId, onReaction, localState, appdatabase, onDelete,
       {/* ── Text-only: tags in flow above description ── */}
       {hasNoImages && (
         <View style={s.textOnlyWrapper}>
-          {item.selectedTags?.length > 0 && (
-            <View style={s.tagsRow}>
-              {item.selectedTags.map((tag, idx) => {
-                const cfg = getTagConfig(tag);
-                return (
-                  <View key={idx} style={[s.overlayPill, { backgroundColor: cfg.color }]}>
-                    <FontAwesome6 name={cfg.icon} size={9} color="#fff" solid />
-                    <Text style={s.overlayPillText}>{getTagLabel(tag)}</Text>
-                  </View>
-                );
-              })}
-            </View>
+          {item.selectedTags?.length > 0 && !item?.desc && (
+            <View style={s.tagsRow}>{tagPills}</View>
           )}
           {!!item?.desc && (
-            // 🌐 translate the post text (2026-11-27).
-            <TranslatableText source="posts"
-              text={item.desc}
-              isMine={!!userId && userId === item.userId}
-              isDarkMode={isDark}
-              renderText={(str) => <Text style={s.desc}>{str}</Text>}
-            />
+            // Text on the left, tag(s) on the right beside the first line
+            // (owner 2026-11-27: tags stay on the right, no line of their own).
+            // The text sits in a flex:1/minWidth:0 box so it never squeezes
+            // to zero width. The untapped 🌐 sits at the end of the text.
+            <View style={s.textWithTags}>
+              <View style={s.textFlex}>
+                <TranslatableText source="posts"
+                  text={item.desc}
+                  isMine={!!userId && userId === item.userId}
+                  isDarkMode={isDark}
+                  inlineGlobe
+                  renderText={(str) => <Text style={s.desc}>{str}</Text>}
+                />
+              </View>
+              {item.selectedTags?.length > 0 && <View style={s.sideTags}>{tagPills}</View>}
+            </View>
           )}
         </View>
       )}
@@ -381,6 +396,7 @@ const PostCard = ({ item, userId, onReaction, localState, appdatabase, onDelete,
             text={item.desc}
             isMine={!!userId && userId === item.userId}
             isDarkMode={isDark}
+            inlineGlobe
             renderText={(str) => <Text style={s.desc}>{str}</Text>}
           />
         </View>
@@ -388,21 +404,6 @@ const PostCard = ({ item, userId, onReaction, localState, appdatabase, onDelete,
 
       {hasNoImages && (
         <ReportModal visible={showReportModal} onClose={() => setShowReportModal(false)} item={item} />
-      )}
-
-      {/* ── Reaction Summary ── */}
-      {reactionCounts.length > 0 && (
-        <View style={s.reactionSummary}>
-          {reactionCounts.map(([emoji, count]) => (
-            <View key={emoji} style={[s.reactionChip, mergedReactions[userId] === emoji && s.reactionChipActive]}>
-              <Text style={{ fontSize: 11 }}>{emoji}</Text>
-              <Text style={s.reactionChipCount}>{count}</Text>
-            </View>
-          ))}
-          {totalReactions > 0 && (
-            <Text style={s.totalReactionsText}>{t('feed.post_card.reactions', { count: totalReactions })}</Text>
-          )}
-        </View>
       )}
 
       {/* ── Action Bar ── */}
@@ -418,6 +419,10 @@ const PostCard = ({ item, userId, onReaction, localState, appdatabase, onDelete,
             {totalReactions > 0 && (
               <Text style={[s.actionBtnLabel, myReaction && { color: '#EF4444' }]}>{totalReactions}</Text>
             )}
+            {/* Other players' reactions, inside the button (was a separate row, 2026-11-27). */}
+            {reactionCounts.filter(([emoji]) => emoji !== myReaction).slice(0, 3).map(([emoji]) => (
+              <Text key={emoji} style={s.reactionInBtn}>{emoji}</Text>
+            ))}
           </TouchableOpacity>
         </Animated.View>
 
@@ -579,6 +584,12 @@ const getStyles = (isDark) =>
     },
 
     /* Text-only wrapper */
+    textWithTags: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
+    textFlex: { flex: 1, minWidth: 0 },
+    sideTags: { alignItems: 'flex-end', gap: 4, paddingTop: 2 },
+    timeInline: { marginLeft: 'auto', paddingLeft: 6, marginTop: 0 },
+    moreBadges: { fontSize: 11, fontWeight: '700', color: isDark ? '#94a3b8' : '#64748b' },
+    reactionInBtn: { fontSize: 11 },
     textOnlyWrapper: {
       paddingHorizontal: 14,
       paddingBottom: 10,
