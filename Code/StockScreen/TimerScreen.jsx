@@ -14,6 +14,13 @@ import { useTranslation } from 'react-i18next';
 import { showSuccessMessage, showWarningMessage } from '../Helper/MessageHelper';
 import InterstitialAdManager from '../Ads/IntAd';
 import BannerAdComponent from '../Ads/bannerAds';
+import { trackGrowthEvent } from '../Helper/growthAnalytics';
+// Stock analytics (owner 2026-11-27: until now the screen logged only its
+// screen_view). Events: stock_alert_toggle {kind all|fruits, on, result},
+// stock_fruit_add / stock_fruit_remove {fruit, count, pro},
+// stock_fruit_limit {count} (the free 3-fruit limit), stock_picker_open,
+// stock_refresh {source button|pull}.
+const fruitName = (f) => String((f && (f.name || f.Name)) || '').slice(0, 60);
 
 
 const TimerScreen = ({ selectedTheme }) => {
@@ -81,6 +88,7 @@ const TimerScreen = ({ selectedTheme }) => {
 
   const openDrawer = () => {
     triggerHapticFeedback('impactLight');
+    trackGrowthEvent('stock_picker_open', { count: (user?.selectedFruits || []).length });
     setDrawerVisible(true);
   };
 
@@ -102,6 +110,7 @@ const TimerScreen = ({ selectedTheme }) => {
     }
 
     if ((!localState.isPro && !stockNotifierPurchase) && selectedFruits.length >= 3) {
+      trackGrowthEvent('stock_fruit_limit', { count: selectedFruits.length, fruit: fruitName(fruit) });
       Alert.alert(
         t('stock.timer_screen.limit_title'),
         t('stock.timer_screen.limit_body'),
@@ -113,6 +122,7 @@ const TimerScreen = ({ selectedTheme }) => {
     const addFruitAndClose = async () => {
       const updatedFruits = [...selectedFruits, fruit];
       await updateLocalStateAndDatabase('selectedFruits', updatedFruits);
+      trackGrowthEvent('stock_fruit_add', { fruit: fruitName(fruit), count: updatedFruits.length, pro: localState.isPro || stockNotifierPurchase ? 1 : 0 });
       showSuccessMessage(t("home.alert.success"), t("stock.fruit_selected"));
       setTimeout(() => {
         closeDrawer();
@@ -122,7 +132,8 @@ const TimerScreen = ({ selectedTheme }) => {
     addFruitAndClose();
   };
 
-  const handleRefresh = async () => {
+  const handleRefresh = async (source) => {
+    trackGrowthEvent('stock_refresh', { source: source === 'button' ? 'button' : 'pull' });
     setRefreshing(true);
     try {
       await reload();
@@ -138,18 +149,21 @@ const TimerScreen = ({ selectedTheme }) => {
     const selectedFruits = user.selectedFruits || [];
     const updatedFruits = selectedFruits.filter((item) => item.name !== fruit.name);
     updateLocalStateAndDatabase('selectedFruits', updatedFruits);
+    trackGrowthEvent('stock_fruit_remove', { fruit: fruitName(fruit), count: updatedFruits.length, pro: localState.isPro || stockNotifierPurchase ? 1 : 0 });
   };
 
   const toggleSwitch = async () => {
     try {
       const permissionGranted = await requestPermission();
-      if (!permissionGranted) return;
+      if (!permissionGranted) { trackGrowthEvent('stock_alert_toggle', { kind: 'all', result: 'no_permission' }); return; }
 
       if (user.id == null) {
+        trackGrowthEvent('stock_alert_toggle', { kind: 'all', result: 'sign_in' });
         setisSigninDrawerVisible(true);
       } else {
         const currentValue = user.isReminderEnabled;
         updateLocalStateAndDatabase('isReminderEnabled', !currentValue);
+        trackGrowthEvent('stock_alert_toggle', { kind: 'all', on: currentValue ? 0 : 1, result: 'ok' });
       }
     } catch (error) {}
   };
@@ -157,13 +171,15 @@ const TimerScreen = ({ selectedTheme }) => {
   const toggleSwitch2 = async () => {
     try {
       const permissionGranted = await requestPermission();
-      if (!permissionGranted) return;
+      if (!permissionGranted) { trackGrowthEvent('stock_alert_toggle', { kind: 'fruits', result: 'no_permission' }); return; }
 
       if (user?.id == null) {
+        trackGrowthEvent('stock_alert_toggle', { kind: 'fruits', result: 'sign_in' });
         setisSigninDrawerVisible(true);
       } else {
         const currentValue = user.isSelectedReminderEnabled;
         updateLocalStateAndDatabase('isSelectedReminderEnabled', !currentValue);
+        trackGrowthEvent('stock_alert_toggle', { kind: 'fruits', on: currentValue ? 0 : 1, result: 'ok' });
       }
     } catch (error) {}
   };
@@ -293,7 +309,7 @@ const TimerScreen = ({ selectedTheme }) => {
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
             refreshControl={
-              <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
+              <RefreshControl refreshing={refreshing} onRefresh={() => handleRefresh('pull')} />
             }
           >
             {/* ── Notification Settings Card ── */}
@@ -393,7 +409,7 @@ const TimerScreen = ({ selectedTheme }) => {
             />
 
             {/* ── Refresh Button ── */}
-            <TouchableOpacity style={styles.refreshBtn} onPress={handleRefresh} activeOpacity={0.8}>
+            <TouchableOpacity style={styles.refreshBtn} onPress={() => handleRefresh('button')} activeOpacity={0.8}>
               <Icon name="refresh" size={18} color="white" />
               <Text style={styles.refreshBtnText}>{t('stock.timer_screen.refresh')}</Text>
             </TouchableOpacity>
