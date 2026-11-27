@@ -173,3 +173,6 @@ exports.raidStart = raid.raidStart;
 exports.raidFinish = raid.raidFinish;
 exports.raidRewarded = raid.raidRewarded;
 exports.raidLeaderboard = raid.raidLeaderboard;
+
+// New-poll push to every device (2026-11-27, as Adopt Me / MM2; polls live in Supabase).
+exports.notifyNewPoll = require('./notifyNewPoll').notifyNewPoll;
