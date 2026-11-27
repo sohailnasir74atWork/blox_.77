@@ -29,6 +29,7 @@ import { requestTrackingPermission, getTrackingStatus } from 'react-native-track
 import AttPrimer from './Code/AppHelper/AttPrimer';
 import EmailOptInGate from './Code/AppHelper/EmailOptInGate';
 import DateOfBirthModal from './Code/AppHelper/DateOfBirthModal';
+import TranslationHost from './Code/ChatScreen/translation/TranslationHost';
 import useDobGate from './Code/AppHelper/useDobGate';
 import { gatherAdsConsent, openAdsGate } from './Code/Ads/init';
 import { installLeaveAppGuard } from './Code/Ads/leaveAppGuard';
@@ -522,6 +523,9 @@ function App() {
           onSubmit={dobGate.submit}
           isDarkMode={theme === 'dark'}
         />
+        {/* Chat / review translation: settings sync + the Pro offer
+            (Code/ChatScreen/translation). One for the whole app. */}
+        <TranslationHost />
       </Animated.View>
     </View>
   );

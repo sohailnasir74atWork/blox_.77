@@ -1,25 +1,17 @@
-// Chat translation (Google Translate v2), one copy for the app: the public
-// chat (ChatScreen/GroupChat/MessagesList), private chat (PrivateMessageList)
-// and the staff tools (Admin Dashboard chat viewer, reports queue —
-// AppHelper/TranslatableText).
+// Chat translation network call (ported from MM2 / Adopt Me, 2026-11-27).
+// Used by Code/ChatScreen/translation/translationStore.js (chat bubbles,
+// profile reviews) and by the staff tools through translateText /
+// translateMany (AppHelper/TranslatableText, Admin Dashboard "Translate all").
 //
-// Goes through functions/translate.js (translateMessages) first: it keeps
-// every translation for 30 days, so a repeat tap or the same public message
-// translated by many players is billed once. If the function can't be reached
-// (signed out, network, error) the old direct call with `apiKey` still works.
+// Goes ONLY through the translateChat Cloud Function (functions/
+// translateChat.js): Gemini, the daily limits counted per player on the
+// server (staff get the Pro limit), every translation cached there for 30
+// days. No Google Translate and no RTDB /api key in this build (owner
+// decision 2026-11-26). Builds before this one call translateMessages
+// (Google) and are unchanged.
 //
 // Fruit names are swapped for placeholders before sending and put back
 // after, so "leopard for dough" doesn't come back as animals and pastry.
-// No limits here: callers decide (players have a daily cap, staff none).
-// `apiKey` is useGlobalState().api.
-import axios from 'axios';
-
-const TRANSLATE_FN_URL = 'https://us-central1-fruiteblocks.cloudfunctions.net/translateMessages';
-
-const TRANSLATE_URL = 'https://translation.googleapis.com/language/translate/v2';
-// Google accepts up to 128 segments per request; stay well under.
-const BATCH = 50;
-
 export const FRUIT_KEYWORDS = [
   'rocket', 'spin', 'chop', 'spring', 'bomb', 'spike', 'blade',
   'smoke', 'flame', 'ice', 'sand', 'dark', 'diamond', 'falcon',
@@ -29,112 +21,147 @@ export const FRUIT_KEYWORDS = [
   'gas', 'dragon', 'leopard', 'kitsune', 'mammoth', 't-rex', 'yeti', 'perm', 'west', 'east', 'gamepass', 'skin', 'chromatic', 'permanent', 'Fruit Storage', 'game pass', 'Eagle', 'Creation', 'gamepass'
 ];
 
-const KEYWORD_RES = FRUIT_KEYWORDS.map((word) => new RegExp(`\\b${word}\\b`, 'gi')); // full word, any case
+const TRANSLATE_FN_URL = 'https://us-central1-fruiteblocks.cloudfunctions.net/translateChat';
+const TIMEOUT_MS = 20000; // a cold start of the function can take ~5 s
+export const MAX_BATCH = 20; // server MAX_TEXTS
+export const MAX_TEXT_CHARS = 2000; // server MAX_TEXT_CHARS
+export const MAX_BATCH_CHARS = 8000; // server MAX_TOTAL_CHARS
 
-const mask = (text) => {
+const KEYWORD_RES = FRUIT_KEYWORDS.map((word, index) => ({
+  re: new RegExp(`\\b${word}\\b`, 'gi'),
+  placeholder: `__FRUIT_${index}__`,
+  word,
+}));
+
+export const maskItemNames = (text) => {
   const placeholders = {};
   let masked = String(text);
-  KEYWORD_RES.forEach((re, index) => {
-    const placeholder = `__FRUIT_${index}__`;
-    masked = masked.replace(re, placeholder);
-    placeholders[placeholder] = FRUIT_KEYWORDS[index];
+  KEYWORD_RES.forEach(({ re, placeholder, word }) => {
+    if (re.test(masked)) {
+      re.lastIndex = 0;
+      masked = masked.replace(re, placeholder);
+      placeholders[placeholder] = word;
+    }
+    re.lastIndex = 0;
   });
   return { masked, placeholders };
 };
 
-const unmask = (translated, placeholders) => {
+export const unmaskItemNames = (translated, placeholders) => {
   let out = translated;
   Object.entries(placeholders).forEach(([placeholder, word]) => {
-    out = out.replace(new RegExp(placeholder, 'g'), word);
+    out = out.split(placeholder).join(word);
   });
   return out;
 };
 
-// Masked texts → translations (same order, null per failure), or null when
-// the function can't be used at all and the caller should call Google itself.
-async function viaFunction(maskedTexts, targetLang) {
-  // Required here, not at the top: keeps this module loadable in Jest without
-  // the native auth module (PrivateMessageList's render test imports it).
+const parseItems = (json, masks) => {
+  const tr = Array.isArray(json?.translations) ? json.translations : [];
+  const same = Array.isArray(json?.same) ? json.same : [];
+  const from = Array.isArray(json?.from) ? json.from : [];
+  return masks.map((m, i) => (typeof tr[i] === 'string'
+    ? { t: unmaskItemNames(tr[i], m.placeholders), same: same[i] === true, from: typeof from[i] === 'string' ? from[i] : null }
+    : null));
+};
+
+/**
+ * Translate up to MAX_BATCH chat messages into `targetLang`. Never throws.
+ * @returns {Promise<{
+ *   status: 'ok' | 'limit' | 'failed',
+ *   items: Array<{ t: string, same: boolean, from: string|null } | null>,
+ *   remaining?: number|null, unlimited?: boolean
+ * }>}  items is in the same order as `texts` (null = not translated)
+ */
+// `srcs` (optional): the screen each text came from, for the server's usage
+// stats (translate_stats). Same order as `texts`.
+export async function translateBatch(texts, targetLang, srcs) {
+  const none = { status: 'failed', items: texts.map(() => null) };
+  if (!texts.length || !targetLang) return none;
+  // Required here, not at the top: keeps this module loadable in Jest
+  // without the native auth module.
   const { getAuth, getIdToken } = require('@react-native-firebase/auth');
   const user = getAuth().currentUser;
-  if (!user) return null;
-  const send = async (forceRefresh) => fetch(TRANSLATE_FN_URL, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${await getIdToken(user, forceRefresh)}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ q: maskedTexts, target: targetLang }),
-  });
+  if (!user) return none;
+
+  const masks = texts.map(maskItemNames);
+  const send = async (forceRefresh) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+    try {
+      return await fetch(TRANSLATE_FN_URL, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${await getIdToken(user, forceRefresh)}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ q: masks.map((m) => m.masked), target: targetLang, ...(srcs ? { src: srcs } : {}) }),
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
   try {
     let res = await send(false);
     if (res.status === 401) res = await send(true);
-    if (!res.ok) return null;
+    if (res.status === 429) {
+      const json = await res.json().catch(() => ({}));
+      return { status: 'limit', items: parseItems(json, masks), remaining: 0, unlimited: json?.unlimited === true };
+    }
+    if (!res.ok) return none;
     const json = await res.json();
-    return Array.isArray(json?.translations) ? json.translations : null;
+    return {
+      status: 'ok',
+      items: parseItems(json, masks),
+      remaining: typeof json.remaining === 'number' ? json.remaining : null,
+      unlimited: json.unlimited === true,
+    };
   } catch (err) {
-    if (__DEV__) console.warn('translateMessages unavailable, calling Google directly:', err?.message || err);
-    return null;
+    if (__DEV__) console.warn('translateChat unreachable:', err?.message || err);
+    return none;
   }
 }
+
+
+// ── Staff tools (no player limit in the UI; the server gives staff the Pro limit) ──
 
 /**
  * Translate one text into `targetLang`. Never throws.
  * @returns {Promise<string|null>} null on any failure (callers show their own message)
  */
-export async function translateText(text, { apiKey, targetLang }) {
+export async function translateText(text, { targetLang } = {}) {
   if (!text || !targetLang) return null;
-  const { masked, placeholders } = mask(text);
-  const cached = await viaFunction([masked], targetLang);
-  if (typeof cached?.[0] === 'string') return unmask(cached[0], placeholders);
-  if (!apiKey) return null;
-  try {
-    const response = await axios.post(TRANSLATE_URL, {}, {
-      // format 'text': plain text back, not HTML entities (&#39; …).
-      params: { q: masked, target: targetLang, key: apiKey, format: 'text' },
-    });
-    const translated = response?.data?.data?.translations?.[0]?.translatedText;
-    return typeof translated === 'string' ? unmask(translated, placeholders) : null;
-  } catch (err) {
-    // Network / quota errors: no red box in production.
-    if (__DEV__) console.error('Translation Error:', err?.message || err);
-    return null;
-  }
+  const r = await translateBatch([String(text).slice(0, MAX_TEXT_CHARS)], targetLang, ['staff_tools']);
+  return r.items[0]?.t ?? null;
 }
 
 /**
- * Translate many texts in as few requests as possible ("Translate all").
- * Never throws. Same order as `texts`; null where a text failed or was empty.
+ * Translate many texts ("Translate all"). Never throws. Same order as
+ * `texts`; null where a text failed, was empty or the daily limit was hit.
  * @returns {Promise<Array<string|null>>}
  */
-export async function translateMany(texts, { apiKey, targetLang }) {
+export async function translateMany(texts, { targetLang } = {}) {
   const out = texts.map(() => null);
   if (!targetLang) return out;
-  const todo = texts.map((t, i) => [i, t]).filter(([, t]) => typeof t === 'string' && t.trim());
-  for (let start = 0; start < todo.length; start += BATCH) {
-    const chunk = todo.slice(start, start + BATCH).map(([i, t]) => ({ i, ...mask(t) }));
-    const cached = await viaFunction(chunk.map((c) => c.masked), targetLang);
-    if (cached) {
-      chunk.forEach((c, j) => {
-        if (typeof cached[j] === 'string') out[c.i] = unmask(cached[j], c.placeholders);
-      });
-      continue;
+  const todo = texts
+    .map((t, i) => [i, typeof t === 'string' ? t.trim().slice(0, MAX_TEXT_CHARS) : ''])
+    .filter(([, t]) => t);
+  let chunk = [];
+  let chars = 0;
+  const run = async () => {
+    if (!chunk.length) return true;
+    const r = await translateBatch(chunk.map(([, t]) => t), targetLang, chunk.map(() => 'staff_tools'));
+    chunk.forEach(([i], j) => { out[i] = r.items[j]?.t ?? null; });
+    chunk = []; chars = 0;
+    return r.status !== 'limit';
+  };
+  for (const item of todo) {
+    if (chunk.length >= MAX_BATCH || chars + item[1].length > MAX_BATCH_CHARS) {
+      if (!(await run())) return out;
     }
-    if (!apiKey) continue;
-    try {
-      const response = await axios.post(
-        TRANSLATE_URL,
-        { q: chunk.map((c) => c.masked), target: targetLang, format: 'text' },
-        { params: { key: apiKey } },
-      );
-      const list = response?.data?.data?.translations || [];
-      chunk.forEach((c, j) => {
-        const t = list[j]?.translatedText;
-        if (typeof t === 'string') out[c.i] = unmask(t, c.placeholders);
-      });
-    } catch (err) {
-      if (__DEV__) console.error('Translation Error (batch):', err?.message || err);
-    }
+    chunk.push(item); chars += item[1].length;
   }
+  await run();
   return out;
 }

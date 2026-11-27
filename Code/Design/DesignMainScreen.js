@@ -81,6 +81,37 @@ const DesignFeedScreen = ({ route }) => {
   const [modalVisible, setModalVisible] = useState(false);
   const [isSigninDrawerVisible, setSigninDrawerVisible] = useState(false);
   const [posts, setPosts] = useState([]);
+
+  // ── Post push taps (Helper/pushTargets.js) ──
+  // A comment push opens this tab with { focusPostId, openComments, pushAt }.
+  // The post is read once and pinned at the top of the feed with its
+  // comments open. A deleted post pins nothing; the feed shows as usual.
+  const focusPostId = route.params?.focusPostId;
+  const focusOpenComments = route.params?.openComments === true;
+  const focusPushAt = route.params?.pushAt;
+  const [focusedPost, setFocusedPost] = useState(null);
+  const [focusCommentsKey, setFocusCommentsKey] = useState(null);
+  useEffect(() => {
+    if (!firestoreDB || typeof focusPostId !== 'string' || !focusPostId) return undefined;
+    let cancelled = false;
+    getDoc(doc(firestoreDB, 'designPosts', focusPostId))
+      .then((d) => {
+        if (cancelled) return;
+        if (!d.exists()) {
+          setFocusedPost(null);
+          return;
+        }
+        setFocusedPost({ id: d.id, ...d.data() });
+        setFocusCommentsKey(focusOpenComments ? `${focusPostId}:${focusPushAt}` : null);
+        try {
+          feedListRef.current?.scrollToOffset({ offset: 0, animated: false });
+        } catch (_) {}
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [firestoreDB, focusPostId, focusOpenComments, focusPushAt]);
   const [lastVisibleDoc, setLastVisibleDoc] = useState(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
@@ -508,6 +539,7 @@ const DesignFeedScreen = ({ route }) => {
     setPosts(prev => prev.map(optimisticUpdate));
     setMyPosts(prev => prev.map(optimisticUpdate));
     setRankedPosts(prev => prev.map(optimisticUpdate));
+    setFocusedPost(prev => (prev ? optimisticUpdate(prev) : prev));
 
     try {
       if (currentReaction === emoji) {
@@ -534,6 +566,7 @@ const DesignFeedScreen = ({ route }) => {
       setPosts(prev => prev.map(p => p.id === post.id ? post : p));
       setMyPosts(prev => prev.map(p => p.id === post.id ? post : p));
       setRankedPosts(prev => prev.map(p => p.id === post.id ? post : p));
+      setFocusedPost(prev => (prev?.id === post.id ? post : prev));
       showMessage({
         message: i18next.t('home.alert.error'),
         description: i18next.t('feed.design_main.reaction_failed'),
@@ -685,9 +718,10 @@ const DesignFeedScreen = ({ route }) => {
         onDelete={handleDeletePost}
         onDeleteAll={deleteUsersLatestPosts}
         profileVersion={profileCacheVersion}
+        openCommentsKey={item?.__focused ? focusCommentsKey : null}
       />
     );
-  }, [feedAdGate, initialLoading, isDarkMode, user?.id, handleReaction, localState, appdatabase, handleDeletePost, deleteUsersLatestPosts, profileCacheVersion]);
+  }, [feedAdGate, initialLoading, isDarkMode, user?.id, handleReaction, localState, appdatabase, handleDeletePost, deleteUsersLatestPosts, profileCacheVersion, focusCommentsKey]);
 
   // const dataToRender = initialLoading
   //   ? skeletonArray
@@ -727,11 +761,20 @@ const DesignFeedScreen = ({ route }) => {
     return () => { alive = false; };
   }, [filteredBase, initialLoading, appdatabase]);
 
-  const dataToRender = initialLoading
-    ? skeletonArray
-    // Interleave an in-feed ad every AD_FREQUENCY posts for non-Pro users
-    // (matches adoptme). Was hardcoded `false`, so no feed ad ever rendered.
-    : interleaveAds(filteredBase, !(localState?.isPro || proGranted));
+  // Interleave an in-feed ad every AD_FREQUENCY posts for non-Pro users
+  // (matches adoptme). Was hardcoded `false`, so no feed ad ever rendered.
+  // The post a push opened goes first: the feed's own copy when it is loaded
+  // (it gets reaction / comment-count updates), else the one read for the tap.
+  const showFeedAds = !(localState?.isPro || proGranted);
+  const dataToRender = useMemo(() => {
+    if (initialLoading) return skeletonArray;
+    if (!focusedPost || (Array.isArray(bannedUsers) && bannedUsers.includes(focusedPost.userId))) {
+      return interleaveAds(filteredBase, showFeedAds);
+    }
+    const inList = filteredBase.find((p) => p?.id === focusedPost.id);
+    const rest = filteredBase.filter((p) => p?.id !== focusedPost.id);
+    return [{ ...(inList || focusedPost), __focused: true }, ...interleaveAds(rest, showFeedAds)];
+  }, [initialLoading, skeletonArray, filteredBase, showFeedAds, focusedPost, bannedUsers]);
   feedAdGate.setData(dataToRender);
 
   const keyExtractor = useCallback((item, index) =>

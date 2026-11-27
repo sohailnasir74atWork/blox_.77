@@ -21,7 +21,8 @@ import Clipboard from '@react-native-clipboard/clipboard';
 import { useHaptic } from '../../Helper/HepticFeedBack';
 import { showSuccessMessage } from '../../Helper/MessageHelper';
 import { useLocalState } from '../../LocalGlobelStats';
-import { translateText as translateChatText } from '../../Helper/chatTranslate';
+import TranslatableText from '../translation/TranslatableText';
+import { templateDisplay } from '../safeTemplates';
 import { getDeviceLanguage } from '../../../i18n';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { resolveProfile, seedFromMessage } from '../../Helper/profileCache';
@@ -92,9 +93,14 @@ const PrivateMessageRow = memo(({
   const bubbleColor = bubbleBg ? (isDarkMode ? bubbleBg.darkColor : bubbleBg.color) : null;
   // A counter offer status reply reads in the READER's language; its stored
   // text is the sender's (and what older builds show).
+  // Same for a vetted template (quick message / safe chat, `tpl`): render the
+  // phrase in the reader's language; rows from before `tpl` are matched by
+  // their canonical English. Free text renders as stored.
+  const tplShown = isOfferStatusReply(item.offerStatus) ? null : templateDisplay(item, t);
+  const tplId = tplShown?.tplId || null;
   const bodyText = isOfferStatusReply(item.offerStatus)
     ? offerStatusReplyText(item.offerStatus.action, t)
-    : item.text;
+    : tplShown.text;
 
   const menuOptions = (
     <MenuOptions customStyles={{
@@ -104,9 +110,6 @@ const PrivateMessageRow = memo(({
     }}>
       <MenuOption onSelect={() => actions.copy(item)}>
         <Text style={styles.menuOptionText}>{t('chat.copy')}</Text>
-      </MenuOption>
-      <MenuOption onSelect={() => actions.translate(item)}>
-        <Text style={styles.menuOptionText}>{t('chat.translate')}</Text>
       </MenuOption>
       <MenuOption onSelect={() => actions.reply(item)}>
         <Text style={styles.menuOptionText}>{t('chat.reply', { defaultValue: 'Reply' })}</Text>
@@ -126,7 +129,7 @@ const PrivateMessageRow = memo(({
 
   // Counter offer: a standalone card instead of a text bubble. `text` holds
   // the fallback for older app versions, so it is not drawn here. Long-press
-  // keeps the usual menu (copy / translate / reply / report).
+  // keeps the usual menu (copy / reply / report).
   if (item.tradeOffer) {
     return (
       <>
@@ -282,20 +285,28 @@ const PrivateMessageRow = memo(({
                 <View>
                   {/* No role tags here: the DM header already shows the other
                       user's roles. Group chat bubbles keep theirs. */}
-                  {isMultiColorText(textColor)
-                    ? <RainbowText
-                        colors={getMultiColorPalette(textColor)}
-                        style={[isMyMessage ? styles.pvtMyText : styles.pvtOtherText]}
-                      >{parseMessageText(bodyText)}</RainbowText>
-                    : <Text
-                        style={[
-                          isMyMessage ? styles.pvtMyText : styles.pvtOtherText,
-                          textColor
-                            ? { color: getSafeTextColor(textColor, bubbleColor) }
-                            : null,
-                        ]}
-                      >{parseMessageText(bodyText)}</Text>
-                  }
+                  {/* 🌐 flip / Pro auto-translate (ChatScreen/translation). A
+                      counter-offer status reply and a template message are
+                      already in the reader's language, so they are treated
+                      like my own (no 🌐). */}
+                  <TranslatableText source="private_chat"
+                    text={bodyText}
+                    isMine={isMyMessage || isOfferStatusReply(item.offerStatus) || !!tplId}
+                    isDarkMode={isDarkMode}
+                    renderText={(str) => (isMultiColorText(textColor)
+                      ? <RainbowText
+                          colors={getMultiColorPalette(textColor)}
+                          style={[isMyMessage ? styles.pvtMyText : styles.pvtOtherText]}
+                        >{parseMessageText(str)}</RainbowText>
+                      : <Text
+                          style={[
+                            isMyMessage ? styles.pvtMyText : styles.pvtOtherText,
+                            textColor
+                              ? { color: getSafeTextColor(textColor, bubbleColor) }
+                              : null,
+                          ]}
+                        >{parseMessageText(str)}</Text>)}
+                  />
                 </View>
               )}
             </MenuTrigger>
@@ -384,7 +395,7 @@ const PrivateMessageList = ({
   const [selectedMessage, setSelectedMessage] = useState(null);
   const [showReportPopup, setShowReportPopup] = useState(false);
   const { triggerHapticFeedback } = useHaptic();
-  const { canTranslate, incrementTranslationCount, getRemainingTranslationTries, localState, updateLocalState } = useLocalState();
+  const { localState, updateLocalState } = useLocalState();
 
   const navigation = useNavigation()
 
@@ -441,46 +452,6 @@ const PrivateMessageList = ({
 
 
 
-  // Google Translate v2 with fruit names masked, cached server-side (Helper/chatTranslate).
-  const translateText = (text, targetLang = deviceLanguage) =>
-    translateChatText(text, { apiKey: api, targetLang });
-
-  const handleTranslate = async (item) => {
-    // They found Translate: the one-time tip (ChatScreen/TranslateTip) is done.
-    hideTranslateTip();
-    if (localState.showTranslateTip) updateLocalState('showTranslateTip', false);
-
-    // ✅ FIXED: Correct unlimited check (Pro users OR proGranted users have unlimited)
-    const isUnlimited = freeTranslation || localState.isPro || proGranted;
-
-    // ✅ Check limit BEFORE translation (reads from storage for real-time accuracy)
-    if (!isUnlimited && !canTranslate()) {
-      Alert.alert(t('chat.message_common.limit_reached'), t('chat.message_common.translate_limit'));
-      return;
-    }
-
-    // ✅ Only increment AFTER successful translation
-    const translated = await translateText(item.text, deviceLanguage);
-
-    if (translated) {
-      // ✅ Increment count (reads from storage first, then updates)
-      if (!isUnlimited) incrementTranslationCount();
-
-      // ✅ Get remaining tries (reads from storage for real-time accuracy)
-      const remaining = isUnlimited ? t('chat.message_common.unlimited') : t('chat.message_common.remaining', { count: getRemainingTranslationTries() });
-
-      Alert.alert(
-        t('chat.message_common.translated_title'),
-        `${translated}\n\n${t('chat.message_common.daily_limit', { remaining })}${isUnlimited
-          ? ''
-          : `\n\n${t('chat.message_common.upgrade_more')}`
-        }`
-      );
-    } else {
-      Alert.alert(t('chat.error'), t('chat.message_common.translate_failed'));
-    }
-  };
-
   // ✅ Date separator helper
   const getDateLabel = (timestamp) => {
     if (!timestamp) return '';
@@ -498,7 +469,6 @@ const PrivateMessageList = ({
   const actionsRef = useRef(null);
   actionsRef.current = {
     copy: handleCopy,
-    translate: handleTranslate,
     reply: (item) => {
       if (onReply) {
         triggerHapticFeedback('impactLight');
@@ -516,7 +486,6 @@ const PrivateMessageList = ({
   };
   const actions = useMemo(() => ({
     copy: (m) => actionsRef.current.copy(m),
-    translate: (m) => actionsRef.current.translate(m),
     reply: (m) => actionsRef.current.reply(m),
     report: (m) => actionsRef.current.report(m),
     deleteAll: () => actionsRef.current.deleteAll(),

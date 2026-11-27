@@ -1,19 +1,17 @@
 // A message text with a small "Translate" link under it, for the staff tools
 // (Admin Dashboard chat viewer, reports queue). Uses the chat translation
-// (Helper/chatTranslate: Google v2, fruit names kept) into the device
-// language. Staff have no daily limit. Staff-only UI: English.
+// (Helper/chatTranslate → translateChat: Gemini, fruit names kept) into the
+// device language. Staff get the server's Pro limit (2026-11-27). Staff-only UI: English.
 //
 // `translation` (optional) is shown as soon as the parent has it — the chat
 // viewer's "Translate all" fills it for every message at once.
 
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
-import { useGlobalState } from '../GlobelStats';
 import { getDeviceLanguage } from '../../i18n';
 import { translateText } from '../Helper/chatTranslate';
 
 const TranslatableText = ({ text, style, numberOfLines, isDark = false, translation = null }) => {
-  const { api } = useGlobalState();
   const [own, setOwn] = useState(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -29,7 +27,7 @@ const TranslatableText = ({ text, style, numberOfLines, isDark = false, translat
     if (shown) return;
     setBusy(true);
     setFailed(false);
-    const r = await translateText(text, { apiKey: api, targetLang: getDeviceLanguage() });
+    const r = await translateText(text, { targetLang: getDeviceLanguage() });
     setBusy(false);
     if (r) setOwn(r);
     else setFailed(true);

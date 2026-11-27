@@ -10,7 +10,14 @@
 //
 // A switch blocks both directions — nobody can message you through that door,
 // and you can't message anyone through it either.
+//
+// This module also carries the thread's safe-chat mode back to the chat
+// screen: Supabase safe_chat_mode() compares both DOBs server-side and returns
+// only 'both' | 'me' | 'them' | null (null while the server switch is off).
+// It runs in the same Promise.all as the two leaf reads, so it adds no round
+// trip. See Helper/ageGate.js for what the screen does with it.
 import { ref, get } from '@react-native-firebase/database';
+import { getSafeChatMode } from '../Supabase/userBackend';
 
 export const CHAT_TYPE_TRADE = 'trade';
 export const CHAT_TYPE_GENERAL = 'general';
@@ -25,20 +32,25 @@ export const chatTypeForRoute = (routeName) =>
 export const unavailableFieldFor = (chatType) =>
   chatType === CHAT_TYPE_TRADE ? 'chatOffTrade' : 'chatOffGeneral';
 
-const OPEN = { chatOffTrade: false, chatOffGeneral: false };
+// safeChatMode undefined = unknown (not asked yet, or the RPC failed).
+const OPEN = { chatOffTrade: false, chatOffGeneral: false, safeChatMode: undefined };
 
 // Two tiny leaf reads instead of pulling the whole users/{uid} node, which is
 // large and would cost real bandwidth on every chat open.
 export const fetchChatAvailability = async (db, uid) => {
   if (!db || !uid) return { ...OPEN };
   try {
-    const [tradeSnap, generalSnap] = await Promise.all([
+    const [tradeSnap, generalSnap, safeChatMode] = await Promise.all([
       get(ref(db, `users/${uid}/chatOffTrade`)),
       get(ref(db, `users/${uid}/chatOffGeneral`)),
+      // undefined when the RPC is unavailable; the server trigger is the gate
+      // that actually matters.
+      getSafeChatMode(uid).catch(() => undefined),
     ]);
     return {
       chatOffTrade: tradeSnap.exists() ? !!tradeSnap.val() : false,
       chatOffGeneral: generalSnap.exists() ? !!generalSnap.val() : false,
+      safeChatMode,
     };
   } catch (e) {
     // Fail OPEN — a network hiccup must never silently block messaging.

@@ -33,8 +33,30 @@ const PRIVATE_MSG_COLS =
   'id, client_msg_id, chat_id, sender_id, recipient_id, text, image_url, gif, fruits, reply_to, os, deleted, created_at';
 // Before 050 there is no `gif` column (see stickerSupport.js).
 const PRIVATE_MSG_COLS_NO_GIF = withoutGifColumn(PRIVATE_MSG_COLS);
-const privateMsgCols = (withGif = stickersSupported('private_messages')) =>
-  (withGif ? PRIVATE_MSG_COLS : PRIVATE_MSG_COLS_NO_GIF);
+
+// `tpl` (vetted template id, supabase/062_safe_chat_under_9.sql) is appended
+// while the column exists. Set false the first time Postgres says it doesn't,
+// so a build that ships before 062 keeps reading and sending; flips back only
+// on an app restart, like `origin` and `gif`.
+let tplColumnSupported = true;
+const isUnknownTplColumn = (error) =>
+  !!error && (error.code === '42703' || error.code === 'PGRST204') &&
+  /\btpl\b/.test(String(error.message || ''));
+
+const privateMsgCols = (withGif = stickersSupported('private_messages')) => {
+  const base = withGif ? PRIVATE_MSG_COLS : PRIVATE_MSG_COLS_NO_GIF;
+  return tplColumnSupported ? `${base}, tpl` : base;
+};
+
+// selectWithGifFallback, plus one retry without `tpl` if the column is missing.
+async function selectPrivateWithFallback(build) {
+  let res = await selectWithGifFallback('private_messages', build);
+  if (tplColumnSupported && isUnknownTplColumn(res.error)) {
+    tplColumnSupported = false;
+    res = await selectWithGifFallback('private_messages', build);
+  }
+  return res;
+}
 
 // Canonical chat id used by both RTDB and the Supabase chat_id column.
 // Sort the two UIDs alphabetically and join with an underscore.
@@ -61,6 +83,9 @@ export function fromPrivateMessageRow(row) {
     text: row.text ?? null,
     imageUrl: row.image_url ?? null,
     gif: row.gif ?? null,                        // sticker URL (050)
+    // Vetted template id (062): the reader renders that phrase in their own
+    // language (ChatScreen/safeTemplates.js templateDisplay).
+    tpl: row.tpl ?? null,
     fruits: Array.isArray(row.fruits) ? row.fruits : [],
     // A counter offer stores an OBJECT in `fruits` (CounterOffer/counterOffer.js).
     // Older builds see `fruits: []` and render only the text fallback.
@@ -87,7 +112,7 @@ let originColumnSupported = true;
 
 function toInsertPayload({
   chatId, clientMsgId, senderId, recipientId,
-  text, imageUrl, gif, fruits, replyTo, OS, origin,
+  text, imageUrl, gif, fruits, replyTo, OS, origin, tpl,
 }) {
   return {
     chat_id: chatId,
@@ -98,6 +123,8 @@ function toInsertPayload({
     image_url: imageUrl ?? null,
     // Sticker URL; the server checks it against the sticker folders (050).
     ...(gif ? { gif } : {}),
+    // Template id; only sent when set, so ordinary sends never depend on 062.
+    ...(tpl && tplColumnSupported ? { tpl } : {}),
     fruits: fruits ?? [],
     reply_to: replyTo ?? null,
     os: OS ?? null,
@@ -124,7 +151,7 @@ export function newClientMsgId() {
 // returned by the previous page's last row. Newest-first within a chat.
 export async function loadPrivateMessages(chatId, { limit = PAGE_SIZE_DEFAULT, before = null } = {}) {
   if (!chatId) return [];
-  const { data, error } = await selectWithGifFallback('private_messages', (withGif) => {
+  const { data, error } = await selectPrivateWithFallback((withGif) => {
     let q = supabase
       .from('private_messages')
       .select(privateMsgCols(withGif))
@@ -175,7 +202,7 @@ export async function modLoadPrivateChat(chatId, { limit = 50 } = {}) {
 
 export async function loadPrivateMessagesSince(chatId, since = null, { limit = 200 } = {}) {
   if (!chatId) return [];
-  const { data, error } = await selectWithGifFallback('private_messages', (withGif) => {
+  const { data, error } = await selectPrivateWithFallback((withGif) => {
     let q = supabase
       .from('private_messages')
       .select(privateMsgCols(withGif))
@@ -260,7 +287,7 @@ export function subscribeToPrivateMessages(chatId, { onInsert, onUpdate, onDelet
 export async function sendPrivateMessage({
   chatId, senderId, recipientId,
   text = null, imageUrl = null, gif = null, fruits = [], replyTo = null,
-  OS = null, clientMsgId = null, origin = null,
+  OS = null, clientMsgId = null, origin = null, tpl = null,
 }) {
   if (!chatId || !senderId || !recipientId) {
     throw new Error('sendPrivateMessage: chatId + senderId + recipientId required');
@@ -279,6 +306,7 @@ export async function sendPrivateMessage({
     replyTo,
     OS,
     origin,
+    tpl,
   });
 
   const insertOnce = (p) => supabase
@@ -293,9 +321,12 @@ export async function sendPrivateMessage({
   // Schema hasn't caught up: drop `origin` / `gif` and send again rather than
   // losing the message. Costs one wasted round-trip each, once per app session.
   // A sticker can't go without `gif`, so that send fails as not allowed.
-  for (let attempt = 0; attempt < 2 && error; attempt++) {
+  for (let attempt = 0; attempt < 3 && error; attempt++) {
     if (isUnknownOriginColumn(error)) {
       originColumnSupported = false;
+    } else if (isUnknownTplColumn(error) && tplColumnSupported) {
+      // No 062 yet → no safe chat on the server either; send as plain text.
+      tplColumnSupported = false;
     } else if (isUnknownGifColumn(error) && stickersSupported('private_messages')) {
       markStickersUnsupported('private_messages');
       if (gif) throw stickersUnavailableError();

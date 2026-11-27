@@ -67,6 +67,8 @@ import {
   foldOfferStatuses,
 } from '../../Helper/counterOfferBlox';
 import { validateUsername } from '../../Helper/ContentModeration';
+import { resolveSafeChat } from '../../Helper/ageGate';
+import { isAllowedSafeMessage, GAME_ID_TEMPLATE_ID } from '../safeTemplates';
 
 
 const PAGE_SIZE = 10;
@@ -309,6 +311,23 @@ const PrivateChatScreen = ({ route, bannedUsers, isDrawerVisible, setIsDrawerVis
     [chatType, user, theirAvailability]
   );
   const isChatUnavailable = !!chatBlockedBy;
+
+  // Safe chat — 'me' | 'them' | 'both' | null. On as soon as EITHER side is
+  // under 9, and then for BOTH of them: vetted templates + verified Roblox
+  // name only, no free text, photos or counter offers. Decided by the server
+  // alone (safe_chat_mode rides on the availability read, no extra round
+  // trip) so nothing changes while the server switch is off — see
+  // Helper/ageGate.js. The Postgres trigger (supabase/062) enforces it.
+  const rawSafeChatMode = useMemo(
+    () => resolveSafeChat(user?.dateOfBirth, theirAvailability?.safeChatMode),
+    [user?.dateOfBirth, theirAvailability?.safeChatMode]
+  );
+  // Admins and full moderators keep a normal keyboard, matching
+  // safe_chat_staff_exempt() server-side. One-directional: the child on the
+  // other side is still restricted to templates.
+  const canBypassSafeChat = !!isAdmin || (!!user?.isModerator && !user?.isBabyMod);
+  const safeChatMode = canBypassSafeChat ? null : rawSafeChatMode;
+  const isSafeChat = !!safeChatMode;
   const isDarkMode = theme === 'dark';
   const styles = useMemo(() => getStyles(isDarkMode), [isDarkMode]);
 
@@ -656,7 +675,9 @@ const PrivateChatScreen = ({ route, bannedUsers, isDrawerVisible, setIsDrawerVis
   // `offerStatus` (7th arg): a status reply for an offer (Helper/counterOfferBlox.js),
   // stored as { kind: 'trade_offer_status', offerStatus } in `fruits`.
   // Neither clears what is typed in the box. Resolves true once stored.
-  const sendMessage = useCallback(async (text, image, fruits, replyToMsg, gif, offer = null, offerStatus = null) => {
+  // `tpl` (8th arg): vetted template id (ChatScreen/safeTemplates.js) or
+  // 'game_id'; `text` is then the canonical English / the Roblox name.
+  const sendMessage = useCallback(async (text, image, fruits, replyToMsg, gif, offer = null, offerStatus = null, tpl = null) => {
     const isOffer = isTradeOffer(offer);
     const isStatusReply = !isOffer && isOfferStatusReply(offerStatus);
     const isOfferMessage = isOffer || isStatusReply;
@@ -713,6 +734,25 @@ const PrivateChatScreen = ({ route, bannedUsers, isDrawerVisible, setIsDrawerVis
       return;
     }
 
+    // Safe chat: the input already offers only templates, so this catches a
+    // stale screen or another send path (counter offer from the calculator,
+    // offer accept/decline). The server trigger rejects these regardless.
+    if (isSafeChat) {
+      const safeTitle = t('chat.safe_chat.title', { defaultValue: 'Safe Chat' });
+      if (isOfferMessage) {
+        showErrorMessage(safeTitle, t('counter_offer.safe_chat_blocked', { defaultValue: "Counter offers can't be sent in this chat." }));
+        return false;
+      }
+      if (hasImage) {
+        showErrorMessage(safeTitle, t('chat.safe_chat.no_images', { defaultValue: 'Photos cannot be sent in this chat.' }));
+        return false;
+      }
+      if (trimmedText && !isAllowedSafeMessage(tpl, trimmedText)) {
+        showErrorMessage(safeTitle, t('chat.safe_chat.blocked', { defaultValue: 'In this chat you can only send ready-made messages. Tap the messages button to pick one.' }));
+        return false;
+      }
+    }
+
     // An offer arrives from the calculator; whatever is typed in the box stays.
     if (!isOfferMessage) setInput('');
 
@@ -732,9 +772,11 @@ const PrivateChatScreen = ({ route, bannedUsers, isDrawerVisible, setIsDrawerVis
         }
       : null;
 
+    // Stored data the other person sees: a game ID keeps a fixed English
+    // label, like the other previews here.
     const lastMessagePreview = isOffer
       ? t('counter_offer.preview', { defaultValue: '🔁 Counter offer' })
-      : trimmedText ||
+      : (tpl === GAME_ID_TEMPLATE_ID && trimmedText ? `🎮 ${trimmedText}` : trimmedText) ||
       (hasImage ? '📷 Photo' : hasFruits ? `🐾 ${fruits.length} pet(s)` : hasGif ? '✨ Sticker' : '');
 
     // Pre-generate the idempotency key so the optimistic placeholder can
@@ -759,6 +801,7 @@ const PrivateChatScreen = ({ route, bannedUsers, isDrawerVisible, setIsDrawerVis
       avatar: user?.avatar || null,
       ...(hasImage ? { imageUrl: image } : {}),
       ...(hasGif ? { gif } : {}),
+      ...(tpl ? { tpl } : {}),
       ...(hasFruits ? { fruits } : {}),
       ...(isOffer ? { tradeOffer: offer } : {}),
       ...(isStatusReply ? { offerStatus } : {}),
@@ -785,6 +828,9 @@ const PrivateChatScreen = ({ route, bannedUsers, isDrawerVisible, setIsDrawerVis
         // Lets the server enforce availability without trusting this client.
         // Dropped automatically if the column isn't there yet.
         origin: chatType,
+        // Template id: the reader renders the phrase in their language, and
+        // the server checks the text against it in a safe chat (062).
+        tpl: tpl || null,
       });
 
       // chat_meta_data is now Supabase-native. sendPrivateChatMeta does
@@ -825,6 +871,32 @@ const PrivateChatScreen = ({ route, bannedUsers, isDrawerVisible, setIsDrawerVis
       return true;
     } catch (error) {
       console.error("Error sending message:", error);
+      // Safe chat rejected it server-side (SAFE_CHAT_*, errcode 23514 — so
+      // checked before the generic NOT_ALLOWED mapping below). This screen
+      // still thought the thread was unrestricted (switch just turned on, or
+      // a DOB just landed): refresh so the input switches to the template
+      // picker, and say plainly what happened.
+      const errMsg = String(error?.message || error?.details || '');
+      if (errMsg.includes('SAFE_CHAT_')) {
+        setMessages(prev => (Array.isArray(prev) ? prev.filter(m => m?.id !== clientMsgId) : prev));
+        if (trimmedText && !isOfferMessage && !tpl) setInput(trimmedText);
+        if (appdatabase && selectedUserId) {
+          fetchChatAvailability(appdatabase, selectedUserId).then(setTheirAvailability);
+        }
+        const safeTitle = t('chat.safe_chat.title', { defaultValue: 'Safe Chat' });
+        if (errMsg.includes('SAFE_CHAT_NO_IMAGES')) {
+          showErrorMessage(safeTitle, t('chat.safe_chat.no_images', { defaultValue: 'Photos cannot be sent in this chat.' }));
+        } else if (errMsg.includes('SAFE_CHAT_NO_OFFERS')) {
+          showErrorMessage(safeTitle, t('counter_offer.safe_chat_blocked', { defaultValue: "Counter offers can't be sent in this chat." }));
+        } else if (errMsg.includes('SAFE_CHAT_BAD_GAME_ID')) {
+          showErrorMessage(safeTitle, t('chat.safe_chat.bad_game_id', { defaultValue: 'Only the verified Roblox username in your Settings can be shared here.' }));
+        } else if (errMsg.includes('SAFE_CHAT_BAD_ITEM') || errMsg.includes('SAFE_CHAT_TOO_MANY_ITEMS')) {
+          showErrorMessage(safeTitle, t('chat.safe_chat.bad_item', { defaultValue: 'Only fruits from the list can be attached in this chat.' }));
+        } else {
+          showErrorMessage(safeTitle, t('chat.safe_chat.blocked', { defaultValue: 'In this chat you can only send ready-made messages. Tap the messages button to pick one.' }));
+        }
+        return false;
+      }
       // Server rejected the sender / message (SENDER_BANNED,
       // LINKS_NOT_ALLOWED, NOT_ALLOWED — errcode 23514): say why, drop the
       // optimistic bubble (it never landed) and give the text back.
@@ -838,7 +910,7 @@ const PrivateChatScreen = ({ route, bannedUsers, isDrawerVisible, setIsDrawerVis
       Alert.alert(t('chat.error'), t('chat.private_chat.send_failed'));
       return false;
     }
-  }, [myUserId, selectedUserId, appdatabase, currentSelectedUser, user, t, currentUserEmail, getModGate, chatBlockedBy, chatType]);
+  }, [myUserId, selectedUserId, appdatabase, currentSelectedUser, user, t, currentUserEmail, getModGate, chatBlockedBy, chatType, isSafeChat]);
 
   // ── Counter offer (CounterOffer/counterOffer.js) ─────────────────────────
   // The calculator opens this chat with route.params.pendingOffer. Sent once,
@@ -1116,7 +1188,7 @@ const PrivateChatScreen = ({ route, bannedUsers, isDrawerVisible, setIsDrawerVis
               </View>
             )}
 
-            {messages.length > 0 && <TranslateTip gesture="tap" />}
+            {messages.length > 0 && <TranslateTip />}
             {messages.length === 0 ? (
               loading ? (
                 <ActivityIndicator
@@ -1177,6 +1249,7 @@ const PrivateChatScreen = ({ route, bannedUsers, isDrawerVisible, setIsDrawerVis
               <PrivateMessageInput
                 onSend={sendMessage}
                 isBanned={isBanned || isChatUnavailable}
+                safeChatMode={safeChatMode}
                 bannedUsers={bannedUsers}
                 replyTo={replyTo}
                 onCancelReply={handleCancelReply}

@@ -590,7 +590,7 @@ const AdminDashboardScreen = () => {
     const withText = chatMessages.filter((m) => m?.text);
     if (!withText.length || translatingAll) return;
     setTranslatingAll(true);
-    const out = await translateMany(withText.map((m) => m.text), { apiKey: api, targetLang: getDeviceLanguage() });
+    const out = await translateMany(withText.map((m) => m.text), { targetLang: getDeviceLanguage() });
     setTranslatingAll(false);
     const next = {};
     withText.forEach((m, i) => { if (out[i]) next[m.id] = out[i]; });

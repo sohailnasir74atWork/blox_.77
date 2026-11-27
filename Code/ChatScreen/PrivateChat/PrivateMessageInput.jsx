@@ -6,7 +6,7 @@ import {
   Text,
   Alert,
   Modal,
-  FlatList,
+  SectionList,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { getStyles } from '../Style';
@@ -20,35 +20,29 @@ import { uploadImage, UPLOAD_KIND } from '../../Helper/imageUpload';
 import { validateContent } from '../../Helper/ContentModeration';
 import StickerPicker, { useStickersSupported } from '../Stickers/StickerPicker';
 import { MAX_MESSAGE_LENGTH } from '../ChatHelper';
+import {
+  SAFE_TEMPLATES,
+  TEMPLATE_CATEGORIES,
+  GAME_ID_TEMPLATE_ID,
+  isValidGameId,
+} from '../safeTemplates';
+import { verifiedRobloxName } from '../../Helper/robloxIdentity';
 
-// ✅ Quick message templates for Blox Fruits trading
-// Translation keys, resolved with t() at render/send time.
-const QUICK_MESSAGE_TEMPLATES = [
-  'chat.private_message_input.quick_1', // Interested in your trade!
-  'chat.private_message_input.quick_2', // Can we negotiate?
-  'chat.private_message_input.quick_3', // What's your best offer?
-  'chat.private_message_input.quick_4', // I'm ready to trade!
-  'chat.private_message_input.quick_5', // Let me check my inventory
-  'chat.private_message_input.quick_6', // Deal accepted!
-  'chat.private_message_input.quick_7', // Can you add more?
-  'chat.private_message_input.quick_8', // Meet me at the trading hub
-  'chat.private_message_input.quick_9', // What fruits do you have?
-  'chat.private_message_input.quick_10', // Is this still available?
-  'chat.private_message_input.quick_11', // I'll add more fruits
-  'chat.private_message_input.quick_12', // Fair trade, let's do it!
-  'chat.private_message_input.quick_13', // Can you change something?
-  'chat.private_message_input.quick_14', // I'm interested, let's discuss
-  'chat.private_message_input.quick_15', // Thanks for the trade!
-  'chat.private_message_input.quick_16', // Are you online?
-  'chat.private_message_input.quick_17', // When can you trade?
-  'chat.private_message_input.quick_18', // I have what you need
-  'chat.private_message_input.quick_19', // Let's make a deal!
-  'chat.private_message_input.quick_20', // Can we do this trade?
-];
+// Quick messages come from the vetted catalogue in ChatScreen/safeTemplates.js
+// — the same list the server checks safe-chat messages against. The 20 trade
+// phrases keep their old keys (chat.private_message_input.quick_N). A drawer
+// send carries the template id (`tpl`) plus the canonical English, so each
+// reader sees it in their own language (PrivateMessageList).
 
 const PrivateMessageInput = ({ onSend, replyTo, onCancelReply, isBanned, setPetModalVisible,
   selectedFruits,
-  setSelectedFruits, }) => {
+  setSelectedFruits,
+  // Safe chat ('me' | 'them' | 'both' | null): set when the server says either
+  // participant is under 9 (Helper/ageGate.js). Hides the keyboard, photos and
+  // free text; the drawer + "share my Roblox name" are the only text sends.
+  // Enforced for real by the trigger in supabase/062_safe_chat_under_9.sql.
+  safeChatMode = null,
+}) => {
   const [input, setInput] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [imageUri, setImageUri] = useState(null); // single image only
@@ -69,11 +63,25 @@ const PrivateMessageInput = ({ onSend, replyTo, onCancelReply, isBanned, setPetM
 
   const styles = getStyles(isDark);
 
+  const isSafeChat = !!safeChatMode;
+  // The one non-fixed string safe chat allows: the VERIFIED Roblox name saved
+  // on this user's own profile (Settings checks it with the Roblox API).
+  const myGameId = verifiedRobloxName(user);
+  const canShareGameId = isValidGameId(myGameId);
+
+  const templateSections = React.useMemo(() => TEMPLATE_CATEGORIES.map((category) => ({
+    category,
+    title: t(`chat.safe_chat.section_${category}`, {
+      defaultValue: category === 'trade' ? 'Trade' : category === 'friendly' ? 'Chat' : 'Stay safe',
+    }),
+    data: SAFE_TEMPLATES.filter((tpl) => tpl.category === category),
+  })), [t]);
+
 
 
 
   const handlePickImage = () => {
-    if (isBanned) return;
+    if (isBanned || isSafeChat) return;
 
     launchImageLibrary(
       {
@@ -139,6 +147,19 @@ const PrivateMessageInput = ({ onSend, replyTo, onCancelReply, isBanned, setPetM
     if (!trimmedInput && !hasImage && !hasFruits) return;
     if (isSending) return;
 
+    // Safe chat sends text only through the drawer / game-ID row. The box is
+    // hidden, so this only catches text or a photo left over from before the
+    // thread turned safe.
+    if (isSafeChat && (trimmedInput || hasImage)) {
+      Alert.alert(
+        t('chat.safe_chat.title', { defaultValue: 'Safe Chat' }),
+        t('chat.safe_chat.blocked', { defaultValue: 'In this chat you can only send ready-made messages. Tap the messages button to pick one.' })
+      );
+      setInput('');
+      setImageUri(null);
+      return;
+    }
+
     // ✅ Comprehensive content moderation check
     if (trimmedInput) {
       const validation = validateContent(trimmedInput, { skipAll: canBypassModeration });
@@ -196,6 +217,43 @@ const PrivateMessageInput = ({ onSend, replyTo, onCancelReply, isBanned, setPetM
     }
   };
 
+  // A drawer phrase: canonical English + template id (8th onSend arg).
+  const handleTemplateSelect = async (tpl) => {
+    setShowTemplates(false);
+    if (!tpl || isSending || isBanned) return;
+    setIsSending(true);
+    try {
+      await onSend(tpl.en, null, [], replyTo, null, null, null, tpl.id);
+      if (onCancelReply) onCancelReply();
+    } catch (error) {
+      console.error('Error sending template message:', error);
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  // Share the verified Roblox name — never free-typed.
+  const handleSendGameId = async () => {
+    setShowTemplates(false);
+    if (isSending || isBanned) return;
+    if (!canShareGameId) {
+      Alert.alert(
+        t('chat.safe_chat.game_id_missing_title', { defaultValue: 'No verified Roblox name' }),
+        t('chat.safe_chat.game_id_missing_body', { defaultValue: 'Verify your Roblox username in Settings first, then you can share it here with one tap.' })
+      );
+      return;
+    }
+    setIsSending(true);
+    try {
+      await onSend(myGameId, null, [], replyTo, null, null, null, GAME_ID_TEMPLATE_ID);
+      if (onCancelReply) onCancelReply();
+    } catch (error) {
+      console.error('Error sending game id:', error);
+    } finally {
+      setIsSending(false);
+    }
+  };
+
   const hasFruits =
     Array.isArray(selectedFruits) && selectedFruits.length > 0;
 
@@ -226,6 +284,27 @@ const PrivateMessageInput = ({ onSend, replyTo, onCancelReply, isBanned, setPetM
         </View>
       )}
 
+      {/* Safe chat notice: why the keyboard is gone, without naming who is
+          under age. */}
+      {isSafeChat && (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            paddingHorizontal: 12,
+            paddingVertical: 8,
+            backgroundColor: isDark ? '#1e3a5f' : '#e0efff',
+            borderTopWidth: 1,
+            borderTopColor: isDark ? '#2c5282' : '#bcd9fb',
+          }}
+        >
+          <Icon name="shield-checkmark" size={16} color={isDark ? '#93c5fd' : '#1d4ed8'} style={{ marginRight: 8 }} />
+          <Text style={{ flex: 1, fontSize: 12.5, lineHeight: 17, fontWeight: '600', color: isDark ? '#bfdbfe' : '#1e40af' }}>
+            {t('chat.safe_chat.notice', { defaultValue: 'Safe Chat is on. Pick a ready-made message to send.' })}
+          </Text>
+        </View>
+      )}
+
       {/* Input Container */}
       <View style={styles.inputContainer}>
         <TouchableOpacity
@@ -253,18 +332,20 @@ const PrivateMessageInput = ({ onSend, replyTo, onCancelReply, isBanned, setPetM
           />
         </TouchableOpacity>
 
-        {/* Attach image */}
-        <TouchableOpacity
-          style={[styles.sendButton, { marginRight: 3, paddingHorizontal: 3 }]}
-          onPress={handlePickImage}
-          disabled={isSending || isBanned}
-        >
-          <Icon
-            name="attach"
-            size={20}
-            color={isDark ? '#FFF' : '#000'}
-          />
-        </TouchableOpacity>
+        {/* Attach image — hidden in safe chat */}
+        {!isSafeChat && (
+          <TouchableOpacity
+            style={[styles.sendButton, { marginRight: 3, paddingHorizontal: 3 }]}
+            onPress={handlePickImage}
+            disabled={isSending || isBanned}
+          >
+            <Icon
+              name="attach"
+              size={20}
+              color={isDark ? '#FFF' : '#000'}
+            />
+          </TouchableOpacity>
+        )}
 
         {/* Stickers (hidden while the database has no sticker column) */}
         {stickersOn && (
@@ -282,16 +363,32 @@ const PrivateMessageInput = ({ onSend, replyTo, onCancelReply, isBanned, setPetM
           </TouchableOpacity>
         )}
 
-        <TextInput
-          style={[styles.input, { color: isDark ? '#FFF' : '#000' }]}
-          placeholder={isBanned ? t('chat.private_message_input.blocked_user') : t("chat.type_message")}
-          placeholderTextColor="#888"
-          value={input}
-          onChangeText={setInput}
-          multiline
-          maxLength={MAX_MESSAGE_LENGTH}
-          editable={!isBanned} // Disable input if user is banned
-        />
+        {isSafeChat ? (
+          // No keyboard in safe chat: the box opens the message picker.
+          <TouchableOpacity
+            style={[styles.input, { justifyContent: 'center' }]}
+            onPress={() => setShowTemplates(true)}
+            disabled={isSending || isBanned}
+            accessibilityRole="button"
+          >
+            <Text style={{ color: '#888' }} numberOfLines={1}>
+              {isBanned
+                ? t('chat.private_message_input.blocked_user')
+                : t('chat.safe_chat.placeholder', { defaultValue: 'Tap to pick a message' })}
+            </Text>
+          </TouchableOpacity>
+        ) : (
+          <TextInput
+            style={[styles.input, { color: isDark ? '#FFF' : '#000' }]}
+            placeholder={isBanned ? t('chat.private_message_input.blocked_user') : t("chat.type_message")}
+            placeholderTextColor="#888"
+            value={input}
+            onChangeText={setInput}
+            multiline
+            maxLength={MAX_MESSAGE_LENGTH}
+            editable={!isBanned} // Disable input if user is banned
+          />
+        )}
         <TouchableOpacity
           style={[
             styles.sendButton,
@@ -383,7 +480,7 @@ const PrivateMessageInput = ({ onSend, replyTo, onCancelReply, isBanned, setPetM
               backgroundColor: isDark ? '#2C2C2C' : '#FFF',
               borderTopLeftRadius: 20,
               borderTopRightRadius: 20,
-              maxHeight: '60%',
+              maxHeight: isSafeChat ? '80%' : '60%',
               paddingTop: 20,
               paddingBottom: Math.max(insets.bottom, 16),
             }}
@@ -413,9 +510,50 @@ const PrivateMessageInput = ({ onSend, replyTo, onCancelReply, isBanned, setPetM
                 <Icon name="close" size={24} color={isDark ? '#FFF' : '#000'} />
               </TouchableOpacity>
             </View>
-            <FlatList
-              data={QUICK_MESSAGE_TEMPLATES}
-              keyExtractor={(item, index) => index.toString()}
+            {/* Share my Roblox name — only with a verified name, or (in safe
+                chat) a hint saying how to get one. */}
+            {(canShareGameId || isSafeChat) && (
+              <TouchableOpacity
+                onPress={handleSendGameId}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  marginHorizontal: 15,
+                  marginTop: 12,
+                  padding: 12,
+                  borderRadius: 10,
+                  borderWidth: 1,
+                  backgroundColor: canShareGameId ? (isDark ? '#1e3a5f' : '#eff6ff') : (isDark ? '#333' : '#f3f4f6'),
+                  borderColor: canShareGameId ? (isDark ? '#2c5282' : '#bfdbfe') : (isDark ? '#444' : '#e5e7eb'),
+                }}
+              >
+                <Icon name="game-controller" size={18} color={canShareGameId ? (isDark ? '#BFDBFE' : '#1D4ED8') : '#9CA3AF'} style={{ marginRight: 8 }} />
+                <Text style={{ flex: 1, fontSize: 14, fontWeight: '600', color: canShareGameId ? (isDark ? '#BFDBFE' : '#1D4ED8') : '#9CA3AF' }}>
+                  {canShareGameId
+                    ? t('chat.safe_chat.share_game_id', { name: myGameId, defaultValue: 'Share my Roblox name: {{name}}' })
+                    : t('chat.safe_chat.share_game_id_empty', { defaultValue: 'Verify your Roblox username in Settings to share it' })}
+                </Text>
+              </TouchableOpacity>
+            )}
+            <SectionList
+              sections={templateSections}
+              keyExtractor={(item) => item.id}
+              stickySectionHeadersEnabled={false}
+              renderSectionHeader={({ section }) => (
+                <Text
+                  style={{
+                    paddingHorizontal: 15,
+                    paddingTop: 14,
+                    paddingBottom: 4,
+                    fontSize: 12,
+                    fontWeight: '700',
+                    textTransform: 'uppercase',
+                    color: isDark ? '#aaa' : '#666',
+                  }}
+                >
+                  {section.title}
+                </Text>
+              )}
               renderItem={({ item }) => (
                 <TouchableOpacity
                   style={{
@@ -423,40 +561,7 @@ const PrivateMessageInput = ({ onSend, replyTo, onCancelReply, isBanned, setPetM
                     borderBottomWidth: 1,
                     borderBottomColor: isDark ? '#444' : '#E0E0E0',
                   }}
-                  onPress={async () => {
-                    setShowTemplates(false);
-
-                    // Auto-send the template message
-                    const trimmedInput = t(item).trim();
-                    if (!trimmedInput || isSending) return;
-
-                    // ✅ Comprehensive content moderation check (safety check for templates)
-                    const validation = validateContent(trimmedInput, { skipAll: canBypassModeration });
-                    if (!validation.isValid) {
-                      Alert.alert(t('chat.error'), validation.reason || t('chat.message_common.inappropriate'));
-                      return;
-                    }
-
-                    setIsSending(true);
-                    const textToSend = trimmedInput;
-                    const imageToSend = null;
-                    const fruitsToSend = [];
-
-                    // Clear UI
-                    setInput('');
-                    setImageUri(null);
-                    setSelectedFruits([]);
-
-                    try {
-                      let imageUrl = null;
-                      await onSend(textToSend, imageUrl, fruitsToSend);
-                      if (onCancelReply) onCancelReply();
-                    } catch (error) {
-                      console.error('Error sending template message:', error);
-                    } finally {
-                      setIsSending(false);
-                    }
-                  }}
+                  onPress={() => handleTemplateSelect(item)}
                 >
                   <Text
                     style={{
@@ -464,7 +569,7 @@ const PrivateMessageInput = ({ onSend, replyTo, onCancelReply, isBanned, setPetM
                       color: isDark ? '#FFF' : '#000',
                     }}
                   >
-                    {t(item)}
+                    {t(item.key, { defaultValue: item.en })}
                   </Text>
                 </TouchableOpacity>
               )}

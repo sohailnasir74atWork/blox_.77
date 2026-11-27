@@ -477,3 +477,24 @@ async function _batchByUid(table, uids, mapRow, cols = '*', retryColsFor = null)
   }
   return result;
 }
+
+// -----------------------------------------------------------------
+// Safe-chat mode for a private thread with `partnerUid`: 'both' | 'me' |
+// 'them' | null, worked out server-side from both participants' dates of
+// birth (public.safe_chat_mode, supabase/062_safe_chat_under_9.sql). The
+// partner's DOB is private, so this is how the chat screen learns whether
+// either side is under 9 — and all it learns. Always null while the server
+// switch (safe_chat_config.enabled) is off.
+//
+// Returns undefined when the call fails (062 not applied yet, offline) so
+// the caller can tell "unknown" from "unrestricted".
+// -----------------------------------------------------------------
+export async function getSafeChatMode(partnerUid) {
+  if (!partnerUid) return undefined;
+  const { data, error } = await supabase.rpc('safe_chat_mode', { p_partner: partnerUid });
+  if (error) {
+    console.warn('[userBackend] getSafeChatMode error:', error.message);
+    return undefined;
+  }
+  return data === 'both' || data === 'me' || data === 'them' ? data : null;
+}

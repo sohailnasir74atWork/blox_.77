@@ -43,6 +43,9 @@ export function navigate(name, params) {
 // that by itself.
 const PUSH_ROUTES = {
   FruitValuesStack: { screen: 'ValuesHome', pop: true },
+  // Birthday pushes (functions/notifyBirthdays.js, route 'Birthdays'),
+  // 2026-11-27: the root-stack Birthdays screen, no params.
+  Birthdays: undefined,
 };
 
 // Push routes inside a tab's own stack, as navigate() arguments. 'News'
@@ -83,6 +86,33 @@ export function openPushRoute(route) {
   }
 }
 
+// A { name, params } push target (Helper/pushTargets.js) that arrived
+// before the NavigationContainer was ready.
+let pendingPushTarget = null;
+
+/**
+ * Open what a tapped push points to (Helper/pushTargets.js): an allowlisted
+ * route, or a screen inside a tab. Waits for onNavigationReady on a cold
+ * start. Never throws.
+ */
+export function openPushTarget(target) {
+  if (!target) return;
+  if (target.route) {
+    openPushRoute(target.route);
+    return;
+  }
+  if (!navigationRef.isReady()) {
+    pendingPushTarget = target;
+    return;
+  }
+  pendingPushTarget = null;
+  try {
+    navigationRef.navigate(target.name, target.params);
+  } catch (_) {
+    // Never let a notification tap crash the app.
+  }
+}
+
 /** NavigationContainer onReady: open a route a tap asked for before then. */
 export function onNavigationReady() {
   trackCurrentScreen();
@@ -90,5 +120,10 @@ export function onNavigationReady() {
   pendingPushRoute = null;
   if (route) {
     openPushRoute(route);
+  }
+  const target = pendingPushTarget;
+  pendingPushTarget = null;
+  if (target) {
+    openPushTarget(target);
   }
 }

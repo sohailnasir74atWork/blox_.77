@@ -38,7 +38,7 @@ import { getSafeTextColor, RainbowText, isMultiColorText, getMultiColorPalette }
 import FramedAvatar from './FramedAvatar';
 import { BirthdayCake } from '../../Birthdays/BirthdayBits';
 import { hideTranslateTip } from '../TranslateTip';
-import { translateText as translateChatText } from '../../Helper/chatTranslate';
+import TranslatableText from '../translation/TranslatableText';
 
 
 
@@ -134,7 +134,7 @@ const MessagesList = ({
       await onDeleteAllMessage?.(item?.senderId);
     },
   };
-  const { canTranslate, incrementTranslationCount, getRemainingTranslationTries, localState, updateLocalState } = useLocalState();
+  const { localState, updateLocalState } = useLocalState();
   const deviceLanguage = useMemo(() => getDeviceLanguage(), []);
 
   const handleCopy = (message) => {
@@ -190,46 +190,8 @@ const MessagesList = ({
 
   // console.log(messages)
 
-  // Google Translate v2 with fruit names masked (Helper/chatTranslate).
-  const translateText = (text, targetLang = deviceLanguage) =>
-    translateChatText(text, { apiKey: api, targetLang });
-
-  const handleTranslate = async (item) => {
-    // They found Translate: the one-time tip (ChatScreen/TranslateTip) is done.
-    hideTranslateTip();
-    if (localState.showTranslateTip) updateLocalState('showTranslateTip', false);
-
-    // ✅ Check unlimited status (staff read foreign-language messages to moderate)
-    const isUnlimited = freeTranslation || localState.isPro || isStaff || !!isBabyMod;
-
-    // ✅ Check limit BEFORE translation (reads from storage for real-time accuracy)
-    if (!isUnlimited && !canTranslate()) {
-      Alert.alert(t('chat.message_common.limit_reached'), t('chat.message_common.translate_limit'));
-      return;
-    }
-
-    // ✅ Only increment AFTER successful translation
-    const translated = await translateText(item?.text, deviceLanguage);
-
-    if (translated) {
-      // ✅ Increment count (reads from storage first, then updates)
-      if (!isUnlimited) incrementTranslationCount();
-
-      // ✅ Get remaining tries (reads from storage for real-time accuracy)
-      const remaining = isUnlimited ? t('chat.message_common.unlimited') : t('chat.message_common.remaining', { count: getRemainingTranslationTries() });
-
-      Alert.alert(
-        t('chat.message_common.translated_title'),
-        `${translated}\n\n${t('chat.message_common.daily_limit', { remaining })}${isUnlimited
-          ? ''
-          : `\n\n${t('chat.message_common.upgrade_more')}`
-        }`
-      );
-    } else {
-      Alert.alert(t('chat.error'), t('chat.message_common.translate_failed'));
-    }
-  };
-
+  // Translation: 🌐 under each bubble / Pro auto-translate (ChatScreen/translation,
+  // 2026-11-27); the Translate row left the long-press sheet.
 
   // Long-press opens the action sheet (reactions, copy, reply, translate,
   // report, staff actions) — same flow as adoptme-jan7.
@@ -533,17 +495,23 @@ const MessagesList = ({
 
                   {item.gif && <View><Image resizeMethod="resize" src={item.gif} style={{ height: 50, width: 50, resizeMode: 'contain' }} /></View>}
                   {item?.text && (
-                    isMultiColorText(profile.chatTextColor)
-                      ? <RainbowText
-                          colors={getMultiColorPalette(profile.chatTextColor)}
-                          style={[item.senderId === user?.id ? styles.myMessageTextOnly : styles.otherMessageTextOnly]}
-                        >{parseMessageText(item.text)}</RainbowText>
-                      : <Text style={[
-                          item.senderId === user?.id ? styles.myMessageTextOnly : styles.otherMessageTextOnly,
-                          profile.chatTextColor
-                            ? { color: getSafeTextColor(profile.chatTextColor, profile.chatBubbleBg ? (isDarkMode ? profile.chatBubbleBg.darkColor : profile.chatBubbleBg.color) : null) }
-                            : null,
-                        ]}>{parseMessageText(item?.text)}</Text>
+                    // 🌐 flip / Pro auto-translate in place (ChatScreen/translation).
+                    <TranslatableText source="community_chat"
+                      text={item.text}
+                      isMine={item.senderId === user?.id}
+                      isDarkMode={isDarkMode}
+                      renderText={(str) => (isMultiColorText(profile.chatTextColor)
+                        ? <RainbowText
+                            colors={getMultiColorPalette(profile.chatTextColor)}
+                            style={[item.senderId === user?.id ? styles.myMessageTextOnly : styles.otherMessageTextOnly]}
+                          >{parseMessageText(str)}</RainbowText>
+                        : <Text style={[
+                            item.senderId === user?.id ? styles.myMessageTextOnly : styles.otherMessageTextOnly,
+                            profile.chatTextColor
+                              ? { color: getSafeTextColor(profile.chatTextColor, profile.chatBubbleBg ? (isDarkMode ? profile.chatBubbleBg.darkColor : profile.chatBubbleBg.color) : null) }
+                              : null,
+                          ]}>{parseMessageText(str)}</Text>)}
+                    />
                   )}
 
                   {/* ✅ Fruits list inside bubble */}
@@ -779,7 +747,6 @@ const MessagesList = ({
         onReaction={selectedMessage && canReact(selectedMessage) ? onReaction : null}
         onCopy={handleCopy}
         onReply={onReply ? (msg) => onReply(msg) : null}
-        onTranslate={handleTranslate}
         onReport={handleReport}
         // Staff go through staffActionsRef (rank check + audit log); a
         // regular user can only ever reach onDelete for their own message.

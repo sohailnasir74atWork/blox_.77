@@ -22,6 +22,7 @@ import { canSaveToGallery, saveImagesToGallery } from '../../Helper/saveImageToG
 import { showErrorMessage, showSuccessMessage } from '../../Helper/MessageHelper';
 import { trackGrowthEvent } from '../../Helper/growthAnalytics';
 import { useTranslation } from 'react-i18next';
+import TranslatableText from '../../ChatScreen/translation/TranslatableText';
 
 const REACTION_EMOJIS = ['❤️', '🔥', '😍', '💀', '🎯'];
 
@@ -47,11 +48,15 @@ const TAG_LABEL_KEYS = {
   'misc': 'feed.tags.misc',
 };
 
-const PostCard = ({ item, userId, onReaction, localState, appdatabase, onDelete, onDeleteAll, profileVersion = 0 }) => {
+const PostCard = ({ item, userId, onReaction, localState, appdatabase, onDelete, onDeleteAll, profileVersion = 0, openCommentsKey }) => {
   const navigation = useNavigation();
   const { t } = useTranslation();
 
   const [showComments, setShowComments] = useState(false);
+  // A comment push tapped (DesignMainScreen): open the comments once per tap.
+  useEffect(() => {
+    if (openCommentsKey) setShowComments(true);
+  }, [openCommentsKey]);
   const [showReportModal, setShowReportModal] = useState(false);
   const [isDrawerVisible, setIsDrawerVisible] = useState(false);
   const [bannedUsers, setBannedUsers] = useState([]);
@@ -308,9 +313,13 @@ const PostCard = ({ item, userId, onReaction, localState, appdatabase, onDelete,
             </View>
           )}
           {!!item?.desc && (
-            <Text style={s.desc}>
-              {item.desc}
-            </Text>
+            // 🌐 translate the post text (2026-11-27).
+            <TranslatableText source="posts"
+              text={item.desc}
+              isMine={!!userId && userId === item.userId}
+              isDarkMode={isDark}
+              renderText={(str) => <Text style={s.desc}>{str}</Text>}
+            />
           )}
         </View>
       )}
@@ -366,7 +375,13 @@ const PostCard = ({ item, userId, onReaction, localState, appdatabase, onDelete,
       {/* Description below images when both exist */}
       {!hasNoImages && !!item?.desc && (
         <View style={{ paddingHorizontal: 14, paddingBottom: 8 }}>
-          <Text style={s.desc}>{item.desc}</Text>
+          {/* 🌐 translate the post text (2026-11-27). */}
+          <TranslatableText source="posts"
+            text={item.desc}
+            isMine={!!userId && userId === item.userId}
+            isDarkMode={isDark}
+            renderText={(str) => <Text style={s.desc}>{str}</Text>}
+          />
         </View>
       )}
 
@@ -771,6 +786,7 @@ export default memo(PostCard, (prevProps, nextProps) => {
     prevProps.localState?.isPro === nextProps.localState?.isPro &&
     prevProps.appdatabase === nextProps.appdatabase &&
     prevProps.onReaction === nextProps.onReaction &&
-    prevProps.profileVersion === nextProps.profileVersion
+    prevProps.profileVersion === nextProps.profileVersion &&
+    prevProps.openCommentsKey === nextProps.openCommentsKey
   );
 });

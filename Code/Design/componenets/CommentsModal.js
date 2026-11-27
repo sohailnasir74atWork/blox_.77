@@ -37,6 +37,7 @@ import { validateContent } from '../../Helper/ContentModeration';
 import RoleBadges from './RoleBadges';
 import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
+import TranslatableText from '../../ChatScreen/translation/TranslatableText';
 
 dayjs.extend(relativeTime);
 
@@ -200,10 +201,16 @@ const CommentModal = ({ visible, onClose, postId }) => {
             </Text>
           )}
         </View>
-        <Text style={[styles.text, isDarkMode && styles.textDark]}>{item.text}</Text>
+        {/* 🌐 translate a comment (2026-11-27). */}
+        <TranslatableText source="comments"
+          text={item.text}
+          isMine={!!user?.id && item.userId === user.id}
+          isDarkMode={isDarkMode}
+          renderText={(str) => <Text style={[styles.text, isDarkMode && styles.textDark]}>{str}</Text>}
+        />
       </View>
     </TouchableOpacity>
-  ), [isDarkMode, handleChatNavigation, t]);
+  ), [isDarkMode, handleChatNavigation, t, user?.id]);
 
   const ListEmptyComponent = useMemo(() => (
     <View style={styles.emptyContainer}>

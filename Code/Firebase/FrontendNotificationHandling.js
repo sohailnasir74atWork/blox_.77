@@ -11,7 +11,8 @@ import {
 import notifee, { AndroidImportance, EventType } from '@notifee/react-native';
 import { useLocalState } from '../LocalGlobelStats';
 import i18next from 'i18next';
-import { openPushRoute } from '../Helper/navigationService';
+import { openPushTarget } from '../Helper/navigationService';
+import { targetForPushData, pressDataFor } from '../Helper/pushTargets';
 import {
   VALUE_UPDATES_TYPE,
   setValueUpdateSubscription,
@@ -21,16 +22,14 @@ import {
 // ✅ Messaging instance for default app
 const messaging = getMessaging();
 
-// Only value-update pushes open a screen when tapped; every other type keeps
-// its old behaviour (the app just opens). openPushRoute ignores any route that
-// is not on its allowlist.
+// Every tap (system-shown push or one this file displayed) goes through
+// Helper/pushTargets.js: value updates, news and birthdays by route; post
+// comments → the post in Feed; group messages → Groups; DMs → Inbox
+// (2026-11-27). Anything else just opens the app.
 const openFromNotificationData = (data) => {
-  if (data?.type === VALUE_UPDATES_TYPE && typeof data?.route === 'string') {
-    openPushRoute(data.route);
-  } else if (data?.type === 'news' && data?.route === 'News') {
-    // News-post pushes (2026-11-26): open More ▸ News.
-    openPushRoute('News');
-  }
+  try {
+    openPushTarget(targetForPushData(data));
+  } catch (_) {}
 };
 
 // A tap that cold-started the app is delivered once; don't replay it if this
@@ -188,10 +187,13 @@ const NotificationHandler = () => {
           ? { id: 'news', data: { type: 'news', route: 'News' } }
           : {};
 
+        // What the press needs to open the right screen (pushTargets.js).
+        const pressData = pressDataFor(data);
         await notifee.displayNotification({
           ...valuesUpdateExtras,
           ...dmExtras,
           ...newsExtras,
+          ...(pressData ? { data: pressData } : {}),
           title: notificationTitle,
           body: notificationBody,
           android: {

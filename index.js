@@ -14,6 +14,9 @@ import { MenuProvider } from 'react-native-popup-menu';
 import { LanguageProvider } from './Code/Translation/LanguageProvider';
 import { getMessaging, setBackgroundMessageHandler } from '@react-native-firebase/messaging';
 import { createMMKV } from 'react-native-mmkv';
+import notifee, { EventType } from '@notifee/react-native';
+import { openPushTarget } from './Code/Helper/navigationService';
+import { targetForPushData } from './Code/Helper/pushTargets';
 import FlashMessage from 'react-native-flash-message';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -72,6 +75,15 @@ setBackgroundMessageHandler(messaging, async remoteMessage => {
 
 // 🔥 Global JS error handler → Crashlytics (modular API)
 const crashlyticsInstance = getCrashlytics();
+// A press on a notification the app displayed itself (foreground pushes,
+// FrontendNotificationHandling.js) while the app is in the background. notifee
+// allows one background handler; it opens the same screen as any other tap.
+notifee.onBackgroundEvent(async ({ type, detail }) => {
+  try {
+    if (type === EventType.PRESS) openPushTarget(targetForPushData(detail?.notification?.data));
+  } catch (_) {}
+});
+
 const originalHandler = ErrorUtils.getGlobalHandler();
 ErrorUtils.setGlobalHandler((error, isFatal) => {
   try {

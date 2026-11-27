@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { useGlobalState } from '../../GlobelStats';
 import { getThemeColors } from '../../Helper/themeColors';
+import TranslatableText from '../translation/TranslatableText';
 import config from '../../Helper/Environment';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { getStyles } from '../../SettingScreen/settingstyle';
@@ -2654,15 +2655,23 @@ const ProfileBottomDrawer = ({
                               {rev.userName || t('chat.anonymous')}
                             </Text>
                             {!!rev?.review && (
-                              <Text
-                                style={{
-                                  fontSize: 11,
-                                  color: isDarkMode ? '#d1d5db' : '#4b5563',
-                                  lineHeight: 16,
-                                }}
-                              >
-                                {rev.review}
-                              </Text>
+                              // 🌐 so a review in another language can be read (2026-11-27).
+                              <TranslatableText source="reviews"
+                                text={rev.review}
+                                isMine={!!user?.id && rev.fromUserId === user.id}
+                                isDarkMode={isDarkMode}
+                                renderText={(str) => (
+                                  <Text
+                                    style={{
+                                      fontSize: 11,
+                                      color: isDarkMode ? '#d1d5db' : '#4b5563',
+                                      lineHeight: 16,
+                                    }}
+                                  >
+                                    {str}
+                                  </Text>
+                                )}
+                              />
                             )}
                             {rev?.edited && (
                               <Text

@@ -29,6 +29,7 @@ import { handleGetSuggestions, handleOpenFacebook, handleOpenWebsite, handleRate
 import EmailUpdatesRow from './EmailUpdatesRow';
 import { SettingsGroup, SettingsRow, SubPageHeader, getRowStyles, legacyRowProps } from './SettingsUI';
 import { getThemeColors } from '../Helper/themeColors';
+import TranslatableText from '../ChatScreen/translation/TranslatableText';
 import DeviceInfo from 'react-native-device-info';
 import BirthdayVisibilityRow from '../Birthdays/BirthdayVisibilityRow';
 import ScreenBottomBanner from '../Ads/ScreenBottomBanner';
@@ -3066,9 +3067,17 @@ export default function SettingsScreen({ selectedTheme }) {
                             </TouchableOpacity>
                           </View>
                         </View>
-                        <Text style={{ fontSize: 13, color: isDarkMode ? '#d1d5db' : '#4b5563', lineHeight: 18 }}>
-                          {review.review}
-                        </Text>
+                        {/* 🌐 for reviews other players wrote me (2026-11-27). */}
+                        <TranslatableText source="reviews"
+                          text={review.review}
+                          isMine={false}
+                          isDarkMode={isDarkMode}
+                          renderText={(str) => (
+                            <Text style={{ fontSize: 13, color: isDarkMode ? '#d1d5db' : '#4b5563', lineHeight: 18 }}>
+                              {str}
+                            </Text>
+                          )}
+                        />
                       </View>
                     ))}
 

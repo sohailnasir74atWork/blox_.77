@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import AutoTranslateToggle from '../translation/AutoTranslateToggle';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { useGlobalState } from '../../GlobelStats';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
@@ -190,6 +191,11 @@ const CommunityChatHeader = ({
             </View>
             <GroupsBadge hasPending={pendingGroupInvitationsCount > 0 || pendingJoinRequestsCount > 0} />
           </TouchableOpacity>
+
+          {/* 🌐 Auto-translate: Pro switch, free sees the Pro offer (2026-11-27). */}
+          <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center', marginHorizontal: 3 }}>
+            <AutoTranslateToggle color="#fff" size={20} style={{ padding: 6 }} />
+          </View>
 
           {/* The Admin Dashboard button moved to the More tab (2026-10-22). */}
         </>

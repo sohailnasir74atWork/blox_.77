@@ -53,6 +53,7 @@ import {
   limitToFirst,
 } from '@react-native-firebase/database';
 import { getIdentityBatch } from '../Supabase/userBackend';
+import TranslatableText from './TranslatableText';
 import { canRemoveReview, canDeleteReviews, deleteReviewAndSummary } from '../Helper/reviewModeration';
 import { logModAction } from '../Helper/modSanction';
 
@@ -351,7 +352,7 @@ const ReviewIntegrityTab = ({ isDark, currentUser, callerRoles }) => {
                   <Text style={{ color: c.text, fontWeight: '600', flex: 1 }} numberOfLines={1}>{r.reviewerName}</Text>
                   <Text style={{ color: '#FF9500', fontWeight: '700' }}>{'★'.repeat(Math.max(0, Math.min(5, Number(r.score.rating) || 0)))}</Text>
                 </View>
-                {!!r.review?.review && <Text style={{ color: c.text, marginTop: 6 }}>{r.review.review}</Text>}
+                {!!r.review?.review && <View style={{ marginTop: 6 }}><TranslatableText text={r.review.review} isDark={isDark} style={{ color: c.text }} /></View>}
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 }}>
                   {r.score.scamReport && <Chip label="Scam report" color="#FF9500" />}
                   {(r.score.hard || []).map((f) => <Chip key={f} label={FLAG_LABELS[f] || f} color="#FF3B30" />)}

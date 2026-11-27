@@ -13,6 +13,7 @@ import { Menu, MenuOptions, MenuOption, MenuTrigger } from 'react-native-popup-m
 import { useGlobalState } from '../../GlobelStats';
 import { getStyles } from '../Style';
 import { useTranslation } from 'react-i18next';
+import TranslatableText from '../translation/TranslatableText';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { useHaptic } from '../../Helper/HepticFeedBack';
 import { showSuccessMessage } from '../../Helper/MessageHelper';
@@ -470,19 +471,25 @@ const GroupMessageList = ({
 
                   {/* Normal text (can be empty if only fruits) - matching main chat */}
                   {!!item.text && (
-                    isMultiColorText(profile.chatTextColor)
-                      ? <RainbowText
-                          colors={getMultiColorPalette(profile.chatTextColor)}
-                          style={[isMyMessage ? styles.myMessageTextOnly : styles.otherMessageTextOnly]}
-                        >{parseMessageText(item.text)}</RainbowText>
-                      : <Text style={[
-                          isMyMessage ? styles.myMessageTextOnly : styles.otherMessageTextOnly,
-                          profile.chatTextColor
-                            ? { color: getSafeTextColor(profile.chatTextColor, profile.chatBubbleBg ? (isDarkMode ? profile.chatBubbleBg.darkColor : profile.chatBubbleBg.color) : null) }
-                            : null,
-                        ]}>
-                          {parseMessageText(item.text)}
-                        </Text>
+                    // 🌐 flip / Pro auto-translate in place (ChatScreen/translation, 2026-11-27).
+                    <TranslatableText source="group_chat"
+                      text={item.text}
+                      isMine={isMyMessage}
+                      isDarkMode={isDarkMode}
+                      renderText={(str) => (isMultiColorText(profile.chatTextColor)
+                        ? <RainbowText
+                            colors={getMultiColorPalette(profile.chatTextColor)}
+                            style={[isMyMessage ? styles.myMessageTextOnly : styles.otherMessageTextOnly]}
+                          >{parseMessageText(str)}</RainbowText>
+                        : <Text style={[
+                            isMyMessage ? styles.myMessageTextOnly : styles.otherMessageTextOnly,
+                            profile.chatTextColor
+                              ? { color: getSafeTextColor(profile.chatTextColor, profile.chatBubbleBg ? (isDarkMode ? profile.chatBubbleBg.darkColor : profile.chatBubbleBg.color) : null) }
+                              : null,
+                          ]}>
+                            {parseMessageText(str)}
+                          </Text>)}
+                    />
                   )}
                 </View>
               </MenuTrigger>
