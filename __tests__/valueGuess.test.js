@@ -26,8 +26,8 @@ describe('daily pick', () => {
   const pool = fruitPool(CAT);
   it('is the same for the same day', () => expect(pickMystery(pool, '2026-12-01')).toBe(pickMystery(pool, '2026-12-01')));
   it('numbers puzzles from the start day', () => {
-    expect(puzzleNumber('2026-11-28')).toBe(1);
-    expect(puzzleNumber('2026-12-01')).toBe(4);
+    expect(puzzleNumber('2026-11-27')).toBe(1);
+    expect(puzzleNumber('2026-12-01')).toBe(5);
   });
   it('uses UTC days', () => {
     expect(dayKey(Date.parse('2026-12-01T23:30:00Z'))).toBe('2026-12-01');

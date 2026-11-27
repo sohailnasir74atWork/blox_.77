@@ -13,7 +13,7 @@
 export const MAX_TRIES = 6;
 export const PRO_EXTRA_TRIES = 1;
 export const AD_EXTRA_TRIES = 2;
-export const START_DAY = '2026-11-28'; // puzzle #1
+export const START_DAY = '2026-11-27'; // puzzle #1 (launch day)
 export const RARITY_ORDER = ['Common', 'Uncommon', 'Rare', 'Legendary', 'Mythical'];
 const FRUIT_TYPES = new Set(['Natural', 'Beast', 'Logia']);
 const DAY_MS = 24 * 60 * 60 * 1000;
