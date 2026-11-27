@@ -19,9 +19,6 @@ import {
 import { subscribeToGroupMeta } from '../Supabase/groupMetaBackend';
 import { SUPABASE_CHAT_META_ENABLED, SUPABASE_GROUP_META_ENABLED } from '../Supabase/featureFlags';
 import CommunityChatHeader from './GroupChat/CommunityChatHeader';
-import LeaderboardScreen from './GroupChat/LeaderboardScreen';
-import AdminDashboard from '../AppHelper/AdminDashboard';
-import SocialDashboard from '../AppHelper/SocialDashboard';
 import ThemeHeader from '../Design/componenets/ThemeHeader';
 import { useTranslation } from 'react-i18next';
 import i18next from 'i18next';
@@ -349,11 +346,6 @@ export const ChatStack = ({ selectedTheme, setChatFocused, modalVisibleChatinfo,
             selectedTheme={selectedTheme}
             triggerHapticFeedback={triggerHapticFeedback}
             onOnlineUsersPress={() => setOnlineUsersVisible(true)}
-            onLeaderboardPress={() => {
-              if (navigation && typeof navigation.navigate === 'function') {
-                navigation.navigate('Leaderboard');
-              }
-            }}
           />
         }
       />
@@ -464,23 +456,6 @@ export const ChatStack = ({ selectedTheme, setChatFocused, modalVisibleChatinfo,
         options={{ title: t('chat.chat_navigator.title_image') }}
       />
 
-      <Stack.Screen
-        name="Leaderboard"
-        component={LeaderboardScreen}
-        options={{ title: t('chat.chat_navigator.title_top_rated') }}
-      />
-
-      <Stack.Screen
-        name="AdminDashboard"
-        component={AdminDashboard}
-        options={{ title: '', headerShown: false }} // AdminDashboard has its own header
-      />
-
-      <Stack.Screen
-        name="SocialDashboard"
-        component={SocialDashboard}
-        options={{ title: t('chat.chat_navigator.title_friends') }}
-      />
     </Stack.Navigator>
 
   );

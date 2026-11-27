@@ -47,7 +47,6 @@ import InterstitialAdManager from './Code/Ads/IntAd';
 // AppOpenAdManager is lazy-required inside requestIdleCallback (below) so the
 // ad manager stays off the critical startup path — matches adoptme-jan7.
 import RNBootSplash from "react-native-bootsplash";
-import AdminUnbanScreen from './Code/AppHelper/AdminDashboard';
 import SocialDashboard from './Code/AppHelper/SocialDashboard';
 import { MoreStack } from './Code/More/MoreNavigator';
 import LeaderboardScreen from './Code/ChatScreen/GroupChat/LeaderboardScreen';
@@ -60,11 +59,9 @@ import TradeJournal from './Code/Engagement/TradeJournal';
 import MyCosmeticsScreen from './Code/Engagement/MyCosmeticsScreen';
 import MysteryEggScreen from './Code/Engagement/MysteryEgg';
 import FruitCrashScreen from './Code/Engagement/FruitCrash';
-import GameHubScreen from './Code/Engagement/GameHub';
 import GameScreen from './Code/Engagement/GameScreen';
 import BadgesScreen from './Code/SettingScreen/BadgesScreen';
 import GuidesScreen from './Code/SettingScreen/GuidesScreen';
-import NotificationFeed from './Code/Engagement/NotificationFeed';
 import ModsScreen from './Code/Engagement/ModsScreen';
 
 // Wrapper for MyStuffScreen — feeds global state into TradeJournal
@@ -269,10 +266,6 @@ function App() {
     />
   ), [selectedTheme, chatFocused, modalVisibleChatinfo]);
 
-  const renderAdminScreen = useCallback(() => (
-    <AdminUnbanScreen selectedTheme={selectedTheme} />
-  ), [selectedTheme]);
-
   const renderSettingsScreen = useCallback(() => (
     <SettingsScreen selectedTheme={selectedTheme} />
   ), [selectedTheme]);
@@ -283,10 +276,6 @@ function App() {
 
   const handleCloseOfferWall = useCallback(() => {
     setShowofferwall(false);
-  }, []);
-
-  const handleInfoPress = useCallback(() => {
-    setModalVisible(true);
   }, []);
 
   return (
@@ -320,22 +309,6 @@ function App() {
               {() => <LeaderboardScreen selectedTheme={selectedTheme} />}
             </Stack.Screen>
 
-
-            <Stack.Screen
-              name="Admin"
-              options={{
-                title: "Admin Dashboard",
-                headerStyle: { backgroundColor: selectedTheme.colors.background },
-                headerTintColor: selectedTheme.colors.text,
-                headerRight: () => (
-                  <TouchableOpacity onPress={handleInfoPress} style={{ marginRight: 16 }}>
-                    <Icon name="information-circle-outline" size={24} color={selectedTheme.colors.text} />
-                  </TouchableOpacity>
-                ),
-              }}
-            >
-              {renderAdminScreen}
-            </Stack.Screen>
 
             {/* <Stack.Screen
               name="Store"
@@ -426,12 +399,6 @@ function App() {
               component={FruitCrashScreen}
             />
 
-            <Stack.Screen
-              name="GameHubScreen"
-              options={{ headerShown: false, animation: 'fade' }}
-              component={GameHubScreen}
-            />
-
             {/* Sea Beast Raid (2026-10-31): the WebView mini game. Lazy: the game HTML string loads on first open. */}
             <Stack.Screen
               name="RaidScreen"
@@ -455,12 +422,6 @@ function App() {
               name="GuidesScreen"
               options={{ headerShown: false, animation: 'fade' }}
               component={GuidesScreen}
-            />
-
-            <Stack.Screen
-              name="NotificationFeedScreen"
-              options={{ headerShown: false, animation: 'fade' }}
-              component={NotificationFeed}
             />
 
             <Stack.Screen
