@@ -28,6 +28,7 @@ import FramedAvatar from '../ChatScreen/GroupChat/FramedAvatar';
 import RewardedAdManager from '../Ads/RewardedAdManager';
 import { getServerTime } from '../Helper/serverTime';
 import ScreenBottomBanner from '../Ads/ScreenBottomBanner';
+import { trackGrowthEvent } from '../Helper/growthAnalytics';
 
 const { width } = Dimensions.get('window');
 
@@ -493,6 +494,7 @@ const MysteryEggScreen = ({ navigation }) => {
 
   // Handle fruit purchase
   const handlePurchase = useCallback(async (fruit) => {
+    trackGrowthEvent('egg_buy_tap', {}); // analytics 2026-11-27
     if (loading) return;
 
     Alert.alert(

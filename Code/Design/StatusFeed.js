@@ -49,6 +49,7 @@ import ReportModal from './componenets/ReportModal';
 import { validateContent, isAllowedLink } from '../Helper/ContentModeration';
 import { getCachedFollowingIds, setCachedFollowingIds } from '../Helper/followingCache';
 import { isReportHidden, hideReportedStatuses } from './statusReports';
+import { trackGrowthEvent } from '../Helper/growthAnalytics';
 
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -657,6 +658,7 @@ const StatusFeed = ({ user, firestoreDB, appdatabase, isDarkMode, onRequireSignI
   }, [showCreator, strikeInfo, isAdmin, blockedFromPosting]);
 
   const handlePostStatus = useCallback(async () => {
+    trackGrowthEvent('story_post_tap'); // analytics 2026-11-27
     if (!user?.id || !firestoreDB) return;
 
     // 🔒 Check Ban Status — statuses are public, so a banned account posting
@@ -889,6 +891,7 @@ const StatusFeed = ({ user, firestoreDB, appdatabase, isDarkMode, onRequireSignI
   }, [user?.id, firestoreDB]);
 
   const handleViewStatus = useCallback((group) => {
+    trackGrowthEvent('story_view'); // analytics 2026-11-27
     setStoryIndex(0);
     setViewingStatus(group);
     if (group.statuses?.length > 0 && user?.id) {
@@ -921,6 +924,7 @@ const StatusFeed = ({ user, firestoreDB, appdatabase, isDarkMode, onRequireSignI
 
   // ── React to a status ──
   const handleReaction = useCallback(async (statusId, emoji) => {
+    trackGrowthEvent('story_react'); // analytics 2026-11-27
     if (!user?.id) {
       stopStoryTimer();
       setViewingStatus(null);
@@ -1016,6 +1020,7 @@ const StatusFeed = ({ user, firestoreDB, appdatabase, isDarkMode, onRequireSignI
 
   // ── Poll vote handler ──
   const handlePollVote = useCallback(async (statusId, optionIndex) => {
+    trackGrowthEvent('story_poll_vote'); // analytics 2026-11-27
     if (!user?.id) {
       stopStoryTimer();
       setViewingStatus(null);
@@ -1088,6 +1093,7 @@ const StatusFeed = ({ user, firestoreDB, appdatabase, isDarkMode, onRequireSignI
 
   // ── Open profile drawer from status ──
   const handleChatFromStatus = useCallback(() => {
+    trackGrowthEvent('story_chat_tap'); // analytics 2026-11-27
     if (!user?.id) {
       stopStoryTimer();
       setViewingStatus(null);

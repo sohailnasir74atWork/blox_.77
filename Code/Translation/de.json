@@ -1610,6 +1610,8 @@
     "send_not_allowed_body": "Diese Nachricht ist hier nicht erlaubt."
   },
   "home_tab": {
+    "action_scanner": "Scanner",
+    "more_link": "Bestenliste, Freunde, Mods & mehr",
     "mute_title": "Im Chat stummgeschaltet",
     "ban_strike": "Verwarnung {{count}}",
     "ban_strike_one": "Verwarnung {{count}}",
@@ -1656,6 +1658,9 @@
     "ban_appeal_button": "Einspruch senden"
   },
   "more_hub": {
+    "tools": "Tools",
+    "community": "Community",
+    "invite": "Freunde einladen",
     "title": "Mehr",
     "values_title": "Frucht-Werte",
     "more_button": "Mehr",

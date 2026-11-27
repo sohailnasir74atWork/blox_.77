@@ -2,16 +2,16 @@ import React, { useCallback, useMemo, useEffect, useState } from 'react';
 import { TouchableOpacity, View, Text, Image } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { getFocusedRouteNameFromRoute } from '@react-navigation/native';
+import { useLocalState } from '../LocalGlobelStats';
 import CalculatorTab, { CalcValuesSwitch, CALC_VIEW } from '../Homescreen/CalculatorTab';
+import { subscribeCalcView, CALC_REQUEST } from '../Homescreen/calcRequests';
 import { subscribeCounterRequest } from '../CounterOffer/counterOffer';
 import HomeTabScreen from '../HomeTab/HomeTabScreen';
-import ValueScreen from '../ValuesScreen/ValueScreen';
 import { ChatStack } from '../ChatScreen/ChatNavigator';
 import { TradeStack } from '../Trades/TradeNavigator';
 import { useTranslation } from 'react-i18next';
 import config from '../Helper/Environment';
 import FontAwesome from 'react-native-vector-icons/FontAwesome6';
-import BouncingCartIcon from './CartIcon';
 import { MoreStack } from '../More/MoreNavigator';
 import DesignStack from '../Design/DesignNavigation';
 import ThemeHeader from '../Design/componenets/ThemeHeader';
@@ -76,6 +76,18 @@ const AnimatedTabIcon = React.memo(({ routeName, iconName, color, size, focused 
 const MainTabs = React.memo(({ selectedTheme, chatFocused, setChatFocused, modalVisibleChatinfo, setModalVisibleChatinfo }) => {
   const { t } = useTranslation();
   const { user, appdatabase } = useGlobalState();
+  // GA4 user properties (2026-11-27, as Adopt Me) so every screen and event
+  // can be split into Pro / free / guest. Set here, not App.js, because the
+  // tab host mounts once for the whole session.
+  const { localState: propsState } = useLocalState();
+  const isProProp = propsState?.isPro ? 'true' : 'false';
+  const signedInProp = user?.id ? 'true' : 'false';
+  useEffect(() => {
+    try {
+      const { getAnalytics, setUserProperties } = require('@react-native-firebase/analytics');
+      setUserProperties(getAnalytics(), { is_pro: isProProp, signed_in: signedInProp }).catch(() => {});
+    } catch (_) { /* analytics unavailable */ }
+  }, [isProProp, signedInProp]);
 
   // 🔥 Daily login streak check (fire-and-forget)
   useEffect(() => {
@@ -109,6 +121,8 @@ const MainTabs = React.memo(({ selectedTheme, chatFocused, setChatFocused, modal
   const [calcView, setCalcView] = useState(CALC_VIEW.CALC);
   // A feed "Counter" lands on the calculator, never on Values.
   useEffect(() => subscribeCounterRequest(() => setCalcView(CALC_VIEW.CALC)), []);
+  // Home quick actions (Values / Scanner) pick the side (Homescreen/calcRequests.js).
+  useEffect(() => subscribeCalcView((kind) => setCalcView(kind === CALC_REQUEST.VALUES ? CALC_VIEW.VALUES : CALC_VIEW.CALC)), []);
   const renderHomeScreen = useCallback(() => (
     <CalculatorTab view={calcView} selectedTheme={selectedTheme} />
   ), [calcView, selectedTheme]);

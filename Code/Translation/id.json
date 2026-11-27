@@ -1607,6 +1607,8 @@
     "send_not_allowed_body": "Pesan ini tidak diizinkan di sini."
   },
   "home_tab": {
+    "action_scanner": "Pemindai",
+    "more_link": "Peringkat, Teman, Mod & lainnya",
     "mute_title": "Dibisukan di Chat",
     "ban_strike": "Peringatan {{count}}",
     "ban_strike_other": "Peringatan {{count}}",
@@ -1653,6 +1655,9 @@
     "ban_appeal_button": "Kirim banding"
   },
   "more_hub": {
+    "tools": "Alat",
+    "community": "Komunitas",
+    "invite": "Undang teman",
     "title": "Lainnya",
     "values_title": "Nilai Buah",
     "more_button": "Lainnya",

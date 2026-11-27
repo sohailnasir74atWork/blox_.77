@@ -31,8 +31,10 @@ import GameLeaderboard from '../Engagement/GameLeaderboard';
 import BirthdayHomeCard from '../Birthdays/BirthdayHomeCard';
 import FruitCardsHomeCard from '../FruitCards/FruitCardsHomeCard';
 import { openReportForm } from '../Reports/openReportForm';
+import { requestCalc, CALC_REQUEST } from '../Homescreen/calcRequests';
 import BannerAdComponent from '../Ads/bannerAds';
 import SubscriptionScreen from '../SettingScreen/OfferWall';
+import { trackGrowthEvent } from '../Helper/growthAnalytics';
 
 
 const { width } = Dimensions.get('window');
@@ -276,14 +278,19 @@ const HomeTabScreen = ({ selectedTheme }) => {
     , [ownedFruits, lookupFruitValue]);
 
   // Quick Action Items
+  // Quick actions (simpler Home, 2026-11-27, as Adopt Me): the tools players
+  // open every day. Values / Scanner land in the Calculator tab
+  // (calcRequests.js); Stock and Codes were only in More. Leaderboard,
+  // Friends, Mods and Cosmetics (each under 6% of monthly users, GA4
+  // 30 Oct – 26 Nov) moved to More ▸ Community.
+  const openMore = useCallback((screen) => navigation.navigate('More', { screen, initial: false }), [navigation]);
   const quickActions = useMemo(() => [
-    { key: 'values', icon: 'lemon', image: require('../../assets/home-actions/values.png'), label: t('home_tab.action_values', { defaultValue: 'Values' }), color: '#2563EB', onPress: () => navigation.navigate('FruitValuesStack') },
-    { key: 'leaderboard', icon: 'medal', image: require('../../assets/home-actions/leaderboard.png'), label: t('home_tab.action_leaderboard', { defaultValue: 'Leaderboard' }), color: '#F59E0B', onPress: () => navigation.navigate('LeaderboardStack') },
+    { key: 'values', icon: 'lemon', image: require('../../assets/home-actions/values.png'), label: t('home_tab.action_values', { defaultValue: 'Values' }), color: '#2563EB', onPress: () => { requestCalc(CALC_REQUEST.VALUES); navigation.navigate('Calculator'); } },
+    { key: 'scanner', icon: 'camera', image: require('../../assets/home-actions/scanner.png'), label: t('home_tab.action_scanner', { defaultValue: 'Scanner' }), color: '#6366F1', onPress: () => { requestCalc(CALC_REQUEST.SCANNER); navigation.navigate('Calculator'); } },
+    { key: 'stock', icon: 'store', image: require('../../assets/more-hub/stock.png'), label: t('tabs.stock', { defaultValue: 'Stock' }), color: '#7C3AED', onPress: () => openMore('MoreStock') },
+    { key: 'codes', icon: 'gift', image: require('../../assets/more-hub/codes.png'), label: t('more_hub.codes_title', { defaultValue: 'Codes' }), color: '#D97706', onPress: () => openMore('MoreCodes') },
     { key: 'stars', icon: 'star', image: require('../../assets/home-actions/stars.png'), label: t('home_tab.action_stars', { defaultValue: 'Stars' }), color: '#FB923C', onPress: () => requireSignIn(() => navigation.navigate('BadgesScreen'), t('home_tab.signin_claim_stars', { defaultValue: 'Sign in to claim stars' })), hasBadge: canClaimStar },
-    { key: 'cosmetics', icon: 'shirt', image: require('../../assets/home-actions/cosmetics.png'), label: t('home_tab.action_cosmetics', { defaultValue: 'My Cosmetics' }), color: '#EC4899', onPress: () => requireSignIn(() => navigation.navigate('CosmeticsScreen'), t('home_tab.signin_cosmetics', { defaultValue: 'Sign in to access cosmetics' })) },
-    { key: 'following', icon: 'heart', image: require('../../assets/home-actions/friends.png'), label: t('home_tab.action_friends', { defaultValue: 'Friends' }), color: '#A855F7', onPress: () => requireSignIn(() => navigation.navigate('SocialDashboardScreen'), t('home_tab.signin_friends', { defaultValue: 'Sign in to see friends' })) },
-    { key: 'mods', icon: 'shield-halved', image: require('../../assets/home-actions/mods.png'), label: t('home_tab.action_mods', { defaultValue: 'Mods' }), color: '#0EA5E9', onPress: () => navigation.navigate('ModsScreen') },
-  ], [t, i18n.language, navigation, canClaimStar, user?.id]);
+  ], [t, i18n.language, navigation, canClaimStar, user?.id, openMore]);
 
   // XP computed values
   const currentLevel = useMemo(() => getLevelFromXP(userXP.total), [userXP.total]);
@@ -299,6 +306,7 @@ const HomeTabScreen = ({ selectedTheme }) => {
 
   // ── Game navigation — ads are handled at end of round inside GameScreen ──
   const handleGamePress = useCallback((game) => {
+    trackGrowthEvent('game_open', { game: String(game.id), signed_in: user?.id ? 1 : 0 }); // analytics 2026-11-27
     requireSignIn(() => {
       if (game.id === 'raid') { markSeenBadge('raid'); bumpBadges((n) => n + 1); }
       if (game.gameId) {
@@ -309,14 +317,7 @@ const HomeTabScreen = ({ selectedTheme }) => {
     }, t('home.home_tab_screen.signin_play'));
   }, [navigation, user?.id, t]);
 
-  const handleShare = async () => {
-    const link = Platform.OS === 'ios' ? config.IOsShareLink : config.andriodShareLink;
-    try {
-      await Share.share({
-        message: t('home_tab.share_message', { defaultValue: `Check out Blox Fruit Values Calculator! ${link}`, link }),
-      });
-    } catch (_) { }
-  };
+
 
   return (
     <View style={{ flex: 1, backgroundColor: selectedTheme.colors.background }}>
@@ -701,27 +702,6 @@ const HomeTabScreen = ({ selectedTheme }) => {
           <GameLeaderboard visible={showGameLeaderboard} onClose={() => setShowGameLeaderboard(false)} />
           <SubscriptionScreen trigger={offerTrigger} visible={showOfferWall} onClose={() => setShowOfferWall(false)} track='HomeGames' oneWallOnly={single_offer_wall} />
 
-          {/* SHARE BUTTON */}
-          <View style={styles.section}>
-            <TouchableOpacity
-              onPress={handleShare}
-              activeOpacity={0.85}
-            >
-              <LinearGradient
-                colors={['#6366F1', '#4F46E5', '#4338CA']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.shareButton}
-              >
-                <FontAwesome name="lemon" size={18} color="#fff" solid />
-                <Text style={styles.shareButtonText}>
-                  {t('home_tab.invite_friends_play', { defaultValue: 'Invite Friends to Play' })}
-                </Text>
-                <FontAwesome name="paper-plane" size={14} color="#fff" solid />
-              </LinearGradient>
-            </TouchableOpacity>
-          </View>
-
           {/* OTHER APPS PROMO - commented out */}
           {/* <TouchableOpacity
             activeOpacity={0.85}
@@ -802,15 +782,16 @@ const HomeTabScreen = ({ selectedTheme }) => {
             </LinearGradient>
           </TouchableOpacity> */}
 
-          {/* HOW IT WORKS */}
+          {/* Where the old Home items went (2026-11-27): Leaderboard, Friends,
+              Mods, Cosmetics, Invite and How it works live in More now. */}
           <TouchableOpacity
-            onPress={() => navigation.navigate('GuidesScreen')}
+            onPress={() => navigation.navigate('More')}
             activeOpacity={0.7}
             style={styles.howItWorksBtn}
           >
-            <Ionicons name="help-circle-outline" size={18} color={isDarkMode ? '#94A3B8' : '#64748B'} />
-            <Text style={[styles.howItWorksText, { color: isDarkMode ? '#94A3B8' : '#64748B' }]}>
-              {t('guides.link_text', { defaultValue: 'How It Works' })}
+            <Ionicons name="grid-outline" size={17} color={isDarkMode ? '#94A3B8' : '#64748B'} />
+            <Text style={[styles.howItWorksText, { color: isDarkMode ? '#94A3B8' : '#64748B' }]} numberOfLines={1}>
+              {t('home_tab.more_link', { defaultValue: 'Leaderboard, Friends, Mods & more' })}
             </Text>
             <Ionicons name="chevron-forward" size={14} color={isDarkMode ? '#64748B' : '#94A3B8'} />
           </TouchableOpacity>

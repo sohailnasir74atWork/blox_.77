@@ -1606,6 +1606,8 @@
     "send_not_allowed_body": "このメッセージはここでは送信できません。"
   },
   "home_tab": {
+    "action_scanner": "スキャナー",
+    "more_link": "ランキング・フレンド・モデレーターなど",
     "mute_title": "チャットでミュート中",
     "ban_strike": "警告{{count}}回目",
     "ban_strike_one": "警告{{count}}回目",
@@ -1652,6 +1654,9 @@
     "ban_appeal_button": "異議を申し立てる"
   },
   "more_hub": {
+    "tools": "ツール",
+    "community": "コミュニティ",
+    "invite": "友だちを招待",
     "title": "その他",
     "values_title": "フルーツ価値一覧",
     "more_button": "その他",

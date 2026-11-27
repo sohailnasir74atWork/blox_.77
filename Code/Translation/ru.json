@@ -1680,6 +1680,8 @@
     "send_not_allowed_body": "Это сообщение здесь не разрешено."
   },
   "home_tab": {
+    "action_scanner": "Сканер",
+    "more_link": "Рейтинг, друзья, модераторы и др.",
     "mute_title": "В чате действует мут",
     "ban_strike": "Предупреждение {{count}}",
     "ban_strike_one": "Предупреждение {{count}}",
@@ -1728,6 +1730,9 @@
     "ban_appeal_button": "Подать апелляцию"
   },
   "more_hub": {
+    "tools": "Инструменты",
+    "community": "Сообщество",
+    "invite": "Пригласить друзей",
     "title": "Ещё",
     "values_title": "Цены фруктов",
     "more_button": "Ещё",

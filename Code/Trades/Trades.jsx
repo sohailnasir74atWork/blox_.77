@@ -71,6 +71,7 @@ import {
   updateDoc,
   serverTimestamp,
 } from '@react-native-firebase/firestore';
+import { trackGrowthEvent } from '../Helper/growthAnalytics';
 
 // Initialize dayjs plugins
 dayjs.extend(relativeTime);
@@ -782,6 +783,7 @@ const TradeList = ({ route }) => {
         return;
       }
 
+      trackGrowthEvent('trade_action', { action: 'chat' }); // analytics 2026-11-27
       navigation.navigate('PrivateChatTrade', {
         selectedUser: selectedUser,
         item: selectedTrade,
@@ -1506,6 +1508,7 @@ const TradeList = ({ route }) => {
       return;
     }
     triggerHapticFeedback('impactLight');
+    trackGrowthEvent('trade_action', { action: 'counter' }); // analytics 2026-11-27
     requestCounterOffer({
       trade: item,
       poster: { senderId: item.userId, sender: item.traderName, avatar: item.avatar, flage: item?.flage || null },
@@ -1540,6 +1543,7 @@ const TradeList = ({ route }) => {
     const handleChatNavigation = async () => {
       const callbackfunction = () => {
         if (!user?.id) { setIsSigninDrawerVisible(true); return; }
+        trackGrowthEvent('trade_action', { action: 'chat' }); // analytics 2026-11-27
         navigation.navigate('PrivateChatTrade', {
           selectedUser: { senderId: item.userId, sender: item.traderName, avatar: item.avatar, flage: item?.flage || null },
           item,
@@ -1700,6 +1704,7 @@ const TradeList = ({ route }) => {
                 } else {
                   try {
                     await saveTrade(appdatabase, user.id, item);
+                    trackGrowthEvent('trade_action', { action: 'save' }); // analytics 2026-11-27
                     setSavedTradeRefs(prev => ({ ...prev, [tradeId]: { type: 'saved' } }));
                     showSuccessMessage(t('trade.saved', { defaultValue: 'Trade Saved!' }), '');
                   } catch (e) {
@@ -1745,6 +1750,7 @@ const TradeList = ({ route }) => {
           setIsSigninDrawerVisible(true);
           return;
         }
+        trackGrowthEvent('trade_action', { action: 'chat' }); // analytics 2026-11-27
         navigation.navigate('PrivateChatTrade', {
           selectedUser: {
             senderId: item.userId,
@@ -2027,6 +2033,7 @@ const TradeList = ({ route }) => {
                     } else {
                       try {
                         await saveTrade(appdatabase, user.id, item);
+                        trackGrowthEvent('trade_action', { action: 'save' }); // analytics 2026-11-27
                         setSavedTradeRefs(prev => ({ ...prev, [tradeId]: { type: 'saved' } }));
                         Alert.alert(
                           '🔖 ' + t('trade.saved', { defaultValue: 'Trade Saved!' }),

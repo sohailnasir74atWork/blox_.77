@@ -14,6 +14,7 @@ import { useHaptic } from '../Helper/HepticFeedBack';
 import { useTranslation } from 'react-i18next';
 import { showSuccessMessage } from '../Helper/MessageHelper';
 import config from '../Helper/Environment';
+import { trackGrowthEvent } from '../Helper/growthAnalytics';
 
 const CodesScreen = () => {
   const { theme } = useGlobalState();
@@ -67,6 +68,7 @@ const CodesScreen = () => {
   }, [normalizedCodes, usedSet]);
 
   const copyToClipboard = (code) => {
+    trackGrowthEvent('code_copy', {}); // analytics 2026-11-27
     triggerHapticFeedback('impactLight');
     Clipboard.setString(code);
     showSuccessMessage(t("value.copy"), t("value.copy_success"));

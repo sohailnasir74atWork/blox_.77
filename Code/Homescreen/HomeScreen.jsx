@@ -36,6 +36,8 @@ import {
   buildTradeOffer,
 } from '../CounterOffer/counterOffer';
 import { uuidv4 } from '../Supabase/uuid';
+import { takeScannerRequest, subscribeScannerRequest } from './calcRequests';
+import { trackGrowthEvent } from '../Helper/growthAnalytics';
 
 const HomeScreen = ({ selectedTheme, hideBanner = false }) => {
   const { theme, user, proGranted, proTagBought, firestoreDB, single_offer_wall, currentUserEmail, appdatabase, reload, getModGate } = useGlobalState();
@@ -60,6 +62,12 @@ const HomeScreen = ({ selectedTheme, hideBanner = false }) => {
   const [wantsTotal, setWantsTotal] = useState({ price: 0, value: 0 });
   const [showTradeCompletion, setShowTradeCompletion] = useState(false);
   const [scannerVisible, setScannerVisible] = useState(false);
+  // Home ▸ Scanner opens the calculator with the scanner up (calcRequests.js).
+  useEffect(() => {
+    const take = () => { if (takeScannerRequest()) setScannerVisible(true); };
+    take();
+    return subscribeScannerRequest(take);
+  }, []);
   // Scans by everyone in this app, shown on the scan button (read again each
   // time the scanner closes, so the user's own scan shows up).
   const [scanCount, setScanCount] = useState(0);
@@ -724,6 +732,7 @@ const HomeScreen = ({ selectedTheme, hideBanner = false }) => {
   };
 
   const selectItem = (item) => {
+    trackGrowthEvent('calc_item_add', { side: String(selectedSection) }); // analytics 2026-11-27
     triggerHapticFeedback('impactLight');
     const currentItems = selectedSection === 'has' ? [...hasItems] : [...wantsItems];
     const filledCount = currentItems.filter(Boolean).length;

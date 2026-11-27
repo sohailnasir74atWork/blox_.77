@@ -1607,6 +1607,8 @@
     "send_not_allowed_body": "Tin nhắn này không được phép ở đây."
   },
   "home_tab": {
+    "action_scanner": "Quét",
+    "more_link": "Bảng xếp hạng, bạn bè, mod và hơn nữa",
     "mute_title": "Đã bị tắt tiếng trong chat",
     "ban_strike": "Cảnh cáo {{count}}",
     "ban_strike_other": "Cảnh cáo {{count}}",
@@ -1653,6 +1655,9 @@
     "ban_appeal_button": "Gửi kháng nghị"
   },
   "more_hub": {
+    "tools": "Công cụ",
+    "community": "Cộng đồng",
+    "invite": "Mời bạn bè",
     "title": "Thêm",
     "values_title": "Giá trị trái",
     "more_button": "Thêm",

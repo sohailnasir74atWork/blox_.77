@@ -1612,6 +1612,8 @@
     "send_not_allowed_body": "Este mensaje no está permitido aquí."
   },
   "home_tab": {
+    "action_scanner": "Escáner",
+    "more_link": "Clasificación, amigos, mods y más",
     "mute_title": "Silenciado en el chat",
     "ban_strike": "Aviso {{count}}",
     "ban_strike_one": "Aviso {{count}}",
@@ -1659,6 +1661,9 @@
     "ban_appeal_button": "Enviar una apelación"
   },
   "more_hub": {
+    "tools": "Herramientas",
+    "community": "Comunidad",
+    "invite": "Invitar amigos",
     "title": "Más",
     "values_title": "Valores de frutas",
     "more_button": "Más",

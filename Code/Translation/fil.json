@@ -1610,6 +1610,8 @@
     "send_not_allowed_body": "Hindi pinapayagan ang mensaheng ito rito."
   },
   "home_tab": {
+    "action_scanner": "Scanner",
+    "more_link": "Leaderboard, Kaibigan, Mods at iba pa",
     "mute_title": "Naka-mute sa Chat",
     "ban_strike": "Babala {{count}}",
     "ban_strike_one": "Babala {{count}}",
@@ -1656,6 +1658,9 @@
     "ban_appeal_button": "Magpadala ng apela"
   },
   "more_hub": {
+    "tools": "Mga Tool",
+    "community": "Komunidad",
+    "invite": "Mag-imbita ng kaibigan",
     "title": "Iba pa",
     "values_title": "Halaga ng Fruits",
     "more_button": "Iba pa",

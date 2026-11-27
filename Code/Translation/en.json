@@ -1608,6 +1608,8 @@
     "send_not_allowed_body": "This message isn't allowed here."
   },
   "home_tab": {
+    "action_scanner": "Scanner",
+    "more_link": "Leaderboard, Friends, Mods & more",
     "mute_title": "Muted in Chat",
     "ban_strike": "Strike {{count}}",
     "ban_strike_one": "Strike {{count}}",
@@ -1654,6 +1656,9 @@
     "ban_appeal_button": "Send an appeal"
   },
   "more_hub": {
+    "tools": "Tools",
+    "community": "Community",
+    "invite": "Invite friends",
     "title": "More",
     "values_title": "Fruit Values",
     "more_button": "More",
