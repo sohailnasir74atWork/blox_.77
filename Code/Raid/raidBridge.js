@@ -38,6 +38,8 @@ export const RAID_KEYS = [
   'crew_boss', 'pirates_n', 'pirates_one', 'crate_done', 'crate_todo',
   'crate_sunk',
   'again', 'again_ad', 'again_none', 'home', 'ad_failed',
+  'double_btn', 'double_pro', 'double_done', 'double_failed', 'loot_double',
+  'save_sub', 'save_btn', 'save_pro', 'saved', 'save_failed',
   'bounty_board', 'today', 'all_time', 'you', 'lb_empty', 'lb_loading',
   'how_1_t', 'how_1_b', 'how_2_t', 'how_2_b', 'how_3_t', 'how_3_b', 'how_4_t', 'how_4_b',
   'how_next', 'how_go', 'how_skip',

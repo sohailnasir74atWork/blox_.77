@@ -4,12 +4,13 @@
  *
  * HTTPS, POST JSON, Authorization: Bearer <Firebase ID token>. 200 with the
  * result, or 4xx/5xx { error } where error is one of sign_in, bad_loadout,
- * capped, no_round, too_fast, expired, generic:
- *   raidState, raidStart, raidFinish, raidRewarded, raidLeaderboard
+ * capped, no_round, too_fast, expired, doubled, not_needed, generic:
+ *   raidState, raidStart, raidFinish, raidRewarded, raidLeaderboard,
+ *   raidDouble, raidStreakSave (2026-11-27; apply supabase/063 first)
  *
  * Secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (already set for the
  * mirror functions). Deploy BY NAME only (never a bare `--only functions`):
- *   firebase deploy --only functions:raidState,functions:raidStart,functions:raidFinish,functions:raidRewarded,functions:raidLeaderboard --project fruiteblocks
+ *   firebase deploy --only functions:raidState,functions:raidStart,functions:raidFinish,functions:raidRewarded,functions:raidLeaderboard,functions:raidDouble,functions:raidStreakSave --project fruiteblocks
  * Apply supabase/059_sea_beast_raid.sql BEFORE the first deploy.
  */
 
@@ -51,5 +52,7 @@ module.exports = {
   raidFinish: https(core.finish),
   raidRewarded: https(core.rewarded),
   raidLeaderboard: https(core.leaderboard),
+  raidDouble: https(core.double),
+  raidStreakSave: https(core.streakSave),
   _internal: { handleRequest },
 };

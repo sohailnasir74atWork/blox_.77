@@ -3320,7 +3320,17 @@
     "unit_d1": "1 Tag",
     "time_dh": "{d} T {h} Std",
     "time_hm": "{h} Std {m} Min",
-    "time_m": "{m} Min"
+    "time_m": "{m} Min",
+    "double_btn": "📺 Kopfgeld verdoppeln · +{amount}",
+    "double_pro": "⭐ Kopfgeld verdoppeln · +{amount}",
+    "double_done": "✅ Kopfgeld verdoppelt · +{amount}",
+    "double_failed": "Verdoppeln hat nicht geklappt. Versuch es nochmal.",
+    "loot_double": "Doppeltes Kopfgeld: +{amount}",
+    "save_sub": "Du hast gestern verpasst. Schau ein Video und dein nächster Raid hält die Serie.",
+    "save_btn": "📺 Meine {n}-Tage-Serie retten",
+    "save_pro": "⭐ Meine {n}-Tage-Serie retten",
+    "saved": "🔥 Serie gerettet! Raide heute, um sie zu halten.",
+    "save_failed": "Serie konnte nicht gerettet werden. Versuch es nochmal."
   },
   "raid_app": {
     "title": "Sea Beast Raid",

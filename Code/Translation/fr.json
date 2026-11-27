@@ -3320,7 +3320,17 @@
         "unit_d1": "1 jour",
         "time_dh": "{d} j {h} h",
         "time_hm": "{h} h {m} min",
-        "time_m": "{m} min"
+        "time_m": "{m} min",
+        "double_btn": "📺 Doubler la prime · +{amount}",
+        "double_pro": "⭐ Doubler la prime · +{amount}",
+        "double_done": "✅ Prime doublée · +{amount}",
+        "double_failed": "Impossible de doubler. Réessaie.",
+        "loot_double": "Prime doublée : +{amount}",
+        "save_sub": "Tu as raté hier. Regarde une vidéo et ton prochain raid garde ta série.",
+        "save_btn": "📺 Sauver ma série de {n} jours",
+        "save_pro": "⭐ Sauver ma série de {n} jours",
+        "saved": "🔥 Série sauvée ! Fais un raid aujourd'hui pour la garder.",
+        "save_failed": "Impossible de sauver la série. Réessaie."
     },
     "raid_app": {
         "title": "Sea Beast Raid",

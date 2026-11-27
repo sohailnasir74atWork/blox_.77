@@ -3315,7 +3315,17 @@
     "unit_d1": "1 日",
     "time_dh": "{d}日{h}時間",
     "time_hm": "{h}時間{m}分",
-    "time_m": "{m}分"
+    "time_m": "{m}分",
+    "double_btn": "📺 懸賞金を2倍 · +{amount}",
+    "double_pro": "⭐ 懸賞金を2倍 · +{amount}",
+    "double_done": "✅ 懸賞金が2倍に · +{amount}",
+    "double_failed": "2倍にできませんでした。もう一度お試しください。",
+    "loot_double": "懸賞金2倍：+{amount}",
+    "save_sub": "昨日は休みでした。動画を見れば次のレイドで連続記録が続きます。",
+    "save_btn": "📺 {n}日連続記録を守る",
+    "save_pro": "⭐ {n}日連続記録を守る",
+    "saved": "🔥 連続記録を守りました！今日レイドして続けよう。",
+    "save_failed": "連続記録を守れませんでした。もう一度お試しください。"
   },
   "raid_app": {
     "title": "Sea Beast Raid",

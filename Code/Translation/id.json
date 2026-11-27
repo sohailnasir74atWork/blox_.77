@@ -3316,7 +3316,17 @@
     "unit_d1": "1 hari",
     "time_dh": "{d}h {h}j",
     "time_hm": "{h}j {m}m",
-    "time_m": "{m}m"
+    "time_m": "{m}m",
+    "double_btn": "📺 Gandakan bounty · +{amount}",
+    "double_pro": "⭐ Gandakan bounty · +{amount}",
+    "double_done": "✅ Bounty digandakan · +{amount}",
+    "double_failed": "Gagal menggandakan. Coba lagi.",
+    "loot_double": "Bounty ganda: +{amount}",
+    "save_sub": "Kamu melewatkan kemarin. Tonton video dan raid berikutnya menjaga streak-mu.",
+    "save_btn": "📺 Selamatkan streak {n} hariku",
+    "save_pro": "⭐ Selamatkan streak {n} hariku",
+    "saved": "🔥 Streak selamat! Raid hari ini untuk menjaganya.",
+    "save_failed": "Gagal menyelamatkan streak. Coba lagi."
   },
   "raid_app": {
     "title": "Sea Beast Raid",

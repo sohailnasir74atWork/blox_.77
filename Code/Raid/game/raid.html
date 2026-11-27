@@ -19,6 +19,7 @@
                  (written into the page ahead of this script: raidBridge.withInit)
                window.__raid.pause() / resume() / back() / proceed() /
                  ticket(id) / rewarded(ok) / result(payload) / setState(partial) /
+                 doubled(res) / streakSaved(res) /
                  setLeaderboard(tab, rows, me)
   Game → app:  { type: 'ready' | 'screen' | 'raid_start' | 'raid_end' | 'request_results' |
                  'rewarded_request' | 'leaderboard' | 'save' | 'haptic' | 'signin' | 'exit', ... }
@@ -169,6 +170,7 @@ h2{font-size:20px}
       <div class="rankline" style="margin-top:6px"><span id="h-ranknext"></span><div class="spacer"></div><span id="h-title"></span></div>
       <div class="row" style="margin-top:10px"><span class="propill off" id="h-pro"></span></div>
       <div class="rankline" style="margin-top:8px"><span id="h-streak"></span><div class="spacer"></div><span id="h-streaknext"></span></div>
+      <div id="h-save" style="display:none;margin-top:10px"><div class="sub" id="h-savesub"></div><button class="btn" id="b-save" style="margin-top:8px;padding:10px 14px;font-size:14px"></button></div>
     </div>
     <div class="row" style="margin-top:14px;gap:8px">
       <button class="btn" id="b-raid" style="flex:2">⚔️ <span data-s="raid">RAID</span> <span class="pill dark" id="h-raids"></span></button>
@@ -241,6 +243,8 @@ h2{font-size:20px}
         <div class="row"><span style="font-weight:800" data-s="bounty">Bounty</span><div class="spacer"></div><span style="color:var(--gold);font-weight:900" id="x-bounty"></span></div>
         <div class="hpwrap" style="margin-top:8px;height:10px"><div class="hpbar you" id="x-rankbar"></div></div>
         <div class="rankline" style="margin-top:6px"><span id="x-rank"></span><div class="spacer"></div><span id="x-ranknext"></span></div>
+        <button class="btn" id="b-double" style="display:none;margin-top:10px;padding:10px 14px;font-size:14px"></button>
+        <div class="loot" id="x-dloot"></div>
       </div>
       <div class="card" style="margin-top:10px">
         <div class="row"><div class="chest-ic" id="x-chest-ic">📦</div><div style="min-width:0"><div class="sub" data-s="raid_chest">RAID CHEST</div><h2 id="x-chest-tier"></h2><div class="sub" id="x-chest-sub"></div></div><div class="spacer"></div><button class="btn" id="b-open" style="padding:10px 14px;font-size:14px" data-s="open">Open</button></div>
@@ -309,6 +313,9 @@ const EN = {
   loot_pro_paid: 'PRO member bonus: +{amount} bounty', loot_streak: 'Streak day {n}: +{time} PRO', loot_boss: 'Boss sunk! {frame} + title "{title}"', loot_boss_pro: 'Boss crate: +24h PRO · no ads', loot_cap: 'Weekly PRO cap reached: +{amount} bounty instead',
   crew_boss: '{boss} · crew boss', pirates_n: '{n} pirates', pirates_one: '1 pirate', crate_done: 'The crew already sank this boss today. Tomorrow: a new one.', crate_todo: 'When the crew finishes the boss, everyone who hit it opens a crate (frame, title, 24h PRO). {dmg} to go.',
   crate_sunk: '🎁 Boss crate: {frame} + title "{title}" + 24h PRO for everyone who hit it',
+  double_btn: '📺 Double bounty · +{amount}', double_pro: '⭐ Double bounty · +{amount}', double_done: '✅ Bounty doubled · +{amount}', double_failed: 'Could not double this time. Try again.',
+  loot_double: 'Double bounty: +{amount}',
+  save_sub: 'You missed yesterday. Watch a video and your next raid keeps the streak going.', save_btn: '📺 Save my {n}-day streak', save_pro: '⭐ Save my {n}-day streak', saved: '🔥 Streak saved! Raid today to keep it.', save_failed: 'Could not save the streak. Try again.',
   again: 'Raid again', again_ad: '📺 Watch ad · +3 raids', again_none: 'No raids left today', home: 'Home', ad_failed: 'The ad did not finish. Try again.',
   bounty_board: 'Bounty board', today: 'Today', all_time: 'All time', you: 'You', lb_empty: 'No raids yet today — be the first!', lb_loading: 'Loading…',
   how_1_t: 'Tap the glowing spots', how_1_b: 'Weak points light up on the boss. Tap them fast to build a COMBO. Higher combo = bigger damage numbers.',
@@ -387,6 +394,7 @@ function cleanState(raw) {
     share: Math.max(0, Number(s.share) || 0),
     bounty: Math.max(0, Number(s.bounty) || 0),
     streak: Math.max(0, Math.floor(Number(s.streak) || 0)),
+    streakSave: Math.max(0, Math.floor(Number(s.streakSave) || 0)),
     raidsUsed: Math.max(0, Math.floor(Number(s.raidsUsed) || 0)),
     adUnlocked: s.adUnlocked === true,
     proUntil: Math.max(0, Number(s.proUntil) || 0),
@@ -494,6 +502,9 @@ function renderHome(){
   $('h-streak').textContent = ST.streak === 1 ? T('streak_one') : T('streak', { n: ST.streak });
   const nextS = Object.keys(STREAK_PRO).map(Number).find(k => k > ST.streak) || null;
   $('h-streaknext').textContent = nextS ? T('streak_next', { day: nextS, time: dur(STREAK_PRO[nextS]) }) : T('streak_max');
+  const sv = ST.streakSave >= 2 && signedIn();
+  $('h-save').style.display = sv ? '' : 'none';
+  if (sv) { $('h-savesub').textContent = T('save_sub'); if (!$('b-save').disabled) $('b-save').textContent = T(proActive() ? 'save_pro' : 'save_btn', { n: ST.streakSave }); }
   const left = raidsLeft();
   $('h-raids').textContent = ST.raidsUsed===0 ? T('raids_free') : needsAd() ? T('raids_ad') : left>0 ? T('raids_left', { n: left }) : T('raids_tomorrow');
   $('b-raid').disabled = left===0 && !needsAd();
@@ -519,6 +530,25 @@ function requestRewarded(onOk){
   if (LOCAL) { toast('📺 (standalone) rewarded ad…', 1200); setTimeout(() => window.__raid.rewarded(true), 1300); return; }
   post({ type: 'rewarded_request' });
 }
+
+// "📺 Double bounty" and "📺 Save streak": the app shows the rewarded ad (none
+// for Pro), asks the server, and answers with doubled(res) / streakSaved(res).
+function requestChoice(purpose, extra){
+  if (LOCAL) {
+    toast('📺 (standalone) rewarded ad…', 1200);
+    setTimeout(() => {
+      if (purpose === 'double') window.__raid.doubled({ bonus: lastRound.payload.doubleable, bountyTotal: ST.bounty + lastRound.payload.doubleable, loot: [{ kind: 'double', amount: lastRound.payload.doubleable }], proUntil: ST.proUntil });
+      else window.__raid.streakSaved({ streak: ST.streakSave, saved: true });
+    }, 1300);
+    return;
+  }
+  post(Object.assign({ type: 'rewarded_request', purpose }, extra || {}));
+}
+$('b-double').addEventListener('click', () => {
+  const p = lastRound && lastRound.payload; if (!p || !p.doubleable || $('b-double').disabled) return;
+  click(); $('b-double').disabled = true; requestChoice('double', { ticket: lastRound.ticket });
+});
+$('b-save').addEventListener('click', () => { if ($('b-save').disabled || ST.streakSave < 2) return; click(); $('b-save').disabled = true; requestChoice('streak'); });
 
 // ───────────────────────── loadout ─────────────────────────
 function pickGrid(el, list, key, extra){
@@ -736,13 +766,14 @@ function endRaid(){
   G.on = false; music(false); $('combo').classList.remove('show'); $('o-pause').classList.remove('show');
   const b = G.boss; const dmg = Math.round(G.dmg);
   const secs = Math.round((Date.now() - G.startedAt) / 1000);
-  lastRound = { dmg, boss: b, best: G.best, hits: G.hits, dodged: G.dodged, ulted: G.ulted, secs, loadout: { fruit: G.f.id, sword: G.w.id, style: G.s.id }, payload: null };
+  lastRound = { ticket: G.ticket, dmg, boss: b, best: G.best, hits: G.hits, dodged: G.dodged, ulted: G.ulted, secs, loadout: { fruit: G.f.id, sword: G.w.id, style: G.s.id }, payload: null };
   // results screen: damage now, rewards when the server answers
   $('x-title').textContent = T('raid_over'); $('x-head').textContent = dmg > 1.2e6 ? T('head_massive') : dmg > 6e5 ? T('head_solid') : T('head_warmup');
   $('x-dmg').textContent = fmt(dmg);
   $('x-combo').textContent = T('best_combo', { n: Math.min(5,1+G.best*0.12).toFixed(1) }); $('x-hits').textContent = T('hits_n', { n: G.hits }); $('x-dodge').textContent = T('dodged_n', { n: G.dodged });
   $('x-rewards').style.display = 'none'; $('x-saving-card').style.display = ''; $('x-saving').style.display = ''; $('x-err').style.display = 'none';
   $('x-loot').innerHTML = ''; $('b-open').disabled = true;
+  $('b-double').style.display = 'none'; $('b-double').disabled = false; $('x-dloot').innerHTML = '';
   refreshAgain();
   if (dmg > 6e5){ const w=$('wsplash'); w.textContent = 'W'; w.classList.remove('show'); void w.offsetWidth; w.classList.add('show'); }
   tone(440,.3,'triangle',.2);
@@ -769,6 +800,9 @@ function applyResult(p){
   $('x-saving-card').style.display = 'none'; $('x-rewards').style.display = '';
   if (p.killedNow){ $('x-title').textContent = T('boss_defeated'); $('x-head').textContent = T('head_sank', { boss: `${b.e} ${bossName(b)}` }); const w=$('wsplash'); w.textContent='GG'; w.classList.remove('show'); void w.offsetWidth; w.classList.add('show'); sfxWin(); haptic('success'); }
   $('x-bounty').textContent = T('bounty_gain', { gain: money(p.bounty || 0), total: money(ST.bounty) });
+  const dbl = Math.max(0, Number(p.doubleable) || 0);
+  $('b-double').style.display = dbl > 0 && signedIn() ? '' : 'none'; $('b-double').disabled = false;
+  $('b-double').textContent = T(proActive() ? 'double_pro' : 'double_btn', { amount: money(dbl) });
   $('x-rankbar').style.width = rankPct(ST.bounty)+'%'; $('x-rank').textContent = rankName(r[0]); $('x-ranknext').textContent = next ? T('to_rank', { amount: money(next[1]-ST.bounty), rank: rankName(next[0]) }) : T('max_rank');
   const chest = CHESTS.find(c => c.id === p.chest) || CHESTS[0];
   $('x-chest-ic').textContent = chest.ic; $('x-chest-ic').classList.remove('shake'); $('x-chest-tier').textContent = T('chest_' + chest.id); $('x-chest-tier').className = 'tier-' + chest.id;
@@ -790,6 +824,7 @@ function lootText(l){
     case 'boss_pro': return { ic:'⭐', t: T('loot_boss_pro'), pro:true };
     case 'cap': return { ic:'💰', t: T('loot_cap', { amount: money(l.amount || 0) }) };
     case 'pro_paid': return { ic:'💰', t: T('loot_pro_paid', { amount: money(l.amount || 0) }) };
+    case 'double': return { ic:'📺', t: T('loot_double', { amount: money(l.amount || 0) }) };
     default: return { ic:'🎁', t: String(l.text || '') };
   }
 }
@@ -818,7 +853,7 @@ function localResult(m){
   if (killedNow){ const fr = 'frame_' + b.id; if (!frames.includes(fr)) frames.push(fr); title = title || 'Raider'; loot.push({ kind:'boss', bossId: b.id }); loot.push({ kind:'boss_pro' }); proMs += DAY; }
   const proUntil = proMs ? Math.max(Date.now(), ST.proUntil) + proMs : ST.proUntil;
   ST._lastRaidDay = today; if (STREAK_PRO[streak]) ST._streakRewardDay = today;
-  return { dmg, bounty, bountyTotal: total, chest: chest.id, loot, hpLeft, hpMax: ST.hpMax, raiders: ST.raiders, killed: ST.killed || killedNow, killedNow, share: ST.share + dmg, streak, raidsUsed: ST.raidsUsed, adUnlocked: ST.adUnlocked, proUntil, frames, title, resetAt: ST.resetAt };
+  return { dmg, bounty, doubleable: bounty, bountyTotal: total, chest: chest.id, loot, hpLeft, hpMax: ST.hpMax, raiders: ST.raiders, killed: ST.killed || killedNow, killedNow, share: ST.share + dmg, streak, raidsUsed: ST.raidsUsed, adUnlocked: ST.adUnlocked, proUntil, frames, title, resetAt: ST.resetAt };
 }
 
 // ───────────────────────── leaderboard ─────────────────────────
@@ -861,6 +896,24 @@ window.__raid = {
   result(payload){ if (payload && payload.error){ showResultError(T('not_saved')); return; } applyResult(payload || {}); },
   setState(partial){ ST = cleanState(Object.assign({}, ST, partial || {})); if (current==='home') renderHome(); if (current==='res') refreshAgain(); },
   setLeaderboard(tab, rows, me){ renderLB(tab, rows, me); },
+  doubled(res){
+    const b = $('b-double');
+    if (!res || res.error) { if (res && res.error === 'doubled') { b.style.display = 'none'; return; } b.disabled = false; toast(T('double_failed'), 2200); return; }
+    const bonus = Number(res.bonus) || 0;
+    ST.bounty = Math.max(ST.bounty, Number(res.bountyTotal) || 0); if (Number(res.proUntil) > ST.proUntil) ST.proUntil = Number(res.proUntil); localSave();
+    b.disabled = true; b.textContent = T('double_done', { amount: money(bonus) });
+    const {r,next} = rankOf(ST.bounty);
+    $('x-bounty').textContent = T('bounty_gain', { gain: money((lastRound && lastRound.payload ? Number(lastRound.payload.bounty) || 0 : 0) + bonus), total: money(ST.bounty) });
+    $('x-rankbar').style.width = rankPct(ST.bounty)+'%'; $('x-rank').textContent = rankName(r[0]); $('x-ranknext').textContent = next ? T('to_rank', { amount: money(next[1]-ST.bounty), rank: rankName(next[0]) }) : T('max_rank');
+    const box = $('x-dloot'); box.innerHTML = '';
+    (res.loot || []).filter(l => l.kind !== 'double').forEach((l, i) => { const w = lootText(l); const el = document.createElement('div'); el.className = 'it' + (w.pro?' pro':''); el.style.animationDelay = (i*0.18)+'s'; el.innerHTML = `<span class="ic">${w.ic}</span><span></span>`; el.lastChild.textContent = w.t; box.appendChild(el); });
+    sfxWin(); haptic('success');
+  },
+  streakSaved(res){
+    const b = $('b-save'); b.disabled = false;
+    if (!res || res.error || !res.saved) { if (res && res.error === 'not_needed') { ST.streakSave = 0; renderHome(); return; } toast(T('save_failed'), 2200); renderHome(); return; }
+    ST.streakSave = 0; if (Number(res.streak) > 0) ST.streak = Number(res.streak); localSave(); renderHome(); toast(T('saved'), 2400); sfxWin(); haptic('success');
+  },
   setAccount(o){ if (o && typeof o.signedIn === 'boolean') INIT.signedIn = o.signedIn; if (current==='home') renderHome(); },
 };
 // Debug builds and the standalone page only (INIT.debug = __DEV__): step the raid without requestAnimationFrame, end it early.

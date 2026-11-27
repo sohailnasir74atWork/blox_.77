@@ -21,6 +21,8 @@
     "loot_pro_paid": "PRO メンバーボーナス: 懸賞金 +{amount}", "loot_streak": "連続 {n} 日目: PRO +{time}", "loot_boss": "ボスを沈めた！{frame} + 称号「{title}」", "loot_boss_pro": "ボスクレート: PRO +24時間 · 広告なし", "loot_cap": "週間 PRO 上限に到達: 代わりに懸賞金 +{amount}",
     "crew_boss": "{boss} · クルーボス", "pirates_n": "{n} 人の海賊", "pirates_one": "海賊 1 人", "crate_done": "クルーは今日このボスを沈めました。明日は新しいボス。", "crate_todo": "クルーがボスを倒すと、攻撃した全員がクレート（フレーム、称号、PRO 24時間）を開けられます。残り {dmg}。",
     "crate_sunk": "🎁 ボスクレート: {frame} + 称号「{title}」+ 攻撃した全員に PRO 24時間",
+    "double_btn": "📺 懸賞金を2倍 · +{amount}", "double_pro": "⭐ 懸賞金を2倍 · +{amount}", "double_done": "✅ 懸賞金が2倍に · +{amount}", "double_failed": "2倍にできませんでした。もう一度お試しください。", "loot_double": "懸賞金2倍：+{amount}",
+    "save_sub": "昨日は休みでした。動画を見れば次のレイドで連続記録が続きます。", "save_btn": "📺 {n}日連続記録を守る", "save_pro": "⭐ {n}日連続記録を守る", "saved": "🔥 連続記録を守りました！今日レイドして続けよう。", "save_failed": "連続記録を守れませんでした。もう一度お試しください。",
     "again": "もう一度", "again_ad": "📺 広告を見る · +3回", "again_none": "今日のレイドは終了", "home": "ホーム", "ad_failed": "広告が最後まで再生されませんでした。もう一度お試しください。",
     "bounty_board": "懸賞金ボード", "today": "今日", "all_time": "累計", "you": "あなた", "lb_empty": "今日はまだレイドがありません。一番乗りになろう！", "lb_loading": "読み込み中…",
     "how_1_t": "光る点をタップ", "how_1_b": "ボスの弱点が光ります。素早くタップしてコンボを重ねよう。コンボが高いほどダメージが大きくなります。",

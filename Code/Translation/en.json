@@ -3318,7 +3318,17 @@
     "unit_d1": "1 day",
     "time_dh": "{d}d {h}h",
     "time_hm": "{h}h {m}m",
-    "time_m": "{m}m"
+    "time_m": "{m}m",
+    "double_btn": "📺 Double bounty · +{amount}",
+    "double_pro": "⭐ Double bounty · +{amount}",
+    "double_done": "✅ Bounty doubled · +{amount}",
+    "double_failed": "Could not double this time. Try again.",
+    "loot_double": "Double bounty: +{amount}",
+    "save_sub": "You missed yesterday. Watch a video and your next raid keeps the streak going.",
+    "save_btn": "📺 Save my {n}-day streak",
+    "save_pro": "⭐ Save my {n}-day streak",
+    "saved": "🔥 Streak saved! Raid today to keep it.",
+    "save_failed": "Could not save the streak. Try again."
   },
   "raid_app": {
     "title": "Sea Beast Raid",

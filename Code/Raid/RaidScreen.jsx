@@ -15,6 +15,8 @@
  *   - haptics, Android Back, background pause (__raid.pause / resume);
  *   - ads only at natural breaks: an interstitial after the 2nd raid and
  *     every 2nd after, a rewarded ad only when the player taps "+3 raids",
+ *     a rewarded ad when the player taps "Double bounty" (results card) or
+ *     "Save my streak" (home, the day after one missed day) — 2026-11-27,
  *     a plain bottom banner under the game's Home / Results / Ranks screens
  *     (never during a raid). Nothing for Pro (useIsAdFree).
  */
@@ -38,7 +40,7 @@ import SignInDrawer from '../Firebase/SigninDrawer';
 import { MyDarkTheme, MyLightTheme } from '../AppHelper/AppHelperFunction';
 import RAID_HTML from './raidGameHtml';
 import { RAID_KEYS, HAPTIC_TYPES, cleanSave, parseMessage, withInit, shouldShowInterstitial } from './raidBridge';
-import { getState, startRaid, finishRaid, rewarded as rewardedApi, leaderboard as leaderboardApi } from './raidApi';
+import { getState, startRaid, finishRaid, rewarded as rewardedApi, leaderboard as leaderboardApi, doubleBounty, saveStreak } from './raidApi';
 
 const BG = '#061423';
 const PREFS_KEY = 'prefs';
@@ -215,6 +217,24 @@ const RaidScreen = () => {
         break;
       }
       case 'rewarded_request': {
+        // "📺 Double bounty" / "📺 Save my streak": ad (none for ad-free), then the server pays.
+        if (msg.purpose === 'double' || msg.purpose === 'streak') {
+          const purpose = msg.purpose;
+          let ok = isAdFree;
+          let adResult = 'adfree';
+          if (!isAdFree) {
+            adResult = await RewardedAdManager.showForResult(purpose === 'double' ? 'raid_double' : 'raid_streak_save');
+            ok = adResult === 'earned';
+            if (adResult === 'unavailable') showErrorMessage(t('raid_app.ad_title', { defaultValue: 'No ad right now' }), t('raid_app.ad_unavailable', { defaultValue: 'Try again in a moment.' }));
+          }
+          let r = { error: 'ad' };
+          if (ok && uid) r = purpose === 'double' ? await doubleBounty(String(msg.ticket || ''), isPro) : await saveStreak();
+          trackGrowthEvent(purpose === 'double' ? 'raid_double' : 'raid_streak_save', { ad: String(adResult), result: r && !r.error ? 'ok' : String((r && r.error) || 'generic') });
+          if (r && !r.error && purpose === 'double' && Array.isArray(r.loot) && r.loot.some((l) => l.ms)) trackGrowthEvent('raid_pro_granted', { hours: Math.round(r.loot.reduce((s, l) => s + (l.ms || 0), 0) / 3600e3), from: 'double' });
+          send(purpose === 'double' ? 'doubled' : 'streakSaved', r);
+          if (r && !r.error) refreshState();
+          break;
+        }
         let ok = false;
         if (isAdFree) ok = true;
         else {
@@ -243,7 +263,7 @@ const RaidScreen = () => {
       default:
         break;
     }
-  }, [call, send, uid, isPro, isAdFree, navigation, t, triggerHapticFeedback]);
+  }, [call, send, uid, isPro, isAdFree, navigation, t, triggerHapticFeedback, refreshState]);
 
   return (
     <View style={[styles.flex1, { paddingTop: insets.top }]}>

@@ -69,6 +69,8 @@ const CHESTS = [
 const RANK_PRO = { pirate: 1 * DAY, captain: 3 * DAY, warlord: 7 * DAY, emperor: 14 * DAY, king: 30 * DAY };
 const STREAK_PRO = { 3: 6 * HOUR, 7: 3 * DAY, 14: 7 * DAY, 30: 30 * DAY };
 const BOSS_CRATE_PRO = DAY;
+const DOUBLE_MAX_AGE_S = 30 * 60;      // "📺 Double bounty" only on the results card of a recent round
+const STREAK_SAVE_EVERY_DAYS = 7;       // "📺 Save your streak" at most once a week
 const BOSS_TITLE = 'Raider';
 
 // The boss frames as My Cosmetics records (Code/Engagement/shopItems.js gets
@@ -247,6 +249,47 @@ function bossCrate({ player, bossId, isPro, now }) {
   return { frame, frameId: frame ? frame.id : null, title: BOSS_TITLE, loot, proMs, proUntil, bounty, proWeekStart: weekStart, proWeekMs: weekMs };
 }
 
+/**
+ * Rank-up rewards when a doubled bounty crosses a rank: the same PRO (or, for
+ * paid Pro / over the weekly cap, bounty) a raid would have paid for it.
+ * `bonus` is the round's bounty being paid again. Returns
+ * { extra, loot, proMs, proUntil, proWeekStart, proWeekMs, rank, rankUp }.
+ */
+function doubleRewards({ player, bonus, isPro, now }) {
+  const before = Number(player.bounty) || 0;
+  const rankBefore = rankOf(before);
+  const rankAfter = rankOf(before + bonus);
+  const loot = [{ kind: 'double', amount: bonus }];
+  let extra = 0; let proMs = 0; let proUntil = Number(player.proUntil) || 0;
+  let weekStart = player.proWeekStart || null; let weekMs = Number(player.proWeekMs) || 0;
+  if (rankAfter !== rankBefore && RANK_PRO[rankAfter]) {
+    const ms = RANK_PRO[rankAfter];
+    if (isPro) {
+      extra = proToBounty(ms) * 2;
+      loot.push({ kind: 'rankup', rank: rankAfter, amount: extra });
+    } else {
+      const c = proCap({ proWeekStart: weekStart, proWeekMs: weekMs }, ms, now);
+      weekStart = c.weekStart; weekMs = c.weekMs;
+      if (c.granted > 0) { proMs = c.granted; proUntil = extendPro(proUntil, c.granted, now); loot.push({ kind: 'rankup', rank: rankAfter, ms: c.granted }); }
+      if (c.excess > 0) { const amount = proToBounty(c.excess); extra += amount; loot.push({ kind: 'cap', amount }); }
+    }
+  }
+  return { extra, loot, proMs, proUntil, proWeekStart: weekStart, proWeekMs: weekMs, rank: rankOf(before + bonus + extra), rankUp: rankOf(before + bonus + extra) !== rankBefore };
+}
+
+/**
+ * The streak a rewarded video can still save today, or 0: the player last
+ * raided the day before yesterday, had a streak of 2+, and has not saved one
+ * in the last STREAK_SAVE_EVERY_DAYS days. Mirrors supabase raid_streak_save.
+ */
+function streakSavable(player, now) {
+  const streak = Number(player && player.streak) || 0;
+  if (!player || streak < 2 || player.lastRaidDay !== dayKey(now - 2 * DAY)) return 0;
+  const last = player.streakSaveDay ? Date.parse(player.streakSaveDay) : null;
+  if (last != null && Date.parse(dayKey(now)) - last < STREAK_SAVE_EVERY_DAYS * DAY) return 0;
+  return streak;
+}
+
 /** Raids allowed today for this player: 1, or 4 after the rewarded ad / for Pro. */
 function raidsAllowed(player, today, isPro, now) {
   const proActive = (Number(player.proUntil) || 0) > (typeof now === 'number' ? now : Date.parse(today));
@@ -270,7 +313,7 @@ function inventoryRecord(frame, now) {
 function stateForGame({ day, player, raidsUsed, share, now }) {
   return {
     day: day.day, bossId: day.bossId, hpMax: day.hpMax, hpLeft: day.hpLeft, raiders: day.raiders,
-    share, bounty: player.bounty, streak: player.streak, raidsUsed,
+    share, bounty: player.bounty, streak: player.streak, streakSave: streakSavable(player, now), raidsUsed,
     adUnlocked: player.adUnlockedDay === day.day, proUntil: player.proUntil || 0,
     frames: player.frames || [], title: player.title || null, killed: !!day.killed, resetAt: resetAt(now),
   };
@@ -278,9 +321,9 @@ function stateForGame({ day, player, raidsUsed, share, now }) {
 
 module.exports = {
   HOUR, DAY, DMG_SCALE, ROUND_SECS, RAIDS_FREE, RAIDS_PER_DAY, PRO_WEEK_CAP_MS, PRO_TO_BOUNTY_PER_HOUR, MIN_ROUND_MS, MAX_ROUND_MS,
-  BOSS_HP_FLOOR, BOSS_HP_PER_RAIDER, BOSS_CRATE_PRO, BOSS_TITLE,
+  BOSS_HP_FLOOR, BOSS_HP_PER_RAIDER, BOSS_CRATE_PRO, BOSS_TITLE, DOUBLE_MAX_AGE_S, STREAK_SAVE_EVERY_DAYS,
   FRUITS, SWORDS, STYLES, BOSSES, RANKS, CHESTS, RANK_PRO, STREAK_PRO, FRAMES,
   fruitById, swordById, styleById, bossById, dayKey, dayIndex, bossForDay, resetAt, yesterdayKey, bossHpMax, rankOf, chestFor,
-  cleanLoadout, maxDamage, validateRound, proCap, proToBounty, extendPro, computeRewards, bossCrate, raidsAllowed,
+  cleanLoadout, maxDamage, validateRound, proCap, proToBounty, extendPro, computeRewards, bossCrate, raidsAllowed, doubleRewards, streakSavable,
   proPurchaseRecord, frameRecord, inventoryRecord, stateForGame,
 };

@@ -156,7 +156,7 @@ async function finish({ uid, body }) {
   const raidsUsed = st.raidsUsed; // the round being finished was already counted at start
   return Object.assign(
     L.stateForGame({ day: res.day, player, raidsUsed, share: Number(res.share) || 0, now }),
-    { dmg: v.dmg, claimed: v.claimed, valid: v.valid, bounty: rw.bounty + (crate ? crate.bounty : 0), bountyTotal: player.bounty, chest: rw.chest, loot, killedNow: !!res.killedNow, rankUp: rw.rankUp },
+    { dmg: v.dmg, claimed: v.claimed, valid: v.valid, doubleable: v.valid && rw.bounty > 0 ? rw.bounty : 0, bounty: rw.bounty + (crate ? crate.bounty : 0), bountyTotal: player.bounty, chest: rw.chest, loot, killedNow: !!res.killedNow, rankUp: rw.rankUp },
   );
 }
 
@@ -178,6 +178,41 @@ async function rewarded({ uid }) {
   const res = await rpc('raid_rewarded', { p_uid: uid, p_day: today });
   if (!res || !res.player) fail('generic', 500);
   return { adUnlocked: true, raidsAllowed: L.RAIDS_PER_DAY };
+}
+
+/**
+ * raidDouble { ticket, isPro } → { bonus, bountyTotal, rank, rankUp, loot, proUntil }
+ * The app saw the "double bounty" rewarded ad finish for this round.
+ */
+async function double({ uid, body }) {
+  const now = io.now();
+  const ticket = String(body.ticket || '');
+  if (!ticket) fail('no_round');
+  const [{ data: rows, error }, st] = await Promise.all([
+    io.sb().from('raid_rounds').select('bounty, valid, finished_at, doubled_at').eq('ticket', ticket).eq('uid', uid).limit(1),
+    loadState(uid, now, { dayExists: true }),
+  ]);
+  if (error) { io.log('double read', error.message); fail('generic', 500); }
+  const round = rows && rows[0];
+  if (!round || !round.finished_at || round.valid !== true || !(Number(round.bounty) > 0)) fail('no_round');
+  if (round.doubled_at) fail('doubled');
+  const dr = L.doubleRewards({ player: st.player, bonus: Number(round.bounty), isPro: isPro(body), now });
+  const res = await rpc('raid_double', {
+    p_uid: uid, p_ticket: ticket, p_max_age_s: L.DOUBLE_MAX_AGE_S, p_extra: dr.extra,
+    p_pro_until: dr.proMs ? new Date(dr.proUntil).toISOString() : null,
+    p_pro_week_start: dr.proMs || dr.extra ? dr.proWeekStart : null, p_pro_week_ms: dr.proMs || dr.extra ? dr.proWeekMs : null,
+  });
+  if (!res || res.error) fail(res && res.error === 'doubled' ? 'doubled' : 'no_round');
+  if (dr.proMs) await writeProGrant(uid, dr.proUntil, now, dr.proMs);
+  return { bonus: Number(res.bonus) || 0, bountyTotal: res.player.bounty, rank: res.player.rank, rankUp: dr.rankUp, loot: dr.loot, proUntil: res.player.proUntil || 0 };
+}
+
+/** raidStreakSave { } → { streak, saved } — the app saw the "save streak" rewarded ad finish. */
+async function streakSave({ uid }) {
+  const now = io.now();
+  const res = await rpc('raid_streak_save', { p_uid: uid, p_today: L.dayKey(now) });
+  if (!res || res.error || !res.player) fail('not_needed');
+  return { streak: Number(res.player.streak) || 0, saved: true };
 }
 
 // Leaderboards: one cached copy per tab per instance, 60 s.
@@ -202,4 +237,4 @@ async function leaderboard({ uid, body }) {
   return { tab, rows, me };
 }
 
-module.exports = { io, RaidError, state, start, finish, rewarded, leaderboard, _internal: { loadState, claimCrateIfDue, commitArgs, lbCache } };
+module.exports = { io, RaidError, state, start, finish, rewarded, double, streakSave, leaderboard, _internal: { loadState, claimCrateIfDue, commitArgs, lbCache } };

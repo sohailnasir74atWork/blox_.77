@@ -99,6 +99,8 @@
     "crate_done": "The crew already sank this boss today. Tomorrow: a new one.",
     "crate_todo": "When the crew finishes the boss, everyone who hit it opens a crate (frame, title, 24h PRO). {dmg} to go.",
     "crate_sunk": "🎁 Boss crate: {frame} + title \"{title}\" + 24h PRO for everyone who hit it",
+    "double_btn": "📺 Double bounty · +{amount}", "double_pro": "⭐ Double bounty · +{amount}", "double_done": "✅ Bounty doubled · +{amount}", "double_failed": "Could not double this time. Try again.", "loot_double": "Double bounty: +{amount}",
+    "save_sub": "You missed yesterday. Watch a video and your next raid keeps the streak going.", "save_btn": "📺 Save my {n}-day streak", "save_pro": "⭐ Save my {n}-day streak", "saved": "🔥 Streak saved! Raid today to keep it.", "save_failed": "Could not save the streak. Try again.",
     "again": "Raid again",
     "again_ad": "📺 Watch ad · +3 raids",
     "again_none": "No raids left today",

@@ -187,5 +187,30 @@ test('raidsAllowed and records', () => {
   assert.strictEqual(L.inventoryRecord(L.FRAMES.seabeast, NOW).eggSource, 'raid');
   for (const b of L.BOSSES) assert.ok(L.FRAMES[b.id] && L.FRAMES[b.id].id === `raid_${b.id}`, b.id);
   const st = L.stateForGame({ day: { day: TODAY, bossId: 'tyrant', hpMax: 10, hpLeft: 4, raiders: 3, killed: false }, player: player({ bounty: 5, adUnlockedDay: TODAY, frames: ['raid_tyrant'] }), raidsUsed: 2, share: 6, now: NOW });
-  assert.deepStrictEqual(st, { day: TODAY, bossId: 'tyrant', hpMax: 10, hpLeft: 4, raiders: 3, share: 6, bounty: 5, streak: 0, raidsUsed: 2, adUnlocked: true, proUntil: 0, frames: ['raid_tyrant'], title: null, killed: false, resetAt: Date.UTC(2026, 10, 4) });
+  assert.deepStrictEqual(st, { day: TODAY, bossId: 'tyrant', hpMax: 10, hpLeft: 4, raiders: 3, share: 6, bounty: 5, streak: 0, streakSave: 0, raidsUsed: 2, adUnlocked: true, proUntil: 0, frames: ['raid_tyrant'], title: null, killed: false, resetAt: Date.UTC(2026, 10, 4) });
+});
+
+test('doubleRewards: no rank change → only the double line', () => {
+  const r = L.doubleRewards({ player: player({ bounty: 100000 }), bonus: 200000, isPro: false, now: NOW });
+  assert.deepStrictEqual(r.loot, [{ kind: 'double', amount: 200000 }]);
+  assert.strictEqual(r.extra, 0); assert.strictEqual(r.proMs, 0); assert.strictEqual(r.rankUp, false);
+});
+
+test('doubleRewards: crossing pirate grants 1 day PRO, or bounty over the cap / for paid Pro', () => {
+  const r = L.doubleRewards({ player: player({ bounty: 600000 }), bonus: 500000, isPro: false, now: NOW });
+  assert.strictEqual(r.proMs, DAY); assert.strictEqual(r.rank, 'pirate'); assert.strictEqual(r.proUntil, NOW + DAY);
+  const capped = L.doubleRewards({ player: player({ bounty: 600000, proWeekStart: TODAY, proWeekMs: 7 * DAY }), bonus: 500000, isPro: false, now: NOW });
+  assert.strictEqual(capped.proMs, 0); assert.strictEqual(capped.extra, L.proToBounty(DAY));
+  const paid = L.doubleRewards({ player: player({ bounty: 600000 }), bonus: 500000, isPro: true, now: NOW });
+  assert.strictEqual(paid.proMs, 0); assert.strictEqual(paid.extra, L.proToBounty(DAY) * 2);
+});
+
+test('streakSavable: only the day after one missed day, streak 2+, once a week', () => {
+  const twoAgo = '2026-11-01';
+  assert.strictEqual(L.streakSavable(player({ streak: 5, lastRaidDay: twoAgo }), NOW), 5);
+  assert.strictEqual(L.streakSavable(player({ streak: 1, lastRaidDay: twoAgo }), NOW), 0);
+  assert.strictEqual(L.streakSavable(player({ streak: 5, lastRaidDay: YESTERDAY }), NOW), 0);
+  assert.strictEqual(L.streakSavable(player({ streak: 5, lastRaidDay: '2026-10-31' }), NOW), 0);
+  assert.strictEqual(L.streakSavable(player({ streak: 5, lastRaidDay: twoAgo, streakSaveDay: '2026-10-30' }), NOW), 0);
+  assert.strictEqual(L.streakSavable(player({ streak: 5, lastRaidDay: twoAgo, streakSaveDay: '2026-10-27' }), NOW), 5);
 });

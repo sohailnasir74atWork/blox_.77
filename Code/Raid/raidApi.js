@@ -13,7 +13,7 @@
 import { getAuth, getIdToken } from '@react-native-firebase/auth';
 
 const FUNCTIONS_URL = 'https://us-central1-fruiteblocks.cloudfunctions.net';
-const KNOWN_ERRORS = new Set(['sign_in', 'bad_loadout', 'capped', 'no_round', 'too_fast', 'expired', 'generic']);
+const KNOWN_ERRORS = new Set(['sign_in', 'bad_loadout', 'capped', 'no_round', 'too_fast', 'expired', 'doubled', 'not_needed', 'generic']);
 const TIMEOUT_MS = 30000; // raidFinish = up to 5 Supabase round trips + a cold start; 9.9 s seen 2026-10-31
 
 async function call(name, body) {
@@ -48,6 +48,10 @@ export const startRaid = (loadout, isPro) => call('raidStart', { loadout, isPro:
 export const finishRaid = (round, isPro) => call('raidFinish', Object.assign({}, round, { isPro: !!isPro }));
 /** The rewarded ad finished → raids 2–4 today. */
 export const rewarded = () => call('raidRewarded', {});
+/** The "double bounty" rewarded ad finished for this round → { bonus, bountyTotal, rank, rankUp, loot, proUntil }. */
+export const doubleBounty = (ticket, isPro) => call('raidDouble', { ticket, isPro: !!isPro });
+/** The "save streak" rewarded ad finished → { streak, saved }. */
+export const saveStreak = () => call('raidStreakSave', {});
 /** { tab, rows:[{name,value,rank,me}], me:{value,rank}|null } */
 export const leaderboard = (tab) => call('raidLeaderboard', { tab: tab === 'all' ? 'all' : 'today' });
 

@@ -21,7 +21,7 @@ const T0 = Date.UTC(2026, 10, 3, 12, 0, 0);
 function fakeSupabase(now) {
   const days = {}; const players = {}; const rounds = {};
   const dayJson = (d) => ({ day: d.day, bossId: d.boss_id, hpMax: d.hp_max, hpLeft: d.hp_left, raiders: d.raiders, rounds: d.rounds, killed: !!d.killed_at, killedAt: d.killed_at || null });
-  const playerJson = (p) => ({ uid: p.uid, bounty: p.bounty, rank: p.rank, streak: p.streak, lastRaidDay: p.last_raid_day, streakRewardDay: p.streak_reward_day, frames: p.frames.slice(), title: p.title, proUntil: p.pro_until || 0, proWeekStart: p.pro_week_start, proWeekMs: p.pro_week_ms, adUnlockedDay: p.ad_unlocked_day, crateDay: p.crate_day, raidsTotal: p.raids_total, bestDmg: p.best_dmg });
+  const playerJson = (p) => ({ uid: p.uid, bounty: p.bounty, rank: p.rank, streak: p.streak, lastRaidDay: p.last_raid_day, streakRewardDay: p.streak_reward_day, streakSaveDay: p.streak_save_day || null, frames: p.frames.slice(), title: p.title, proUntil: p.pro_until || 0, proWeekStart: p.pro_week_start, proWeekMs: p.pro_week_ms, adUnlockedDay: p.ad_unlocked_day, crateDay: p.crate_day, raidsTotal: p.raids_total, bestDmg: p.best_dmg });
   const getPlayer = (uid) => (players[uid] = players[uid] || { uid, bounty: 0, rank: 'rookie', streak: 0, last_raid_day: null, streak_reward_day: null, frames: [], title: null, pro_until: null, pro_week_start: null, pro_week_ms: 0, ad_unlocked_day: null, crate_day: null, raids_total: 0, best_dmg: 0 });
   const roundsOf = (uid, day) => Object.values(rounds).filter((r) => r.uid === uid && r.day === day);
   const share = (uid, day) => roundsOf(uid, day).reduce((s, r) => s + r.dmg, 0);
@@ -63,6 +63,22 @@ function fakeSupabase(now) {
       p.title = p.title || a.p_title; if (a.p_pro_until) p.pro_until = Date.parse(a.p_pro_until);
       p.pro_week_start = a.p_pro_week_start || p.pro_week_start; if (a.p_pro_week_ms != null) p.pro_week_ms = a.p_pro_week_ms;
       return { player: playerJson(p), frameNew: !!a.p_frame && p.frames.includes(a.p_frame) };
+    },
+    raid_double: (a) => {
+      const r = rounds[a.p_ticket];
+      if (!r || r.uid !== a.p_uid || !r.finished_at || r.valid !== true || !(r.bounty > 0) || now() - r.finished_at > a.p_max_age_s * 1000) return { error: 'no_round' };
+      if (r.doubled_at) return { error: 'doubled' };
+      r.doubled_at = now();
+      const p = getPlayer(a.p_uid); const bonus = r.bounty + Math.max(0, a.p_extra || 0);
+      p.bounty += bonus; p.rank = L.rankOf(p.bounty); if (a.p_pro_until) p.pro_until = Date.parse(a.p_pro_until);
+      p.pro_week_start = a.p_pro_week_start || p.pro_week_start; if (a.p_pro_week_ms != null) p.pro_week_ms = a.p_pro_week_ms;
+      return { player: playerJson(p), bonus, roundBounty: r.bounty };
+    },
+    raid_streak_save: ({ p_uid, p_today }) => {
+      const p = players[p_uid]; const t = Date.parse(p_today);
+      if (!p || p.last_raid_day !== L.dayKey(t - 2 * DAY) || p.streak < 2) return { error: 'not_needed' };
+      if (p.streak_save_day && Date.parse(p.streak_save_day) > t - 7 * DAY) return { error: 'cooldown' };
+      p.last_raid_day = L.dayKey(t - DAY); p.streak_save_day = p_today; return { player: playerJson(p) };
     },
     raid_rewarded: ({ p_uid, p_day }) => { const p = getPlayer(p_uid); p.ad_unlocked_day = p_day; return { player: playerJson(p) }; },
     raid_leaderboard_today: ({ p_day, p_limit }) => {
@@ -107,7 +123,7 @@ test('state creates the day and the player; the game state shape', async () => {
   const h = harness();
   const r = await core.state({ uid: 'A', body: {} });
   assert.strictEqual(r.crate, null);
-  assert.deepStrictEqual(Object.keys(r.state).sort(), ['adUnlocked', 'bossId', 'bounty', 'day', 'frames', 'hpLeft', 'hpMax', 'killed', 'raiders', 'raidsUsed', 'resetAt', 'share', 'streak', 'title'].sort().concat(['proUntil']).sort());
+  assert.deepStrictEqual(Object.keys(r.state).sort(), ['adUnlocked', 'bossId', 'bounty', 'day', 'frames', 'hpLeft', 'hpMax', 'killed', 'raiders', 'raidsUsed', 'resetAt', 'share', 'streak', 'streakSave', 'title'].sort().concat(['proUntil']).sort());
   assert.strictEqual(r.state.day, '2026-11-03'); assert.strictEqual(r.state.bossId, L.bossForDay(T0).id);
   assert.strictEqual(r.state.hpMax, L.BOSS_HP_FLOOR); // no yesterday → floor
   assert.strictEqual(r.state.raidsUsed, 0); assert.strictEqual(r.state.resetAt, Date.UTC(2026, 10, 4));
@@ -221,6 +237,66 @@ test('the day rolls over: new boss row, hp from yesterday raiders, streak contin
   assert.strictEqual(st.state.day, '2026-11-04'); assert.strictEqual(st.state.hpMax, L.bossHpMax(L.bossForDay(h.now), 2));
   const r = await raid('A', h, { dmg: 100000 });
   assert.strictEqual(r.streak, 2);
+});
+
+test('double bounty: once per valid round, pays the round bounty again, rank-up PRO like a raid', async () => {
+  const h = harness();
+  const r = await raid('A', h, { dmg: 500000 }); // iron chest, rookie
+  assert.ok(r.bounty > 0 && r.bountyTotal < 1e6);
+  const d = await core.double({ uid: 'A', body: { ticket: 'tk-1' } });
+  assert.strictEqual(d.bonus, r.bounty); assert.strictEqual(d.bountyTotal, r.bounty * 2);
+  assert.strictEqual(d.loot[0].kind, 'double');
+  if (d.bountyTotal >= 1e6) { assert.strictEqual(d.rankUp, true); assert.ok(d.loot.some((l) => l.kind === 'rankup' && l.ms)); }
+  await assert.rejects(core.double({ uid: 'A', body: { ticket: 'tk-1' } }), (e) => e.code === 'doubled');
+  await assert.rejects(core.double({ uid: 'B', body: { ticket: 'tk-1' } }), (e) => e.code === 'no_round');
+  await assert.rejects(core.double({ uid: 'A', body: {} }), (e) => e.code === 'no_round');
+  // a cheat round (valid=false) cannot be doubled
+  await core.rewarded({ uid: 'A' });
+  const s = await core.start({ uid: 'A', body: { loadout: { fruit: 'kitsune', sword: 'saber', style: 'combat' } } });
+  h.tick(60 * 1000);
+  await core.finish({ uid: 'A', body: { ticket: s.ticket, dmg: 9e11, hits: 60, best: 25, dodged: 10, ulted: 1, secs: 60 } });
+  await assert.rejects(core.double({ uid: 'A', body: { ticket: s.ticket } }), (e) => e.code === 'no_round');
+  // too late
+  const s3 = await core.start({ uid: 'A', body: { loadout: { fruit: 'kitsune', sword: 'saber', style: 'combat' } } });
+  h.tick(60 * 1000);
+  await core.finish({ uid: 'A', body: { ticket: s3.ticket, dmg: 100000, hits: 60, best: 25, dodged: 10, ulted: 1, secs: 60 } });
+  h.tick(31 * 60 * 1000);
+  await assert.rejects(core.double({ uid: 'A', body: { ticket: s3.ticket } }), (e) => e.code === 'no_round');
+});
+
+test('double crossing a rank: PRO for free players, bounty for paid Pro', async () => {
+  const h = harness();
+  await raid('A', h, { dmg: 700000 }); // ~0.8M bounty, rookie
+  const d = await core.double({ uid: 'A', body: { ticket: 'tk-1' } });
+  assert.strictEqual(d.rank, 'pirate'); assert.strictEqual(d.rankUp, true);
+  assert.ok(d.loot.some((l) => l.kind === 'rankup' && l.ms === DAY));
+  assert.ok(h.db.writes.some((w) => w.path === 'users/A/purchases/raid_pro'));
+  const h2 = harness();
+  await raid('P', h2, { dmg: 700000, isPro: true });
+  const d2 = await core.double({ uid: 'P', body: { ticket: 'tk-1', isPro: true } });
+  assert.ok(d2.loot.some((l) => l.kind === 'rankup' && l.amount > 0 && !l.ms));
+  assert.ok(!h2.db.writes.some((w) => w.path === 'users/P/purchases/raid_pro'));
+});
+
+test('streak save: offered the day after a missed day, keeps the streak, once a week', async () => {
+  const h = harness();
+  await raid('A', h, { dmg: 100000 });
+  h.tick(DAY); await raid('A', h, { dmg: 100000 }); // streak 2 on 11-04
+  h.tick(2 * DAY); // 11-06: missed 11-05
+  let st = await core.state({ uid: 'A', body: {} });
+  assert.strictEqual(st.state.streakSave, 2);
+  const sv = await core.streakSave({ uid: 'A' });
+  assert.deepStrictEqual(sv, { streak: 2, saved: true });
+  st = await core.state({ uid: 'A', body: {} });
+  assert.strictEqual(st.state.streakSave, 0);
+  await assert.rejects(core.streakSave({ uid: 'A' }), (e) => e.code === 'not_needed');
+  const r = await raid('A', h, { dmg: 100000 });
+  assert.strictEqual(r.streak, 3); // continued, and day 3 pays its streak PRO
+  assert.ok(r.loot.some((l) => l.kind === 'streak' && l.day === 3));
+  // missed again 2 days later → cooldown, not offered
+  h.tick(2 * DAY);
+  st = await core.state({ uid: 'A', body: {} });
+  assert.strictEqual(st.state.streakSave, 0);
 });
 
 test('HTTP wiring: method, token, error codes', async () => {

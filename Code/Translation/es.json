@@ -3323,7 +3323,17 @@
     "unit_d1": "1 día",
     "time_dh": "{d}d {h}h",
     "time_hm": "{h}h {m}m",
-    "time_m": "{m}m"
+    "time_m": "{m}m",
+    "double_btn": "📺 Duplicar recompensa · +{amount}",
+    "double_pro": "⭐ Duplicar recompensa · +{amount}",
+    "double_done": "✅ Recompensa duplicada · +{amount}",
+    "double_failed": "No se pudo duplicar. Inténtalo de nuevo.",
+    "loot_double": "Recompensa doble: +{amount}",
+    "save_sub": "Ayer no jugaste. Mira un video y tu próximo raid mantiene la racha.",
+    "save_btn": "📺 Salvar mi racha de {n} días",
+    "save_pro": "⭐ Salvar mi racha de {n} días",
+    "saved": "🔥 ¡Racha salvada! Haz un raid hoy para mantenerla.",
+    "save_failed": "No se pudo salvar la racha. Inténtalo de nuevo."
   },
   "raid_app": {
     "title": "Sea Beast Raid",

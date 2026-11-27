@@ -3323,7 +3323,17 @@
     "unit_d1": "1 dia",
     "time_dh": "{d}d {h}h",
     "time_hm": "{h}h {m}m",
-    "time_m": "{m}m"
+    "time_m": "{m}m",
+    "double_btn": "📺 Dobrar recompensa · +{amount}",
+    "double_pro": "⭐ Dobrar recompensa · +{amount}",
+    "double_done": "✅ Recompensa dobrada · +{amount}",
+    "double_failed": "Não deu para dobrar. Tente de novo.",
+    "loot_double": "Recompensa em dobro: +{amount}",
+    "save_sub": "Você perdeu ontem. Assista a um vídeo e seu próximo raid mantém a sequência.",
+    "save_btn": "📺 Salvar minha sequência de {n} dias",
+    "save_pro": "⭐ Salvar minha sequência de {n} dias",
+    "saved": "🔥 Sequência salva! Faça um raid hoje para mantê-la.",
+    "save_failed": "Não deu para salvar a sequência. Tente de novo."
   },
   "raid_app": {
     "title": "Sea Beast Raid",

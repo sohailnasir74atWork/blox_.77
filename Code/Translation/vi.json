@@ -3316,7 +3316,17 @@
     "unit_d1": "1 ngày",
     "time_dh": "{d}n {h}g",
     "time_hm": "{h}g {m}p",
-    "time_m": "{m}p"
+    "time_m": "{m}p",
+    "double_btn": "📺 Nhân đôi tiền thưởng · +{amount}",
+    "double_pro": "⭐ Nhân đôi tiền thưởng · +{amount}",
+    "double_done": "✅ Đã nhân đôi tiền thưởng · +{amount}",
+    "double_failed": "Không nhân đôi được. Thử lại nhé.",
+    "loot_double": "Tiền thưởng x2: +{amount}",
+    "save_sub": "Hôm qua bạn đã bỏ lỡ. Xem một video và lần raid tới sẽ giữ chuỗi.",
+    "save_btn": "📺 Cứu chuỗi {n} ngày của tôi",
+    "save_pro": "⭐ Cứu chuỗi {n} ngày của tôi",
+    "saved": "🔥 Đã cứu chuỗi! Raid hôm nay để giữ nó.",
+    "save_failed": "Không cứu được chuỗi. Thử lại nhé."
   },
   "raid_app": {
     "title": "Sea Beast Raid",
