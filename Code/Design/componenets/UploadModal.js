@@ -29,6 +29,7 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
+import { trackGrowthEvent } from '../../Helper/growthAnalytics';
 
 
 const CLOUD_NAME = 'djtqw0jb5';
@@ -261,6 +262,7 @@ const UploadModal = ({ visible, onClose, onUpload, user }) => {
         const uploadedUrls = await uploadToBunny();
         // console.log('[UploadModal] submitting with email:', currentUserEmail);
         await onUpload(desc, uploadedUrls, selectedTags, currentUserEmail);
+        trackGrowthEvent('feed_action', { action: 'post', images: uploadedUrls?.length || 0 }); // analytics 2026-11-27
 
         // ✅ Clear all inputs after successful upload
         setDesc('');

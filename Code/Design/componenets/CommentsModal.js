@@ -38,6 +38,7 @@ import RoleBadges from './RoleBadges';
 import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
 import TranslatableText from '../../ChatScreen/translation/TranslatableText';
+import { trackGrowthEvent } from '../../Helper/growthAnalytics';
 
 dayjs.extend(relativeTime);
 
@@ -160,6 +161,7 @@ const CommentModal = ({ visible, onClose, postId }) => {
       const postRef = doc(firestoreDB, 'designPosts_upgrade', postId);
 
       const added = await addDoc(commentsRef, comment);
+      trackGrowthEvent('feed_action', { action: 'comment' }); // analytics 2026-11-27
       // No live listener any more: show the new comment straight away.
       setComments(prev => [{ ...comment, id: added.id, createdAt: { seconds: Math.floor(Date.now() / 1000) } }, ...prev]);
       // The comment is already posted; a failed counter bump must not put the

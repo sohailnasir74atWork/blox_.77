@@ -57,6 +57,7 @@ import {
 import { SUPABASE_PUBLIC_CHAT_ENABLED, CHAT_REACTIONS_ENABLED } from '../../Supabase/featureFlags';
 import { setActivePublicRoom, slowModeErrorWait, noteSlowModeRejected } from '../../Supabase/chatSlowMode';
 import i18next from 'i18next';
+import { trackGrowthEvent } from '../../Helper/growthAnalytics';
 // getMyCosmetics no longer needed — cosmetics resolved from profileCache on render
 
 leoProfanity.add(['hell', 'shit']);
@@ -1200,6 +1201,7 @@ const ChatScreen = ({ selectedTheme, bannedUsers, modalVisibleChatinfo, setChatF
 
     try {
       await sbSendMessage(activeChannel.path, sendPayload);
+      trackGrowthEvent('chat_message_send', { room: 'community' }); // analytics 2026-11-27
 
       // ✅ Store last sent message to prevent duplicates (session-based, no Firebase cost)
       lastSentMessageRef.current = currentMessage;

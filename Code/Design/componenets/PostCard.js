@@ -179,6 +179,7 @@ const PostCard = ({ item, userId, onReaction, localState, appdatabase, onDelete,
       Animated.spring(heartScale, { toValue: 1.4, useNativeDriver: true, speed: 40 }),
       Animated.spring(heartScale, { toValue: 1.0, useNativeDriver: true, speed: 40 }),
     ]).start();
+    trackGrowthEvent('feed_action', { action: 'react' }); // analytics 2026-11-27
     onReaction(item, emoji);
   }, [item, onReaction]);
 

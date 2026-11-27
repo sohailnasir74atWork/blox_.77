@@ -13,6 +13,7 @@ import { useLocalState } from '../LocalGlobelStats';
 import i18next from 'i18next';
 import { openPushTarget } from '../Helper/navigationService';
 import { targetForPushData, pressDataFor } from '../Helper/pushTargets';
+import { trackPushOpen } from '../Helper/growthAnalytics';
 import {
   VALUE_UPDATES_TYPE,
   setValueUpdateSubscription,
@@ -28,6 +29,7 @@ const messaging = getMessaging();
 // (2026-11-27). Anything else just opens the app.
 const openFromNotificationData = (data) => {
   try {
+    trackPushOpen(data);
     openPushTarget(targetForPushData(data));
   } catch (_) {}
 };

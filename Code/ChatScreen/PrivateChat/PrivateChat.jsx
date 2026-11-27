@@ -69,6 +69,7 @@ import {
 import { validateUsername } from '../../Helper/ContentModeration';
 import { resolveSafeChat } from '../../Helper/ageGate';
 import { isAllowedSafeMessage, GAME_ID_TEMPLATE_ID } from '../safeTemplates';
+import { trackGrowthEvent } from '../../Helper/growthAnalytics';
 
 
 const PAGE_SIZE = 10;
@@ -832,6 +833,7 @@ const PrivateChatScreen = ({ route, bannedUsers, isDrawerVisible, setIsDrawerVis
         // the server checks the text against it in a safe chat (062).
         tpl: tpl || null,
       });
+      trackGrowthEvent('chat_message_send', { room: 'private', chat_type: String(chatType || 'general') }); // analytics 2026-11-27
 
       // chat_meta_data is now Supabase-native. sendPrivateChatMeta does
       // both pair sides (sender + receiver) in parallel and atomically

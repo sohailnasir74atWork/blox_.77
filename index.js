@@ -80,7 +80,10 @@ const crashlyticsInstance = getCrashlytics();
 // allows one background handler; it opens the same screen as any other tap.
 notifee.onBackgroundEvent(async ({ type, detail }) => {
   try {
-    if (type === EventType.PRESS) openPushTarget(targetForPushData(detail?.notification?.data));
+    if (type === EventType.PRESS) {
+      try { require('./Code/Helper/growthAnalytics').trackPushOpen(detail?.notification?.data); } catch (_) {}
+      openPushTarget(targetForPushData(detail?.notification?.data));
+    }
   } catch (_) {}
 });
 

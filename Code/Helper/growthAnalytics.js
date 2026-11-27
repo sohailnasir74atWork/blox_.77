@@ -14,6 +14,13 @@ export const trackGrowthEvent = (event, params = {}) => {
   }
 };
 
+/** A tapped notification (2026-11-27): which kind gets opened, so the noisy
+ *  kinds can be found and cut. `type` / `route` come from the push data. */
+export const trackPushOpen = (data) => trackGrowthEvent('push_open', {
+  type: String(data?.type || data?.notificationType || 'none').slice(0, 40),
+  route: String(data?.route || '').slice(0, 40),
+});
+
 // ── Offer wall ──
 // The same events in the MM2, Adopt Me and Blox Fruit apps:
 //   paywall_view           — the wall was shown

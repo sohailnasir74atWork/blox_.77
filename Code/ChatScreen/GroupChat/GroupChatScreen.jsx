@@ -45,6 +45,7 @@ import {
 import PetModal from '../PrivateChat/PetsModel';
 import config from '../../Helper/Environment';
 import { seedCurrentUser } from '../../Helper/profileCache';
+import { trackGrowthEvent } from '../../Helper/growthAnalytics';
 
 const INITIAL_PAGE_SIZE = 10; // ✅ Initial load: 10 messages
 const PAGE_SIZE = 10; // ✅ Pagination: load 10 messages per batch
@@ -920,6 +921,7 @@ const GroupChatScreen = () => {
             avatar: user.avatar || null,
           }
         );
+        trackGrowthEvent('chat_message_send', { room: 'group' }); // analytics 2026-11-27
 
         if (!result.success) {
           // Server rejected the sender / message (SENDER_BANNED,
