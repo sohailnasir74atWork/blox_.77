@@ -307,6 +307,8 @@ const HomeTabScreen = ({ selectedTheme }) => {
   // ── Game navigation — ads are handled at end of round inside GameScreen ──
   const handleGamePress = useCallback((game) => {
     trackGrowthEvent('game_open', { game: String(game.id), signed_in: user?.id ? 1 : 0 }); // analytics 2026-11-27
+    // Value Guess works signed out; the screen asks for sign-in only for stars.
+    if (game.id === 'valueguess') { navigation.navigate('ValueGuess'); return; }
     requireSignIn(() => {
       if (game.id === 'raid') { markSeenBadge('raid'); bumpBadges((n) => n + 1); }
       if (game.gameId) {
@@ -661,6 +663,8 @@ const HomeTabScreen = ({ selectedTheme }) => {
             </View>
             <View style={styles.gamesGrid}>
               {[
+                // Value Guess (2026-11-27): the daily mystery fruit, open to guests (stars need sign-in).
+                { id: 'valueguess', emoji: '🔎', label: t('value_guess.label', { defaultValue: 'Value Guess' }), color: '#7C3AED', screen: 'ValueGuess', tag: t('value_guess.daily_tag', { defaultValue: 'DAILY' }) },
                 // Sea Beast Raid (2026-10-31): daily community boss in a WebView (Code/Raid). NEW until first opened on this device.
                 { id: 'raid',    image: require('../../assets/game-icons/raid.png'), emoji: '🐉', label: t('home.home_tab_screen.game_raid', { defaultValue: 'Sea Beast Raid' }), color: '#0B4F8A', screen: 'RaidScreen', tag: isNewBadge('raid') ? t('home.home_tab_screen.tag_new', { defaultValue: 'NEW' }) : undefined },
                 { id: 'mystery', image: require('../../assets/game-icons/mystery.png'), emoji: '🍋', label: t('home.home_tab_screen.game_mystery'),  color: '#16A34A', screen: 'MysteryEggScreen', tag: t('home.home_tab_screen.tag_hot') },

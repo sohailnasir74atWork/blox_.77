@@ -400,6 +400,13 @@ function App() {
             />
 
             {/* Sea Beast Raid (2026-10-31): the WebView mini game. Lazy: the game HTML string loads on first open. */}
+            {/* Value Guess (2026-11-27): daily mystery fruit, Code/ValueGuess. Lazy. */}
+            <Stack.Screen
+              name="ValueGuess"
+              options={{ headerShown: false, animation: 'fade' }}
+              getComponent={() => require('./Code/ValueGuess/ValueGuessScreen').default}
+            />
+
             <Stack.Screen
               name="RaidScreen"
               options={{ headerShown: false, animation: 'fade', gestureEnabled: false }}
