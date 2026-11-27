@@ -78,6 +78,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   heroTitle: {
+    flexShrink: 1, // one line, ends in … beside header buttons (2026-11-27)
     fontSize: 26,
     fontWeight: '900',
     color: '#fff',

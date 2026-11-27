@@ -6,17 +6,15 @@ import {
   TouchableOpacity,
   Text,
   Platform,
-  ScrollView,
-  StyleSheet as RNStyleSheet,
 } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import FontAwesome from 'react-native-vector-icons/FontAwesome6';
 import config from '../../Helper/Environment';
 import { useGlobalState, modGateText, chatSendErrorCode, chatSendErrorText } from '../../GlobelStats';
 import ChatRestrictedBar from '../ChatRestrictedBar';
 import { logModAction } from '../../Helper/modSanction';
 import SignInDrawer from '../../Firebase/SigninDrawer';
 import ChatHeaderContent from './ChatHeaderContent';
+import ChatRoomPicker from './ChatRoomPicker';
 import MessagesList from './MessagesList';
 import MessageInput from './MessageInput';
 import { getStyles } from '../Style';
@@ -395,6 +393,12 @@ const ChatScreen = ({ selectedTheme, bannedUsers, modalVisibleChatinfo, setChatF
   }, [setChatFocused]);
 
   // ✅ Channel switch handler — resets state for new channel
+  // Room list for the picker, with each room's shown name (cleaner chat 2026-11-27).
+  const pickerChannels = useMemo(
+    () => CHANNELS.map((c) => ({ ...c, text: c.labelKey ? t(c.labelKey) : c.label })),
+    [t],
+  );
+
   const handleChannelSwitch = useCallback((channel) => {
     if (channel.id === activeChannel.id) return;
     setActiveChannel(channel);
@@ -1332,49 +1336,6 @@ const ChatScreen = ({ selectedTheme, bannedUsers, modalVisibleChatinfo, setChatF
       <GestureHandlerRootView>
 
         <View style={styles.container} onTouchStart={registerChatActivity}>
-          {/* ✅ Channel Pill Switcher */}
-          <ScrollView
-            horizontal
-            maxHeight={35}
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={channelTabStyles.scrollContent}
-          >
-            {CHANNELS.map((channel) => {
-              const isActive = channel.id === activeChannel.id;
-              return (
-                <TouchableOpacity
-                  key={channel.id}
-                  style={[
-                    channelTabStyles.pill,
-                    isActive
-                      ? { backgroundColor: config.colors.primary, borderColor: config.colors.primary }
-                      : { backgroundColor: theme === 'dark' ? config.darkColors.surface : 'transparent', borderColor: theme === 'dark' ? config.darkColors.border : '#ccc' },
-                  ]}
-                  onPress={() => handleChannelSwitch(channel)}
-                  activeOpacity={0.8}
-                >
-                  <FontAwesome
-                    name={channel.icon}
-                    size={11}
-                    color={isActive ? '#fff' : (theme === 'dark' ? config.darkColors.textSecondary : '#666')}
-                    solid={isActive}
-                    style={{ marginRight: 5 }}
-                  />
-                  <Text
-                    style={[
-                      channelTabStyles.pillText,
-                      { color: isActive ? '#fff' : (theme === 'dark' ? config.darkColors.textSecondary : '#666') },
-                      isActive && channelTabStyles.pillTextActive,
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {channel.labelKey ? t(channel.labelKey) : channel.label}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-
           <ChatHeaderContent
             pinnedMessages={pinnedMessages}
             onUnpinMessage={unpinSingleMessage}
@@ -1384,6 +1345,15 @@ const ChatScreen = ({ selectedTheme, bannedUsers, modalVisibleChatinfo, setChatF
             triggerHapticFeedback={triggerHapticFeedback}
             onlineUsersVisible={onlineUsersVisible}
             setOnlineUsersVisible={setOnlineUsersVisible}
+            leading={(
+              // Rooms: one button instead of a row of chips (cleaner chat 2026-11-27).
+              <ChatRoomPicker
+                channels={pickerChannels}
+                active={pickerChannels.find((c) => c.id === activeChannel.id) || pickerChannels[0]}
+                onPick={handleChannelSwitch}
+                isDarkMode={theme === 'dark'}
+              />
+            )}
           />
 
           <ConditionalKeyboardWrapper style={{ flex: 1 }} chatscreen={true}>
@@ -1521,29 +1491,5 @@ const ChatScreen = ({ selectedTheme, bannedUsers, modalVisibleChatinfo, setChatF
   );
 };
 
-const channelTabStyles = RNStyleSheet.create({
-  scrollContent: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    alignItems: 'center',
-    maxHeight: 38,
-    gap: 8,
-  },
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  pillText: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  pillTextActive: {
-    fontWeight: '700',
-  },
-});
 
 export default ChatScreen;

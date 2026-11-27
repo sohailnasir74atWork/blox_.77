@@ -341,7 +341,9 @@ export const ChatStack = ({ selectedTheme, setChatFocused, modalVisibleChatinfo,
   const getGroupChatOptions = useCallback(({ navigation }) => ({
     header: () => (
       <ThemeHeader
-        title={user?.id ? '' : 'Community Chat'}
+        // Cleaner chat top bar (2026-11-27, as Adopt Me): "Community" next to
+        // Messages / Groups / Translate / ⋯; one line, ends in … on narrow screens.
+        title={user?.id ? t('more_hub.community', { defaultValue: 'Community' }) : t('chat.community_chat', { defaultValue: 'Community Chat' })}
         rightContent={
           <CommunityChatHeader
             selectedTheme={selectedTheme}
@@ -356,7 +358,7 @@ export const ChatStack = ({ selectedTheme, setChatFocused, modalVisibleChatinfo,
         }
       />
     ),
-  }), [selectedTheme, triggerHapticFeedback, user?.id]);
+  }), [selectedTheme, triggerHapticFeedback, user?.id, t]);
 
   // Screen render functions are memoized on purpose. React Navigation skips
   // re-rendering a screen only when its render function is the same one as

@@ -57,6 +57,15 @@ const iconMap = {
 };
 
 
+// Messages with this many fruits or more show a picture strip + total first;
+// tapping it opens the full list (cleaner chat, 2026-11-27).
+const FRUIT_STRIP_MIN = 3;
+const FRUIT_STRIP_SHOW = 6;
+const fruitIconUrl = (fruit) => {
+  const name = String(fruit?.name || fruit?.Name || '').replace(/^\+/, '').replace(/\s+/g, '-');
+  return `https://bloxfruitscalc.com/wp-content/uploads/2024/${fruit?.type === 'n' ? '09' : '08'}/${name}_Icon.webp`;
+};
+
 const MessagesList = ({
   messages,
   isAtBottom, setIsAtBottom,
@@ -89,6 +98,15 @@ const MessagesList = ({
   const [showReportPopup, setShowReportPopup] = useState(false);
   const [actionDrawerVisible, setActionDrawerVisible] = useState(false);
   const [highlightedMessageId, setHighlightedMessageId] = useState(null); // 👈 NEW
+  // Message ids whose fruit strip was tapped open to the full list.
+  const [expandedFruits, setExpandedFruits] = useState(() => new Set());
+  const toggleFruits = useCallback((id) => {
+    setExpandedFruits((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }, []);
   const [profileCacheVersion, setProfileCacheVersion] = useState(0);
   const { triggerHapticFeedback } = useHaptic();
   const scrollButtonOpacity = useMemo(() => new Animated.Value(0), []);
@@ -450,13 +468,17 @@ const MessagesList = ({
                         style={{ width: 16, height: 16, marginLeft: 2 }}
                       />
                     )}
-                    {Array.isArray(item.icons) && item.icons.slice(0, 4).map(iconKey => (
+                    {/* Badge icons capped at 2 + "+N" so a name keeps one line (cleaner chat 2026-11-27). */}
+                    {Array.isArray(item.icons) && item.icons.slice(0, 2).map(iconKey => (
                       <Image resizeMethod="resize"
                         key={iconKey}
                         source={iconMap[iconKey]}
                         style={{ width: 16, height: 16, marginLeft: 2, resizeMode: 'contain' }}
                       />
                     ))}
+                    {Array.isArray(item.icons) && item.icons.length > 2 && (
+                      <Text style={[rowStyles.moreBadges, { color: isDarkMode ? '#94a3b8' : '#64748b' }]}>+{item.icons.length - 2}</Text>
+                    )}
                     {(profile.robloxUsernameVerified || item?.robloxUsernameVerified) && (
                       <Image resizeMethod="resize"
                         source={require('../../../assets/verification.png')}
@@ -486,6 +508,10 @@ const MessagesList = ({
                         />
                       </View>
                     )}
+                    {/* Time on the name line (cleaner chat 2026-11-27; was a column beside the bubble). */}
+                    <Text style={[rowStyles.inlineTime, { color: item.senderId === user?.id ? (isDarkMode ? '#ffffffaa' : '#00000066') : (isDarkMode ? '#ffffff77' : '#00000055') }]}>
+                      {item.timestamp ? new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+                    </Text>
 
                   </View>
 
@@ -496,7 +522,7 @@ const MessagesList = ({
                   {item.gif && <View><Image resizeMethod="resize" src={item.gif} style={{ height: 50, width: 50, resizeMode: 'contain' }} /></View>}
                   {item?.text && (
                     // 🌐 flip / Pro auto-translate in place (ChatScreen/translation).
-                    <TranslatableText source="community_chat"
+                    <TranslatableText source="community_chat" inlineGlobe
                       text={item.text}
                       isMine={item.senderId === user?.id}
                       isDarkMode={isDarkMode}
@@ -514,8 +540,27 @@ const MessagesList = ({
                     />
                   )}
 
-                  {/* ✅ Fruits list inside bubble */}
-                  {hasFruits && (
+                  {/* ✅ Fruits: 3+ show as a picture strip + total first; tap for the
+                      full list (cleaner chat 2026-11-27, as Adopt Me). */}
+                  {hasFruits && fruits.length >= FRUIT_STRIP_MIN && !expandedFruits.has(item.id) ? (
+                    <TouchableOpacity
+                      activeOpacity={0.8}
+                      onPress={() => toggleFruits(item.id)}
+                      onLongPress={() => rowActionsRef.current?.handleLongPress(item)}
+                      style={[fruitStyles.strip, { backgroundColor: fruitColors.wrapperBg }]}
+                    >
+                      {fruits.slice(0, FRUIT_STRIP_SHOW).map((fruit, index) => (
+                        <Image resizeMethod="resize" key={`${fruit.id || fruit.name}-${index}`} source={{ uri: fruitIconUrl(fruit) }} style={fruitStyles.stripImage} />
+                      ))}
+                      {fruits.length > FRUIT_STRIP_SHOW && (
+                        <Text style={[fruitStyles.stripMore, { color: fruitColors.totalLabel }]}>+{fruits.length - FRUIT_STRIP_SHOW}</Text>
+                      )}
+                      <View style={fruitStyles.stripTotal}>
+                        <Text style={[fruitStyles.totalValue, { color: fruitColors.totalValue }]}>{totalFruitValue.toLocaleString()}</Text>
+                        <Icon name="chevron-down" size={14} color={fruitColors.totalLabel} />
+                      </View>
+                    </TouchableOpacity>
+                  ) : hasFruits && (
                     <View
                       style={[
                         fruitStyles.fruitsWrapper,
@@ -631,22 +676,13 @@ const MessagesList = ({
 
 
 
-          <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-            <Text style={styles.timestamp}>
-              {new Date(item.timestamp).toLocaleTimeString([], {
-                hour: '2-digit',
-                minute: '2-digit',
-              })}
-            </Text>
-
-          </View>
 
 
         </View>}
 
       </View>
     );
-  }, [dateHeaderById, highlightedMessageId, user?.id, profileCacheVersion, isDarkMode, t, isAdmin, isSeniorMod]);
+  }, [dateHeaderById, highlightedMessageId, user?.id, profileCacheVersion, isDarkMode, t, isAdmin, isSeniorMod, expandedFruits, toggleFruits]);
 
   return (
     <>
@@ -657,7 +693,7 @@ const MessagesList = ({
         contentContainerStyle={styles.chatList}
         inverted
         removeClippedSubviews={false}
-        extraData={`${highlightedMessageId}-${profileCacheVersion}-${isDarkMode}`}
+        extraData={`${highlightedMessageId}-${profileCacheVersion}-${isDarkMode}-${expandedFruits.size}`}
         ref={flatListRef}
         scrollEventThrottle={16}
         onScroll={({ nativeEvent }) => {
@@ -790,7 +826,18 @@ const pendingBadgeStyles = StyleSheet.create({
   },
 });
 
+const rowStyles = StyleSheet.create({
+  // Same 9 pt-ish as the old side timestamp; pushed to the end of the name row.
+  inlineTime: { fontSize: 9, marginLeft: 'auto', paddingLeft: 8 },
+  moreBadges: { fontSize: 10, fontWeight: '800', marginLeft: 2 },
+});
+
 export const fruitStyles = StyleSheet.create({
+  // Fruit picture strip (cleaner chat 2026-11-27).
+  strip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 10, paddingVertical: 5, paddingHorizontal: 6, marginTop: 4 },
+  stripImage: { width: 24, height: 24, borderRadius: 5, backgroundColor: '#0001' },
+  stripMore: { fontSize: 11, fontWeight: '800', paddingHorizontal: 2 },
+  stripTotal: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 2, paddingLeft: 6 },
   fruitsWrapper: {
     marginTop: 1,
     // gap: 1,

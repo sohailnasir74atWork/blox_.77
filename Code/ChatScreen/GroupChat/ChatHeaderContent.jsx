@@ -32,6 +32,7 @@ const ChatHeaderContent = ({
   onUnpinMessage,
   onlineUsersVisible,
   setOnlineUsersVisible,
+  leading,
 }) => {
   const { theme, isAdmin, user } = useGlobalState();
   const isAdminOrMod = isAdmin || !!user?.isModerator;
@@ -80,43 +81,38 @@ const ChatHeaderContent = ({
 
   return (
     <>
-      {/* ── Top Bar: No Spamming + Info ── */}
-      <View style={styles.topBar}>
-        <Text style={styles.topBarText}>
-          {t('chat.chat_header_content.top_bar_rules')}
-        </Text>
-        <TouchableOpacity onPress={() => { setModalVisibleChatinfo(true); triggerHapticFeedback('impactLight'); }}>
-          <Icon name="information-circle-outline" size={15} color={config.colors.primary} style={{ marginRight: 10 }} />
+      {/* ── Room switch + pinned message + rules, one slim line (cleaner chat
+          2026-11-27, as Adopt Me). `leading` is the room button; the separate
+          "No Spamming | …" line became the ⓘ at the end (same rules modal).
+          The pin text keeps its 13 pt. ── */}
+      <View style={styles.pinnedStrip}>
+        {leading}
+        {uniquePinnedMessages.length > 0 ? (
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={() => setPinMessageOpen(true)}
+            style={[styles.pinnedStripLeft, leading ? { marginLeft: 8 } : null]}
+          >
+            <Icon name="pin" size={12} color={config.colors.primary} style={{ marginRight: 4 }} />
+            {uniquePinnedMessages.length > 1 && (
+              <View style={[styles.pinnedBadge, { marginLeft: 0, marginRight: 5 }]}>
+                <Text style={styles.pinnedBadgeText}>{uniquePinnedMessages.length}</Text>
+              </View>
+            )}
+            <Text style={[styles.pinnedStripText, { flex: 1, marginTop: 0 }]} numberOfLines={1}>
+              {(uniquePinnedMessages[0]?.text || '').replace(/\n/g, ' ')}
+            </Text>
+            <Icon name="chevron-forward" size={16} color={isDarkMode ? '#666' : '#bbb'} />
+          </TouchableOpacity>
+        ) : <View style={{ flex: 1 }} />}
+        <TouchableOpacity
+          onPress={() => { setModalVisibleChatinfo(true); triggerHapticFeedback('impactLight'); }}
+          hitSlop={8}
+          accessibilityLabel={t('chat.chat_header_content.top_bar_rules')}
+        >
+          <Icon name="information-circle-outline" size={18} color={config.colors.primary} />
         </TouchableOpacity>
       </View>
-
-      {/* ── Pinned Message Preview Strip ── */}
-      {uniquePinnedMessages.length > 0 && (
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={() => setPinMessageOpen(true)}
-          style={styles.pinnedStrip}
-        >
-          <View style={styles.pinnedStripLeft}>
-            <View style={styles.pinnedAccent} />
-            <View style={{ flex: 1 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 2 }}>
-                <Icon name="pin" size={11} color={config.colors.primary} style={{ marginRight: 4 }} />
-                <Text style={styles.pinnedStripLabel}>{t('chat.pin_message')}</Text>
-                {uniquePinnedMessages.length > 1 && (
-                  <View style={styles.pinnedBadge}>
-                    <Text style={styles.pinnedBadgeText}>{uniquePinnedMessages.length}</Text>
-                  </View>
-                )}
-              </View>
-              <Text style={styles.pinnedStripText} numberOfLines={1}>
-                {(uniquePinnedMessages[0]?.text || '').replace(/\n/g, ' ')}
-              </Text>
-            </View>
-          </View>
-          <Icon name="chevron-forward" size={16} color={isDarkMode ? '#666' : '#bbb'} />
-        </TouchableOpacity>
-      )}
 
       {/* ── Pinned Messages Modal (Bottom Sheet Style) ── */}
       <Modal
