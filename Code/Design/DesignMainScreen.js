@@ -94,7 +94,7 @@ const DesignFeedScreen = ({ route }) => {
   useEffect(() => {
     if (!firestoreDB || typeof focusPostId !== 'string' || !focusPostId) return undefined;
     let cancelled = false;
-    getDoc(doc(firestoreDB, 'designPosts', focusPostId))
+    getDoc(doc(firestoreDB, 'designPosts_upgrade', focusPostId))
       .then((d) => {
         if (cancelled) return;
         if (!d.exists()) {
