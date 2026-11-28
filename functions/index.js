@@ -51,6 +51,10 @@ exports.syncTopicsOnSelectedFruitsChange = topics.syncTopicsOnSelectedFruitsChan
 // --- Scheduled maintenance -----------------------------------------------
 exports.clearPresenceNode = require('./clearPresenceNode').clearPresenceNode;
 exports.computeFeedRanking = require('./computeFeedRanking').computeFeedRanking;
+
+// Trade activity per item (2026-11-29): once a day, per-day totals of players
+// offering / wanting each fruit in trades_new_upgrade → trade_activity/current.
+exports.tradeActivityRefresh = require('./tradeActivity').tradeActivityRefresh;
 // Word filter (supabase/049): masks slurs in new feed posts, comments, statuses.
 const wordFilter = require('./wordFilterContent');
 exports.wordFilterPost = wordFilter.wordFilterPost;

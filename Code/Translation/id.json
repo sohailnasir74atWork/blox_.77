@@ -475,6 +475,14 @@
     }
   },
   "value": {
+    "activity_title": "Minggu ini di iklan trade",
+    "activity_want_ads": "iklan mencarinya",
+    "activity_offer_ads": "iklan menawarkannya",
+    "activity_lean_wanted": "Sulit dicari: lebih banyak iklan mencari daripada menawarkan",
+    "activity_lean_offered": "Mudah dicari: lebih banyak iklan menawarkan daripada mencari",
+    "activity_trend_up": "↑ {{pct}}% dibanding minggu lalu",
+    "activity_trend_down": "↓ {{pct}}% dibanding minggu lalu",
+    "activity_a11y": "Minggu ini di iklan trade: {{want}} mencari, {{offer}} menawarkan",
     "title": "Layar Nilai",
     "description": "Nilai Blox Fruits diperbarui secara langsung setiap jam. Temukan nilai item yang akurat di sini dan kunjungi feed perdagangan untuk buah atau game pass.",
     "search_placeholder": "Cari",

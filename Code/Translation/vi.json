@@ -475,6 +475,14 @@
     }
   },
   "value": {
+    "activity_title": "Tuần này trên tin trao đổi",
+    "activity_want_ads": "tin đang tìm",
+    "activity_offer_ads": "tin đang đổi",
+    "activity_lean_wanted": "Khó tìm: số tin tìm nhiều hơn số tin đổi",
+    "activity_lean_offered": "Dễ tìm: số tin đổi nhiều hơn số tin tìm",
+    "activity_trend_up": "↑ {{pct}}% so với tuần trước",
+    "activity_trend_down": "↓ {{pct}}% so với tuần trước",
+    "activity_a11y": "Tuần này trên tin trao đổi: {{want}} tin tìm, {{offer}} tin đổi",
     "title": "Màn hình Giá trị",
     "description": "Giá trị Blox Fruits cập nhật mỗi giờ. Xem giá trị chính xác của vật phẩm tại đây và vào mục Trade để trade trái hoặc gamepass.",
     "search_placeholder": "Tìm kiếm",

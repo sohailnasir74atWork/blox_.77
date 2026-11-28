@@ -477,6 +477,14 @@
     }
   },
   "value": {
+    "activity_title": "Esta semana nos anúncios de troca",
+    "activity_want_ads": "anúncios procuram",
+    "activity_offer_ads": "anúncios oferecem",
+    "activity_lean_wanted": "Difícil de achar: mais anúncios procuram do que oferecem",
+    "activity_lean_offered": "Fácil de achar: mais anúncios oferecem do que procuram",
+    "activity_trend_up": "↑ {{pct}}% vs semana passada",
+    "activity_trend_down": "↓ {{pct}}% vs semana passada",
+    "activity_a11y": "Esta semana nos anúncios de troca: {{want}} procuram, {{offer}} oferecem",
     "title": "Tela de Valor",
     "description": "Os valores do Blox Fruits são atualizados ao vivo a cada hora. Encontre valores precisos de itens aqui e visite o feed de trocas para frutas ou passes de jogo.",
     "search_placeholder": "Pesquisar",

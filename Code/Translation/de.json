@@ -477,6 +477,14 @@
     }
   },
   "value": {
+    "activity_title": "Diese Woche in Tauschanzeigen",
+    "activity_want_ads": "Anzeigen suchen es",
+    "activity_offer_ads": "Anzeigen bieten es an",
+    "activity_lean_wanted": "Schwer zu finden: mehr Anzeigen suchen es, als es anbieten",
+    "activity_lean_offered": "Leicht zu finden: mehr Anzeigen bieten es an, als es suchen",
+    "activity_trend_up": "↑ {{pct}} % ggü. letzter Woche",
+    "activity_trend_down": "↓ {{pct}} % ggü. letzter Woche",
+    "activity_a11y": "Diese Woche in Tauschanzeigen: {{want}} suchen es, {{offer}} bieten es an",
     "title": "Wert-Bildschirm",
     "description": "Live-aktualisierte Blox Fruits Werte jede Stunde. Finden Sie hier genaue Werte für Gegenstände und besuchen Sie den Handelsfeed für Früchte oder Spielpässe.",
     "search_placeholder": "Suchen",

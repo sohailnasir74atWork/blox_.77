@@ -477,6 +477,14 @@
     }
   },
   "value": {
+    "activity_title": "This week in trade ads",
+    "activity_want_ads": "ads looking for it",
+    "activity_offer_ads": "ads offering it",
+    "activity_lean_wanted": "Hard to find: more ads want it than offer it",
+    "activity_lean_offered": "Easy to find: more ads offer it than want it",
+    "activity_trend_up": "↑ {{pct}}% vs last week",
+    "activity_trend_down": "↓ {{pct}}% vs last week",
+    "activity_a11y": "This week in trade ads: {{want}} looking for it, {{offer}} offering it",
     "title": "Value Screen",
     "description": "Live Blox Fruits values updated hourly. Find accurate item values here and visit the trade feed for fruits or game passes.",
     "search_placeholder": "Search",

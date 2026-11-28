@@ -27,6 +27,7 @@ import { tradeHighlight, TONE_STYLE } from '../Helper/tradeAdvice';
 import TradeScannerModal from '../TradeScanner/TradeScannerModal';
 import { readScanCount, formatScanCount, SHOW_SCANS_FROM } from '../Helper/scanCount';
 import SlotActionSheet from './SlotActionSheet';
+import TradeActivityBlock from '../TradeActivity/TradeActivityBlock';
 import CounterOfferBanner from '../CounterOffer/CounterOfferBanner';
 import {
   takeCounterRequest,
@@ -1032,6 +1033,16 @@ const HomeScreen = ({ selectedTheme, hideBanner = false }) => {
       onMove={moveSlot}
       onAddAnother={addAnotherSlot}
       canAddAnother={!!slotSheet && sideHasRoom(slotSheet.isHas)}
+      // Ads looking for / offering this fruit in the last 7 days (2026-11-29).
+      // Renders nothing for quiet fruits or when the data is not there.
+      extra={slotItem ? (
+        <TradeActivityBlock
+          item={{ name: slotItem.Name, type: slotItem.Type === 'p' ? 'p' : 'n' }}
+          isDarkMode={isDarkMode}
+          accent={config.colors.primary}
+          unit="ads"
+        />
+      ) : null}
     />
   );
 

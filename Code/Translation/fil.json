@@ -477,6 +477,14 @@
     }
   },
   "value": {
+    "activity_title": "Ngayong linggo sa trade ads",
+    "activity_want_ads": "ads na naghahanap nito",
+    "activity_offer_ads": "ads na nag-aalok nito",
+    "activity_lean_wanted": "Mahirap hanapin: mas maraming ads ang naghahanap kaysa nag-aalok",
+    "activity_lean_offered": "Madaling hanapin: mas maraming ads ang nag-aalok kaysa naghahanap",
+    "activity_trend_up": "↑ {{pct}}% kumpara noong nakaraang linggo",
+    "activity_trend_down": "↓ {{pct}}% kumpara noong nakaraang linggo",
+    "activity_a11y": "Ngayong linggo sa trade ads: {{want}} naghahanap, {{offer}} nag-aalok",
     "title": "Screen ng Halaga",
     "description": "Live na Blox Fruits values na ina-update bawat oras. Hanapin ang tamang halaga ng mga item dito at bisitahin ang trade feed para sa mga prutas o game passes.",
     "search_placeholder": "Maghanap",

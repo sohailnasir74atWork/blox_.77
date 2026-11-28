@@ -284,6 +284,15 @@ service cloud.firestore {
     }
 
     // ── Server-written (Cloud Functions / Admin SDK bypass rules) ──
+    // Trade activity per item (functions/tradeActivity.js, 2026-11-29): the app
+    // reads `current`; day documents are the function's own working totals.
+    match /trade_activity/{docId} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /trade_activity_days/{day} {
+      allow read, write: if false;
+    }
     match /leaderboard_cache/{docId} {
       allow read: if docId == 'top50' || isStaff();
       allow write: if false;

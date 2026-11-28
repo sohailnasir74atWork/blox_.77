@@ -475,6 +475,14 @@
     }
   },
   "value": {
+    "activity_title": "今週のトレード募集",
+    "activity_want_ads": "件が求めています",
+    "activity_offer_ads": "件が出しています",
+    "activity_lean_wanted": "入手困難：出す募集より求める募集が多い",
+    "activity_lean_offered": "入手しやすい：求める募集より出す募集が多い",
+    "activity_trend_up": "先週比 ↑ {{pct}}%",
+    "activity_trend_down": "先週比 ↓ {{pct}}%",
+    "activity_a11y": "今週のトレード募集：{{want}}件が求め、{{offer}}件が出しています",
     "title": "価値一覧",
     "description": "Blox Fruitsの価値を毎時間更新中。アイテムの正確な価値をチェックして、フルーツやゲームパスはトレード一覧でも探してみよう。",
     "search_placeholder": "検索",
