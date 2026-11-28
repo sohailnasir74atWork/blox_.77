@@ -111,6 +111,7 @@ import StaffAccessTab from './StaffAccessTab';
 import ScreenBottomBanner from '../Ads/ScreenBottomBanner';
 import AdminNewsTab from './AdminNewsTab';
 import CustomBadgesTab from './CustomBadgesTab';
+import ModFeedbackAdminTab from './ModFeedbackAdminTab';
 import ModActionModal from './ModActionModal';
 import ModHistoryList from './ModHistoryList';
 import { launchImageLibrary } from 'react-native-image-picker';
@@ -226,6 +227,9 @@ const SECTIONS = [
   ] },
   { key: 'staff', label: 'Staff', icon: 'key', tabs: [
     { key: 'staffAccess', label: 'Staff access', staffAdmin: true },
+    // Thanks, thank-you notes waiting for approval and private feedback
+    // about MODs/JMDs (supabase/064 checks admin on the server too).
+    { key: 'modFeedback', label: 'Mod feedback', admin: true },
   ] },
 ];
 
@@ -2828,6 +2832,8 @@ const AdminDashboardScreen = () => {
         />
       ) : activeTab === 'staffAccess' && canManageStaffAccess ? (
         <StaffAccessTab isDark={isDark} />
+      ) : activeTab === 'modFeedback' && isAdmin ? (
+        <ModFeedbackAdminTab isDark={isDark} />
       ) : null}
       {/* Staff tool: no ad, just clear the system nav bar. */}
       <ScreenBottomBanner background={isDark ? '#000' : '#F2F2F7'} ad={false} />
