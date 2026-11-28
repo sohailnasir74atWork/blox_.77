@@ -167,9 +167,10 @@ const styles = StyleSheet.create({
   inBubble: {
     marginBottom: 4,
   },
+  // 88dp: big enough to read the sticker's text (was 50).
   bubbleSticker: {
-    width: 50,
-    height: 50,
+    width: 88,
+    height: 88,
     resizeMode: 'contain',
   },
 });

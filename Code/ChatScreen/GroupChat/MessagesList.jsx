@@ -519,7 +519,7 @@ const MessagesList = ({
 
                   {/* {'\n'} */}
 
-                  {item.gif && <View><Image resizeMethod="resize" src={item.gif} style={{ height: 50, width: 50, resizeMode: 'contain' }} /></View>}
+                  {item.gif && <View><Image resizeMethod="resize" src={item.gif} style={{ height: 88, width: 88, resizeMode: 'contain' }} /></View>}
                   {item?.text && (
                     // 🌐 flip / Pro auto-translate in place (ChatScreen/translation).
                     <TranslatableText source="community_chat" inlineGlobe

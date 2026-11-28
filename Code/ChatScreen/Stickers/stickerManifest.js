@@ -2,7 +2,8 @@
 // with the original 16 stickers bundled as the offline fallback.
 //
 // Manifest: https://blox-api.b-cdn.net/stickers/manifest.json (storage zone
-// blox-data, folder stickers/). The zone tells phones max-age=0, but the
+// blox-data-de since 2026-10-27, folder stickers/; uploads: scripts/stickers/art
+// in the Blox repo). The zone tells phones max-age=0, but the
 // Bunny edge keeps its own copy (codes.json / data.json stay cache HITs for
 // days, and a 404 is cached too), so purge this URL in the pull zone after
 // every upload, the first one included. Phones fetch with no-store. Shape:
