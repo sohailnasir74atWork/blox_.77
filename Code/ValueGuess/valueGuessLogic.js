@@ -10,6 +10,15 @@
  * and demand.
  */
 
+// Plain code-point order on lower-cased names. localeCompare goes through
+// Intl on Android Hermes and took seconds for a few thousand items, freezing
+// the screen (2026-11-28). The order only has to be stable, not linguistic.
+const byText = (a, b) => {
+  const x = String(a).toLowerCase();
+  const y = String(b).toLowerCase();
+  return x < y ? -1 : x > y ? 1 : 0;
+};
+
 export const MAX_TRIES = 6;
 export const PRO_EXTRA_TRIES = 1;
 export const AD_EXTRA_TRIES = 2;
@@ -35,7 +44,7 @@ export const fruitPool = (catalogue) => {
     .filter((it) => it && FRUIT_TYPES.has(it.type) && RARITY_ORDER.includes(it.rarity) && num(it.value) > 0 && it.name)
     .filter((it) => { const k = it.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })
     .map((it) => ({ id: it.id, name: it.name, rarity: it.rarity, type: it.type, value: num(it.value), demand: demandOf(it) }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => byText(a.name, b.name));
 };
 
 /** UTC calendar day of a timestamp, 'YYYY-MM-DD'. */
