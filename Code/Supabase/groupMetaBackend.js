@@ -329,9 +329,11 @@ export function subscribeToGroupMeta(userId, { onUpsert, onRemove, onReady, onSt
       .finally(() => { gapFillInFlight = false; });
   };
 
-  const topic = `group-meta:${userId}:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-  const channel = supabase
-    .channel(topic)
+  // Built by a function so the channel can be closed and reopened (pause /
+  // resume below, setGroupMetaLive); every open gets a fresh topic.
+  let channel = null;
+  const openChannel = () => supabase
+    .channel(`group-meta:${userId}:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`)
     // ONE binding for all events (2026-09) — see chatMetaBackend for why.
     .on(
       'postgres_changes',
@@ -366,6 +368,9 @@ export function subscribeToGroupMeta(userId, { onUpsert, onRemove, onReady, onSt
       prevStatus = status;
     });
 
+  // Not live while the Chat tab is off screen (see setGroupMetaLive).
+  if (_groupMetaLive) channel = openChannel();
+
   loadGroupMeta(userId)
     .then((rows) => {
       if (cancelled) return;
@@ -379,8 +384,44 @@ export function subscribeToGroupMeta(userId, { onUpsert, onRemove, onReady, onSt
       tryReady();
     });
 
+  const sub = {
+    // Close the channel, keep the rows the caller already has. Removing it
+    // reports CLOSED, so the next SUBSCRIBED gap-fills what came meanwhile.
+    pause: () => {
+      if (cancelled || !channel) return;
+      const ch = channel;
+      channel = null;
+      try { supabase.removeChannel(ch); } catch {}
+    },
+    resume: () => {
+      if (cancelled || channel) return;
+      channel = openChannel();
+    },
+  };
+  _groupMetaSubs.add(sub);
+
   return () => {
     cancelled = true;
-    try { supabase.removeChannel(channel); } catch {}
+    _groupMetaSubs.delete(sub);
+    if (channel) { try { supabase.removeChannel(channel); } catch {} }
+    channel = null;
   };
+}
+
+// -----------------------------------------------------------------
+// Live only while the Chat tab is on screen (cost, 2026-11-28) — same as
+// setChatMetaLive in chatMetaBackend.js. The group unread number and list are
+// drawn only inside the Chat tab; ChatNavigator closes the channel when the
+// tab blurs and reopens it (with a gap-fill) when it is focused again.
+// -----------------------------------------------------------------
+let _groupMetaLive = true;
+const _groupMetaSubs = new Set();
+
+export function setGroupMetaLive(live) {
+  const next = !!live;
+  if (next === _groupMetaLive) return;
+  _groupMetaLive = next;
+  _groupMetaSubs.forEach((sub) => {
+    try { if (next) sub.resume(); else sub.pause(); } catch {}
+  });
 }

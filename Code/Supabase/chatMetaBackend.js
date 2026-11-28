@@ -312,12 +312,13 @@ export async function deleteChatForOwner(ownerUid, partnerUid) {
 //
 // Returns an unsubscribe function.
 // -----------------------------------------------------------------
-export function subscribeToChatMeta(ownerUid, { onUpsert, onRemove, onReady, onStatus } = {}) {
+export function subscribeToChatMeta(ownerUid, { onUpsert, onRemove, onReady, onStatus, startPaused = false } = {}) {
   if (!ownerUid) return () => {};
 
   let cancelled = false;
   let initialDone = false;
   let subscribedOnce = false;
+  let channel = null;
 
   const tryReady = () => {
     if (initialDone && subscribedOnce && !cancelled) {
@@ -334,9 +335,10 @@ export function subscribeToChatMeta(ownerUid, { onUpsert, onRemove, onReady, onS
   // subscribe for the same uid, so without the suffix the second
   // caller gets a post-`subscribe()` channel and `.on('postgres_changes', …)`
   // throws "cannot add postgres_changes callbacks after subscribe()".
-  const topic = `chat-meta:${ownerUid}:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-  const channel = supabase
-    .channel(topic)
+  // The channel can be closed and reopened (pause/resume below), so it is
+  // built by a function; every open gets a fresh topic.
+  const openChannel = () => supabase
+    .channel(`chat-meta:${ownerUid}:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`)
     // ONE binding for all events (2026-09). Each `.on('postgres_changes')`
     // is a separate server-side subscription that Realtime evaluates (RLS
     // query) on every change — three bindings tripled that work for the
@@ -371,6 +373,11 @@ export function subscribeToChatMeta(ownerUid, { onUpsert, onRemove, onReady, onS
       }
     });
 
+  // Paused from the start (the Chat tab is not on screen): no channel, and
+  // ready only waits for the load. resume() opens the channel later.
+  if (startPaused) subscribedOnce = true;
+  else channel = openChannel();
+
   loadChatMeta(ownerUid)
     .then((rows) => {
       if (cancelled) return;
@@ -385,10 +392,55 @@ export function subscribeToChatMeta(ownerUid, { onUpsert, onRemove, onReady, onS
       tryReady();
     });
 
-  return () => {
+  const unsubscribe = () => {
     cancelled = true;
-    try { supabase.removeChannel(channel); } catch {}
+    if (channel) { try { supabase.removeChannel(channel); } catch {} }
+    channel = null;
   };
+  // Close the realtime channel but keep everything else. Removing it reports
+  // CLOSED through onStatus, so the shared entry treats the next SUBSCRIBED as
+  // a reconnect and delta-syncs what changed meanwhile.
+  unsubscribe.pause = () => {
+    if (cancelled || !channel) return;
+    const ch = channel;
+    channel = null;
+    try { supabase.removeChannel(ch); } catch {}
+  };
+  unsubscribe.resume = () => {
+    if (cancelled || channel) return;
+    channel = openChannel();
+  };
+  return unsubscribe;
+}
+
+// -----------------------------------------------------------------
+// Live only while the Chat tab is on screen (cost, 2026-11-28).
+//
+// The Inbox / Groups unread numbers are drawn only inside the Chat tab
+// (CommunityChatHeader), but the chat_meta channel used to stay open for the
+// rest of the session once Chat had been visited — every DM to the player was
+// a billed Realtime delivery and the socket counted toward the peak-connection
+// line while they were on the calculator. ChatNavigator calls
+// setChatMetaLive(false) when the Chat tab blurs: the channel closes (with the
+// group channel the socket then disconnects), the rows stay cached, and on
+// focus the channel reopens and a delta sync brings the counts up to date.
+// -----------------------------------------------------------------
+let _chatMetaLive = true;
+
+export function setChatMetaLive(live) {
+  const next = !!live;
+  if (next === _chatMetaLive) return;
+  _chatMetaLive = next;
+  _chatMetaShared.forEach((entry) => {
+    try {
+      if (next) {
+        entry.resumeChannel?.();
+        entry.refresh?.();
+      } else {
+        entry.pauseChannel?.();
+      }
+    } catch {}
+  });
 }
 
 // -----------------------------------------------------------------
@@ -461,6 +513,9 @@ AppState.addEventListener('change', (next) => {
     /inactive|background/.test(_chatMetaLastAppState) && next === 'active';
   _chatMetaLastAppState = next;
   if (!cameToForeground) return;
+  // Paused (Chat tab not on screen): nothing shows these rows; the resume on
+  // Chat focus syncs them.
+  if (!_chatMetaLive) return;
   _chatMetaShared.forEach((entry) => { try { entry.refresh?.(); } catch {} });
 });
 
@@ -544,7 +599,8 @@ export function subscribeToChatMetaShared(ownerUid, handlers = {}) {
         .catch(() => {});
     };
 
-    entry.unsubscribe = subscribeToChatMeta(ownerUid, {
+    const sub = subscribeToChatMeta(ownerUid, {
+      startPaused: !_chatMetaLive,
       onUpsert: (row) => {
         // Realtime payloads and the initial load both carry updated_at, so
         // the cursor stays current without any extra queries.
@@ -573,6 +629,9 @@ export function subscribeToChatMetaShared(ownerUid, handlers = {}) {
         entry.listeners.forEach((l) => l.onStatus?.(status, err));
       },
     });
+    entry.unsubscribe = sub;
+    entry.pauseChannel = sub.pause;
+    entry.resumeChannel = sub.resume;
   }
 
   entry.listeners.add(handlers);

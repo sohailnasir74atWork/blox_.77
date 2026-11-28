@@ -19,6 +19,7 @@ import { ref, get } from '@react-native-firebase/database';
 import {
   getIdentity, getRoles, getCosmetics as getCosmeticsBadge, getRoblox,
   getIdentityBatch, getRolesBatch, getCosmeticsBatch, getRobloxBatch,
+  getChatProfilesBatch,
 } from '../Supabase/userBackend';
 import { SUPABASE_USERS_ENABLED } from '../Supabase/featureFlags';
 import { normalizeWorn } from './customBadges';
@@ -138,6 +139,43 @@ const extractCosmetics = (shopItems) => {
 //    Supabase reads disabled (kill switch), Supabase has no data yet,
 //    or any Supabase call errors out.
 // ────────────────────────────────────────────────────────
+// Single-sender lookups that land together (several new senders arriving over
+// realtime at once) share ONE chat_profiles request (supabase/064). Resolves
+// to { identity, roles, cosmetics, roblox } or undefined when the batched
+// call is unavailable/failed (the caller then does the four direct reads).
+const PROFILE_BATCH_MS = 40;
+const PROFILE_BATCH_MAX = 20;
+let pendingProfileUids = new Map(); // uid -> [resolve]
+let pendingProfileTimer = null;
+
+const flushProfileBatch = async () => {
+  if (pendingProfileTimer) clearTimeout(pendingProfileTimer);
+  pendingProfileTimer = null;
+  const waiting = pendingProfileUids;
+  pendingProfileUids = new Map();
+  if (waiting.size === 0) return;
+  let rows = null;
+  try { rows = await getChatProfilesBatch([...waiting.keys()]); } catch { rows = null; }
+  waiting.forEach((resolvers, uid) => {
+    const value = rows
+      ? (rows.get(uid) || { identity: null, roles: null, cosmetics: null, roblox: null })
+      : undefined;
+    resolvers.forEach((resolve) => resolve(value));
+  });
+};
+
+const fetchProfileRows = (uid) => new Promise((resolve) => {
+  const list = pendingProfileUids.get(uid);
+  if (list) list.push(resolve);
+  else pendingProfileUids.set(uid, [resolve]);
+  if (pendingProfileUids.size >= PROFILE_BATCH_MAX) flushProfileBatch();
+  else if (!pendingProfileTimer) pendingProfileTimer = setTimeout(flushProfileBatch, PROFILE_BATCH_MS);
+});
+
+// One fetch per uid at a time: a sender who posts several messages before
+// the first lookup returns no longer starts a lookup per message.
+const inflightProfiles = new Map(); // uid -> Promise
+
 export const getOrFetchProfile = async (db, uid) => {
   if (!uid || !db) return null;
 
@@ -145,18 +183,37 @@ export const getOrFetchProfile = async (db, uid) => {
   const cached = getCachedProfile(uid);
   if (cached) return cached;
 
-  // 2. Try Supabase first (parallel). Since 2026-09 the mirror carries
+  const running = inflightProfiles.get(uid);
+  if (running) return running;
+  const job = fetchProfileUncached(db, uid);
+  inflightProfiles.set(uid, job);
+  try {
+    return await job;
+  } finally {
+    inflightProfiles.delete(uid);
+  }
+};
+
+const fetchProfileUncached = async (db, uid) => {
+  // 2. Try Supabase first. Since 2026-09 the mirror carries
   // shop/activeItems (user_cosmetics.*) and lastGameWinAt (user_identity),
   // so this path issues ZERO RTDB reads — those three tiny gets were 64% of
-  // all RTDB operations project-wide.
+  // all RTDB operations project-wide. Since 2026-11-28 the four rows come in
+  // one chat_profiles request; the four direct reads stay as the fallback.
   if (SUPABASE_USERS_ENABLED) {
     try {
-      const [identity, roles, roblox, cosBadge] = await Promise.all([
-        getIdentity(uid),
-        getRoles(uid),
-        getRoblox(uid),
-        getCosmeticsBadge(uid),
-      ]);
+      let identity, roles, roblox, cosBadge;
+      const rows = await fetchProfileRows(uid);
+      if (rows) {
+        ({ identity, roles, roblox, cosmetics: cosBadge } = rows);
+      } else {
+        [identity, roles, roblox, cosBadge] = await Promise.all([
+          getIdentity(uid),
+          getRoles(uid),
+          getRoblox(uid),
+          getCosmeticsBadge(uid),
+        ]);
+      }
 
       // Need at least identity to consider this a hit. Roles/cosmetics
       // can be null (user has no role / no badge) and that's fine —
@@ -271,14 +328,27 @@ export const warmProfileCache = async (db, uids) => {
 
   if (SUPABASE_USERS_ENABLED) {
     try {
-      // 4 batched Supabase queries for up to 20 uids and NO per-uid RTDB
-      // reads (cosmetics + game-win now ride the mirror, see 027 migration).
-      const [identities, roles, robloxes, cosmeticsBadges] = await Promise.all([
-        getIdentityBatch(batch),
-        getRolesBatch(batch),
-        getRobloxBatch(batch),
-        getCosmeticsBatch(batch),
-      ]);
+      // ONE chat_profiles request for up to 20 uids (supabase/064), else 4
+      // batched queries; NO per-uid RTDB reads (cosmetics + game-win now ride
+      // the mirror, see 027 migration).
+      let identities, roles, robloxes, cosmeticsBadges;
+      const rows = await getChatProfilesBatch(batch);
+      if (rows) {
+        identities = new Map(); roles = new Map(); robloxes = new Map(); cosmeticsBadges = new Map();
+        rows.forEach((v, uid) => {
+          if (v.identity) identities.set(uid, v.identity);
+          if (v.roles) roles.set(uid, v.roles);
+          if (v.roblox) robloxes.set(uid, v.roblox);
+          if (v.cosmetics) cosmeticsBadges.set(uid, v.cosmetics);
+        });
+      } else {
+        [identities, roles, robloxes, cosmeticsBadges] = await Promise.all([
+          getIdentityBatch(batch),
+          getRolesBatch(batch),
+          getRobloxBatch(batch),
+          getCosmeticsBatch(batch),
+        ]);
+      }
 
       const missing = [];
       batch.forEach((uid, i) => {

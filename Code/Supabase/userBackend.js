@@ -295,6 +295,46 @@ export async function getRobloxBatch(uids) {
   return _batchByUid('user_roblox', uids, fromRobloxRow, ROBLOX_COLS);
 }
 
+// -----------------------------------------------------------------
+// Chat sender profiles in ONE request (supabase/064_chat_profiles.sql).
+//
+// profileCache used to read identity + roles + cosmetics + roblox as four
+// separate requests per sender (or per batch). Each request carries its own
+// headers and server log line, which is what the Supabase egress and log
+// volume scale with (Nov 2026: ~47K of each per 2 h). chat_profiles returns
+// the same four rows, mapped by the same from*Row() mappers.
+//
+// Returns Map uid -> { identity, roles, cosmetics, roblox } (each null when
+// that table has no row), or null when the function is unavailable or the
+// call failed — callers then use the four direct reads as before.
+// -----------------------------------------------------------------
+let chatProfilesUnavailable = false;
+
+export async function getChatProfilesBatch(uids) {
+  if (chatProfilesUnavailable) return null;
+  const dedup = [...new Set((Array.isArray(uids) ? uids : []).filter(Boolean))].slice(0, 200);
+  const result = new Map();
+  if (dedup.length === 0) return result;
+  const { data, error } = await supabase.rpc('chat_profiles', { p_uids: dedup });
+  if (error) {
+    // Function not deployed (PostgREST PGRST202 / Postgres 42883): stop trying
+    // for this session. Anything else may be transient: just fall back once.
+    if (error.code === 'PGRST202' || error.code === '42883') chatProfilesUnavailable = true;
+    console.warn('[userBackend] chat_profiles failed:', error.message);
+    return null;
+  }
+  for (const row of data || []) {
+    if (!row?.uid) continue;
+    result.set(row.uid, {
+      identity: fromIdentityRow(row.identity),
+      roles: fromRolesRow(row.roles),
+      cosmetics: fromCosmeticsRow(row.cosmetics),
+      roblox: fromRobloxRow(row.roblox),
+    });
+  }
+  return result;
+}
+
 
 // =================================================================
 // WAVE 3 — settings + notifications (owner-only)

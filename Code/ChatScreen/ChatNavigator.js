@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useNavigation } from '@react-navigation/native';
 import ChatScreen from './GroupChat/Trader';
 import PrivateChatScreen from './PrivateChat/PrivateChat';
 import InboxScreen from './GroupChat/InboxScreen';
@@ -14,9 +15,10 @@ import ImageViewerScreenChat from './PrivateChat/ImageViewer';
 import { ref, update, get, onChildAdded, onChildChanged, onChildRemoved } from '@react-native-firebase/database';
 import {
   subscribeToChatMetaShared,
+  setChatMetaLive,
   resetUnreadCount as sbResetUnreadCount,
 } from '../Supabase/chatMetaBackend';
-import { subscribeToGroupMeta } from '../Supabase/groupMetaBackend';
+import { subscribeToGroupMeta, setGroupMetaLive } from '../Supabase/groupMetaBackend';
 import { SUPABASE_CHAT_META_ENABLED, SUPABASE_GROUP_META_ENABLED } from '../Supabase/featureFlags';
 import CommunityChatHeader from './GroupChat/CommunityChatHeader';
 import ThemeHeader from '../Design/componenets/ThemeHeader';
@@ -74,6 +76,33 @@ export const ChatStack = ({ selectedTheme, setChatFocused, modalVisibleChatinfo,
     animationDuration: 200,
   }), [selectedTheme]);
 
+
+  // Inbox / Groups live updates only while the Chat tab is on screen (cost,
+  // 2026-11-28). Their unread numbers are drawn only in this tab, yet the two
+  // realtime channels used to stay open for the whole session once Chat had
+  // been visited — billed deliveries for every DM, and an open socket counted
+  // toward the peak-connection line, while the player was on another tab.
+  // Blur closes both channels (the socket then disconnects if nothing else
+  // is open); focus reopens them and syncs what changed meanwhile. Uses the
+  // tab's focus/blur events, not useIsFocused: the tab is frozen while hidden
+  // (freezeOnBlur), so a state-driven effect would not run on blur.
+  // Declared before the subscriptions so a stack that mounts unfocused starts
+  // its channels paused. PrivateChat's own message channel is separate.
+  const tabNavigation = useNavigation();
+  useEffect(() => {
+    const setLive = (live) => {
+      setChatMetaLive(live);
+      setGroupMetaLive(live);
+    };
+    setLive(tabNavigation?.isFocused?.() ?? true);
+    const offFocus = tabNavigation?.addListener?.('focus', () => setLive(true));
+    const offBlur = tabNavigation?.addListener?.('blur', () => setLive(false));
+    return () => {
+      offFocus?.();
+      offBlur?.();
+      setLive(true);
+    };
+  }, [tabNavigation]);
 
   // Chat-list unread badge.
   //

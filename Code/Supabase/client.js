@@ -210,7 +210,10 @@ AppState.addEventListener('change', (next) => {
       bgDisconnectTimer = null;
     }
     try {
-      supabase.realtime.connect();
+      // Only when a channel needs it (2026-11-28): outside the Chat tab there
+      // are usually none, and an idle socket still counts toward the billed
+      // peak-connection number. A later subscribe() connects by itself.
+      if (supabase.realtime.getChannels().length > 0) supabase.realtime.connect();
     } catch (e) {
       console.warn('[supabase] realtime reconnect failed:', e?.message);
     }

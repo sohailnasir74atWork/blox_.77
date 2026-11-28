@@ -58,7 +58,10 @@ jest.mock('../Code/Supabase/featureFlags', () => ({
 
 // Hand-driven realtime: tests call mockEmit.dm(...) / mockEmit.group(...).
 const mockEmit = { dmHandlers: new Set(), groupHandlers: new Set() };
+// Every setChatMetaLive / setGroupMetaLive call, in order (Chat tab focus).
+const mockLive = { dm: [], group: [] };
 jest.mock('../Code/Supabase/chatMetaBackend', () => ({
+  setChatMetaLive: (live) => mockLive.dm.push(live),
   subscribeToChatMetaShared: (uid, h) => {
     mockEmit.dmHandlers.add(h);
     h.onReady?.();
@@ -69,6 +72,7 @@ jest.mock('../Code/Supabase/chatMetaBackend', () => ({
   clearActiveChatPartner: () => false,
 }));
 jest.mock('../Code/Supabase/groupMetaBackend', () => ({
+  setGroupMetaLive: (live) => mockLive.group.push(live),
   subscribeToGroupMeta: (uid, h) => {
     mockEmit.groupHandlers.add(h);
     h.onReady?.();
@@ -187,5 +191,45 @@ describe('chat stack redraws per realtime update', () => {
     console.log('[renders] Groups open, 50 group msgs in 2.5 s:', JSON.stringify(mockRenders));
     expect(mockRenders.groups).toBeLessThanOrEqual(8);
     expect(mockLastGroups.value[0].lastMessage).toBe(`m${groupSeq}`);
+  });
+});
+
+// Cost (2026-11-28): the inbox / groups live channels run only while the Chat
+// tab is on screen. Blur pauses both, focus resumes both, unmount leaves them
+// live for the next mount.
+describe('chat live channels follow the Chat tab', () => {
+  const { createBottomTabNavigator } = require('@react-navigation/bottom-tabs');
+  const Tab = createBottomTabNavigator();
+  const Other = () => null;
+  const ChatTab = () => (
+    <ChatStack selectedTheme={theme} setChatFocused={() => {}} modalVisibleChatinfo={false} setModalVisibleChatinfo={() => {}} />
+  );
+
+  test('blur pauses, focus resumes, unmount resets to live', async () => {
+    jest.useFakeTimers();
+    const tabNav = createNavigationContainerRef();
+    let r;
+    await act(async () => {
+      r = ReactTestRenderer.create(
+        <NavigationContainer ref={tabNav}>
+          <Tab.Navigator screenOptions={{ freezeOnBlur: true }}>
+            <Tab.Screen name="Chat" component={ChatTab} />
+            <Tab.Screen name="Calculator" component={Other} />
+          </Tab.Navigator>
+        </NavigationContainer>,
+      );
+    });
+    await act(async () => { jest.advanceTimersByTime(500); });
+    mockLive.dm.length = 0;
+    mockLive.group.length = 0;
+
+    await act(async () => { tabNav.navigate('Calculator'); });
+    await act(async () => { tabNav.navigate('Chat'); });
+    expect(mockLive.dm).toEqual([false, true]);
+    expect(mockLive.group).toEqual([false, true]);
+
+    act(() => r.unmount());
+    expect(mockLive.dm[mockLive.dm.length - 1]).toBe(true);
+    jest.useRealTimers();
   });
 });
