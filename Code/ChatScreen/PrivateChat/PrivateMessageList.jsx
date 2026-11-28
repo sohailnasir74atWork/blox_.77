@@ -289,7 +289,7 @@ const PrivateMessageRow = memo(({
                       counter-offer status reply and a template message are
                       already in the reader's language, so they are treated
                       like my own (no 🌐). */}
-                  <TranslatableText source="private_chat"
+                  <TranslatableText source="private_chat" inlineGlobe
                     text={bodyText}
                     isMine={isMyMessage || isOfferStatusReply(item.offerStatus) || !!tplId}
                     isDarkMode={isDarkMode}

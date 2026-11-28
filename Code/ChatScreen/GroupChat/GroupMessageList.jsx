@@ -472,7 +472,7 @@ const GroupMessageList = ({
                   {/* Normal text (can be empty if only fruits) - matching main chat */}
                   {!!item.text && (
                     // 🌐 flip / Pro auto-translate in place (ChatScreen/translation, 2026-11-27).
-                    <TranslatableText source="group_chat"
+                    <TranslatableText source="group_chat" inlineGlobe
                       text={item.text}
                       isMine={isMyMessage}
                       isDarkMode={isDarkMode}

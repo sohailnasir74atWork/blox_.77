@@ -204,7 +204,7 @@ const CommentModal = ({ visible, onClose, postId }) => {
           )}
         </View>
         {/* 🌐 translate a comment (2026-11-27). */}
-        <TranslatableText source="comments"
+        <TranslatableText source="comments" inlineGlobe
           text={item.text}
           isMine={!!user?.id && item.userId === user.id}
           isDarkMode={isDarkMode}
