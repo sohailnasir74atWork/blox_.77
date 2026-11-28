@@ -1206,7 +1206,13 @@
       "notifications_enabled": "Notifikasi “{{name}}” diaktifkan.",
       "notifications_failed": "Pengaturan notifikasi tidak dapat diperbarui.",
       "open_failed": "Chat tidak dapat dibuka. Coba lagi.",
-      "loading_more": "Memuat chat lainnya... ({{shown}} dari {{total}})"
+      "loading_more": "Memuat chat lainnya... ({{shown}} dari {{total}})",
+      "pin_chat": "Sematkan chat",
+      "unpin_chat": "Lepas sematan",
+      "pinned_toast": "{{name}} disematkan di atas",
+      "unpinned_toast": "Sematan {{name}} dilepas",
+      "pin_limit_title": "Batas sematan tercapai",
+      "pin_limit": "Kamu bisa menyematkan hingga {{max}} chat. Lepas satu dulu."
     },
     "leaderboard_screen": {
       "rating_summary_one": "{{avg}} ({{count}} ulasan)",

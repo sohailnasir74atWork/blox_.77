@@ -1209,7 +1209,13 @@
       "notifications_enabled": "As notificações de “{{name}}” foram ativadas.",
       "notifications_failed": "Não foi possível atualizar as configurações de notificação.",
       "open_failed": "Não foi possível abrir a conversa. Tente novamente.",
-      "loading_more": "Carregando mais conversas... ({{shown}} de {{total}})"
+      "loading_more": "Carregando mais conversas... ({{shown}} de {{total}})",
+      "pin_chat": "Fixar conversa",
+      "unpin_chat": "Desafixar conversa",
+      "pinned_toast": "{{name}} foi fixado no topo",
+      "unpinned_toast": "{{name}} desafixado",
+      "pin_limit_title": "Limite atingido",
+      "pin_limit": "Você pode fixar até {{max}} conversas. Desafixe uma primeiro."
     },
     "leaderboard_screen": {
       "rating_summary_one": "{{avg}} ({{count}} avaliação)",

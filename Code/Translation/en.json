@@ -1208,7 +1208,13 @@
       "notifications_enabled": "Notifications enabled for \"{{name}}\"",
       "notifications_failed": "Failed to update notification settings.",
       "open_failed": "Failed to open chat. Please try again.",
-      "loading_more": "Loading more chats... ({{shown}} of {{total}})"
+      "loading_more": "Loading more chats... ({{shown}} of {{total}})",
+      "pin_chat": "Pin chat",
+      "unpin_chat": "Unpin chat",
+      "pinned_toast": "{{name}} is pinned to the top",
+      "unpinned_toast": "{{name}} unpinned",
+      "pin_limit_title": "Pin limit reached",
+      "pin_limit": "You can pin up to {{max}} chats. Unpin one first."
     },
     "leaderboard_screen": {
       "rating_summary_one": "{{avg}} ({{count}} rating)",

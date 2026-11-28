@@ -1206,7 +1206,13 @@
             "notifications_enabled": "Les notifications de « {{name}} » sont activées.",
             "notifications_failed": "Impossible de modifier les réglages de notification.",
             "open_failed": "Impossible d’ouvrir la conversation. Réessayez.",
-            "loading_more": "Chargement des conversations… ({{shown}} sur {{total}})"
+            "loading_more": "Chargement des conversations… ({{shown}} sur {{total}})",
+            "pin_chat": "Épingler",
+            "unpin_chat": "Désépingler",
+            "pinned_toast": "{{name}} est épinglé en haut",
+            "unpinned_toast": "{{name}} désépinglé",
+            "pin_limit_title": "Limite atteinte",
+            "pin_limit": "Tu peux épingler jusqu'à {{max}} discussions. Désépingle-en une d'abord."
         },
         "leaderboard_screen": {
             "rating_summary_one": "{{avg}} ({{count}} avis)",

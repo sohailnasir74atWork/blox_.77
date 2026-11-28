@@ -1206,7 +1206,13 @@
       "notifications_enabled": "Đã bật thông báo của “{{name}}”.",
       "notifications_failed": "Không thể cập nhật cài đặt thông báo.",
       "open_failed": "Không thể mở cuộc trò chuyện. Hãy thử lại.",
-      "loading_more": "Đang tải thêm cuộc trò chuyện... ({{shown}}/{{total}})"
+      "loading_more": "Đang tải thêm cuộc trò chuyện... ({{shown}}/{{total}})",
+      "pin_chat": "Ghim cuộc trò chuyện",
+      "unpin_chat": "Bỏ ghim",
+      "pinned_toast": "Đã ghim {{name}} lên đầu",
+      "unpinned_toast": "Đã bỏ ghim {{name}}",
+      "pin_limit_title": "Đã đạt giới hạn ghim",
+      "pin_limit": "Bạn chỉ ghim được tối đa {{max}} cuộc trò chuyện. Hãy bỏ ghim một cái trước."
     },
     "leaderboard_screen": {
       "rating_summary_one": "{{avg}} ({{count}} đánh giá)",

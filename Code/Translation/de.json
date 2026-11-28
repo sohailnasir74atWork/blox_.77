@@ -1208,7 +1208,13 @@
       "notifications_enabled": "Benachrichtigungen für „{{name}}“ sind aktiviert.",
       "notifications_failed": "Benachrichtigungseinstellungen konnten nicht aktualisiert werden.",
       "open_failed": "Chat konnte nicht geöffnet werden. Bitte versuche es erneut.",
-      "loading_more": "Weitere Chats werden geladen … ({{shown}} von {{total}})"
+      "loading_more": "Weitere Chats werden geladen … ({{shown}} von {{total}})",
+      "pin_chat": "Chat anheften",
+      "unpin_chat": "Chat lösen",
+      "pinned_toast": "{{name}} ist oben angeheftet",
+      "unpinned_toast": "{{name}} gelöst",
+      "pin_limit_title": "Limit erreicht",
+      "pin_limit": "Du kannst bis zu {{max}} Chats anheften. Löse zuerst einen."
     },
     "leaderboard_screen": {
       "rating_summary_one": "{{avg}} ({{count}} Bewertung)",

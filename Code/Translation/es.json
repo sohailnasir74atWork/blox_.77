@@ -1209,7 +1209,13 @@
       "notifications_enabled": "Se activaron las notificaciones de «{{name}}».",
       "notifications_failed": "No se pudo actualizar la configuración de notificaciones.",
       "open_failed": "No se pudo abrir el chat. Inténtalo de nuevo.",
-      "loading_more": "Cargando más chats… ({{shown}} de {{total}})"
+      "loading_more": "Cargando más chats… ({{shown}} de {{total}})",
+      "pin_chat": "Fijar chat",
+      "unpin_chat": "Desfijar chat",
+      "pinned_toast": "{{name}} está fijado arriba",
+      "unpinned_toast": "{{name}} desfijado",
+      "pin_limit_title": "Límite de fijados",
+      "pin_limit": "Puedes fijar hasta {{max}} chats. Desfija uno primero."
     },
     "leaderboard_screen": {
       "rating_summary_one": "{{avg}} ({{count}} valoración)",

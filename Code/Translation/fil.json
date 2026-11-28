@@ -1208,7 +1208,13 @@
       "notifications_enabled": "Naka-on ang mga notification ni “{{name}}”.",
       "notifications_failed": "Hindi ma-update ang settings ng notification.",
       "open_failed": "Hindi mabuksan ang chat. Subukan ulit.",
-      "loading_more": "Nilo-load ang iba pang chat... ({{shown}} sa {{total}})"
+      "loading_more": "Nilo-load ang iba pang chat... ({{shown}} sa {{total}})",
+      "pin_chat": "I-pin ang chat",
+      "unpin_chat": "I-unpin ang chat",
+      "pinned_toast": "Naka-pin na sa itaas si {{name}}",
+      "unpinned_toast": "Na-unpin si {{name}}",
+      "pin_limit_title": "Abot na ang limit",
+      "pin_limit": "Hanggang {{max}} chat lang ang puwedeng i-pin. Mag-unpin muna ng isa."
     },
     "leaderboard_screen": {
       "rating_summary_one": "{{avg}} ({{count}} rating)",
