@@ -3458,5 +3458,27 @@
     "safe_chat_blocked": "このチャットではカウンターオファーを送れません。",
     "already_changed": "このオファーはすでに更新されています。",
     "update_failed": "オファーを更新できませんでした。もう一度お試しください。"
+  },
+  "photo_editor": {
+    "edit": "写真を編集",
+    "done": "完了",
+    "cancel": "キャンセル",
+    "crop": "切り抜き",
+    "pen": "ペン",
+    "highlight": "マーカー",
+    "free": "自由",
+    "square": "正方形",
+    "rotate": "回転",
+    "apply": "適用",
+    "undo": "元に戻す",
+    "fit": "全体表示",
+    "thin": "細い",
+    "thick": "太い",
+    "zoom_hint": "2本指でズーム",
+    "discard_title": "編集を破棄しますか？",
+    "discard": "破棄",
+    "keep_editing": "編集を続ける",
+    "error_title": "おっと",
+    "save_failed": "編集を保存できませんでした。元の写真はそのままです。"
   }
 }

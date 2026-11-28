@@ -3463,5 +3463,27 @@
     "safe_chat_blocked": "Hindi puwedeng magpadala ng counter offer sa chat na ito.",
     "already_changed": "Na-update na ang offer na ito.",
     "update_failed": "Hindi ma-update ang offer. Subukan ulit."
+  },
+  "photo_editor": {
+    "edit": "I-edit ang larawan",
+    "done": "Tapos",
+    "cancel": "Kanselahin",
+    "crop": "I-crop",
+    "pen": "Pen",
+    "highlight": "Highlight",
+    "free": "Malaya",
+    "square": "Parisukat",
+    "rotate": "I-rotate",
+    "apply": "Ilapat",
+    "undo": "I-undo",
+    "fit": "Ipagkasya",
+    "thin": "Manipis",
+    "thick": "Makapal",
+    "zoom_hint": "Gumamit ng dalawang daliri para mag-zoom",
+    "discard_title": "Itapon ang mga pagbabago?",
+    "discard": "Itapon",
+    "keep_editing": "Ituloy ang pag-edit",
+    "error_title": "Naku",
+    "save_failed": "Hindi na-save ang edit. Naitabi ang orihinal na larawan."
   }
 }

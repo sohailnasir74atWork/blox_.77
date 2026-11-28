@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { launchImageLibrary } from 'react-native-image-picker';
 import { safeCompressImage } from '../../Helper/safeCompressImage';
+import { usePhotoEditor, EditableThumb } from '../../Helper/PhotoEditor';
 import { uploadImage, UPLOAD_KIND } from '../../Helper/imageUpload';
 import { validateContent } from '../../Helper/ContentModeration';
 import StickerPicker, { useStickersSupported } from '../Stickers/StickerPicker';
@@ -46,6 +47,7 @@ const PrivateMessageInput = ({ onSend, replyTo, onCancelReply, isBanned, setPetM
   const [input, setInput] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [imageUri, setImageUri] = useState(null); // single image only
+  const { openEditor, editorElement } = usePhotoEditor();
   const [showTemplates, setShowTemplates] = useState(false);
   const [showStickers, setShowStickers] = useState(false);
   const stickersOn = useStickersSupported('private_messages');
@@ -418,16 +420,7 @@ const PrivateMessageInput = ({ onSend, replyTo, onCancelReply, isBanned, setPetM
             {t('chat.message_common.image_attached')}
           </Text>
 
-          <TouchableOpacity
-            onPress={() => setImageUri(null)}
-            style={{ marginLeft: 8 }}
-          >
-            <Icon
-              name="close-circle"
-              size={18}
-              color={isDark ? '#ccc' : '#555'}
-            />
-          </TouchableOpacity>
+          <EditableThumb uri={imageUri} isDark={isDark} onEdit={() => openEditor(imageUri, (edited) => setImageUri((cur) => (cur === imageUri ? edited : cur)))} onRemove={() => setImageUri(null)} />
         </View>
       )}
 
@@ -585,6 +578,7 @@ const PrivateMessageInput = ({ onSend, replyTo, onCancelReply, isBanned, setPetM
         onSelect={handleSendSticker}
         isDark={isDark}
       />
+      {editorElement}
     </View>
   );
 };

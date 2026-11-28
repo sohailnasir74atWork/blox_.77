@@ -3459,5 +3459,27 @@
     "safe_chat_blocked": "Không thể gửi đề nghị trả giá trong cuộc trò chuyện này.",
     "already_changed": "Đề nghị này đã được cập nhật.",
     "update_failed": "Không cập nhật được đề nghị. Hãy thử lại."
+  },
+  "photo_editor": {
+    "edit": "Sửa ảnh",
+    "done": "Xong",
+    "cancel": "Hủy",
+    "crop": "Cắt",
+    "pen": "Bút",
+    "highlight": "Tô sáng",
+    "free": "Tự do",
+    "square": "Vuông",
+    "rotate": "Xoay",
+    "apply": "Áp dụng",
+    "undo": "Hoàn tác",
+    "fit": "Vừa khung",
+    "thin": "Mảnh",
+    "thick": "Dày",
+    "zoom_hint": "Chụm hai ngón để phóng to",
+    "discard_title": "Bỏ các chỉnh sửa?",
+    "discard": "Bỏ",
+    "keep_editing": "Tiếp tục sửa",
+    "error_title": "Ối",
+    "save_failed": "Không lưu được chỉnh sửa. Ảnh gốc vẫn được giữ."
   }
 }

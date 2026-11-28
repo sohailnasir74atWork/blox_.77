@@ -7,6 +7,7 @@ import { useGlobalState } from '../../GlobelStats';
 import { useTranslation } from 'react-i18next';
 import { launchImageLibrary } from 'react-native-image-picker';
 import { safeCompressImage } from '../../Helper/safeCompressImage';
+import { usePhotoEditor, EditableThumb } from '../../Helper/PhotoEditor';
 import { uploadImage, UPLOAD_KIND } from '../../Helper/imageUpload';
 import { validateContent, containsLink, isAllowedLink } from '../../Helper/ContentModeration';
 import StickerPicker, { useStickersSupported } from '../Stickers/StickerPicker';
@@ -25,6 +26,7 @@ const GroupMessageInput = ({
   const [input, setInput] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [imageUri, setImageUri] = useState(null);
+  const { openEditor, editorElement } = usePhotoEditor();
   const [showStickers, setShowStickers] = useState(false);
   const stickersOn = useStickersSupported('group_messages');
 
@@ -290,9 +292,7 @@ const GroupMessageInput = ({
           }}
         >
           <Text style={{ color: isDark ? '#ccc' : '#555', fontSize: 12 }}>{t('chat.message_common.image_attached')}</Text>
-          <TouchableOpacity onPress={() => setImageUri(null)} style={{ marginLeft: 8 }}>
-            <Icon name="close-circle" size={18} color={isDark ? '#ccc' : '#555'} />
-          </TouchableOpacity>
+          <EditableThumb uri={imageUri} isDark={isDark} onEdit={() => openEditor(imageUri, (edited) => setImageUri((cur) => (cur === imageUri ? edited : cur)))} onRemove={() => setImageUri(null)} />
         </View>
       )}
 
@@ -328,6 +328,7 @@ const GroupMessageInput = ({
         onSelect={handleSendSticker}
         isDark={isDark}
       />
+      {editorElement}
     </View>
   );
 };

@@ -30,6 +30,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { trackGrowthEvent } from '../../Helper/growthAnalytics';
+import { usePhotoEditor, EditPhotoButton } from '../../Helper/PhotoEditor';
 
 
 const CLOUD_NAME = 'djtqw0jb5';
@@ -52,6 +53,7 @@ const UploadModal = ({ visible, onClose, onUpload, user }) => {
   const { handoff: afterSheetClosed, onDismiss: onSheetDismissed } = useModalHandoff();
   const [desc, setDesc] = useState('');
   const [imageUris, setImageUris] = useState([]);
+  const { openEditor, editorElement } = usePhotoEditor();
   const [loading, setLoading] = useState(false);
   const [selectedTags, setSelectedTags] = useState(['Discussion']);
   const { currentUserEmail, appdatabase, getModGate } = useGlobalState();
@@ -387,6 +389,9 @@ const UploadModal = ({ visible, onClose, onUpload, user }) => {
                       <View style={themedStyles.imageCountBadge}>
                         <Text style={themedStyles.imageCountText}>{idx + 1}</Text>
                       </View>
+                      <EditPhotoButton
+                        onPress={() => openEditor(uri, (edited) => setImageUris((prev) => prev.map((u, i) => (i === idx && u === uri ? edited : u))))}
+                      />
                     </View>
                   ))}
                   {imageUris.length < MAX_IMAGES && (
@@ -424,6 +429,7 @@ const UploadModal = ({ visible, onClose, onUpload, user }) => {
           </View>
         </ConditionalKeyboardWrapper>
       </View>
+      {editorElement}
     </Modal>
   );
 };

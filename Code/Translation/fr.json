@@ -3463,5 +3463,27 @@
         "safe_chat_blocked": "Impossible d'envoyer une contre-offre dans ce chat.",
         "already_changed": "Cette offre a déjà été mise à jour.",
         "update_failed": "Impossible de mettre à jour l'offre. Réessaie."
+    },
+    "photo_editor": {
+        "edit": "Modifier la photo",
+        "done": "OK",
+        "cancel": "Annuler",
+        "crop": "Recadrer",
+        "pen": "Stylo",
+        "highlight": "Surligner",
+        "free": "Libre",
+        "square": "Carré",
+        "rotate": "Pivoter",
+        "apply": "Appliquer",
+        "undo": "Annuler l’action",
+        "fit": "Ajuster",
+        "thin": "Fin",
+        "thick": "Épais",
+        "zoom_hint": "Pincez avec deux doigts pour zoomer",
+        "discard_title": "Abandonner les modifications ?",
+        "discard": "Abandonner",
+        "keep_editing": "Continuer",
+        "error_title": "Oups",
+        "save_failed": "Impossible d’enregistrer la modification. Ta photo d’origine est conservée."
     }
 }

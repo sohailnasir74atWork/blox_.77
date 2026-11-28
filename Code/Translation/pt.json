@@ -3466,5 +3466,27 @@
     "safe_chat_blocked": "Não é possível enviar contrapropostas neste chat.",
     "already_changed": "Esta proposta já foi atualizada.",
     "update_failed": "Não foi possível atualizar a proposta. Tente de novo."
+  },
+  "photo_editor": {
+    "edit": "Editar foto",
+    "done": "Pronto",
+    "cancel": "Cancelar",
+    "crop": "Cortar",
+    "pen": "Caneta",
+    "highlight": "Destacar",
+    "free": "Livre",
+    "square": "Quadrado",
+    "rotate": "Girar",
+    "apply": "Aplicar",
+    "undo": "Desfazer",
+    "fit": "Ajustar",
+    "thin": "Fino",
+    "thick": "Grosso",
+    "zoom_hint": "Use dois dedos para dar zoom",
+    "discard_title": "Descartar as edições?",
+    "discard": "Descartar",
+    "keep_editing": "Continuar editando",
+    "error_title": "Ops",
+    "save_failed": "Não foi possível salvar a edição. Sua foto original foi mantida."
   }
 }

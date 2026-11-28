@@ -34,6 +34,7 @@ import {
 } from '@react-native-firebase/firestore';
 import { launchImageLibrary } from 'react-native-image-picker';
 import { safeCompressImage } from '../Helper/safeCompressImage';
+import { usePhotoEditor, EditPhotoButton } from '../Helper/PhotoEditor';
 import { uploadImage, UPLOAD_KIND } from '../Helper/imageUpload';
 import FontAwesome from 'react-native-vector-icons/FontAwesome6';
 import { useTranslation } from 'react-i18next';
@@ -270,6 +271,8 @@ const StatusFeed = ({ user, firestoreDB, appdatabase, isDarkMode, onRequireSignI
   const { handoff: afterCreatorClosed, onDismiss: onCreatorDismissed } = useModalHandoff();
   const [caption, setCaption] = useState('');
   const [selectedImage, setSelectedImage] = useState(null);
+  // Stories compress to 1200px (see handlePickImage), so the editor matches it.
+  const { openEditor, editorElement } = usePhotoEditor({ compressOptions: { maxWidth: 1200, quality: 0.7, returnableOutputType: 'uri' } });
   const [uploading, setUploading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [followLoading, setFollowLoading] = useState(false);
@@ -1601,6 +1604,11 @@ const StatusFeed = ({ user, firestoreDB, appdatabase, isDarkMode, onRequireSignI
                 <TouchableOpacity style={styles.removeImageBtn} onPress={() => setSelectedImage(null)}>
                   <Text style={{ color: '#FFF', fontSize: 12, fontWeight: '700' }}>✕</Text>
                 </TouchableOpacity>
+                <EditPhotoButton
+                  style={{ left: 8, bottom: 8, width: 32, height: 32, borderRadius: 16 }}
+                  size={16}
+                  onPress={() => openEditor(selectedImage.uri, (edited) => setSelectedImage((prev) => (prev ? { ...prev, uri: edited } : prev)))}
+                />
               </View>
             )}
 
@@ -1743,6 +1751,7 @@ const StatusFeed = ({ user, firestoreDB, appdatabase, isDarkMode, onRequireSignI
             </TouchableOpacity>
           </SwipeableBottomDrawer>
         </KeyboardAvoidingView>
+        {editorElement}
       </Modal>
 
       {/* Profile BottomDrawer */}

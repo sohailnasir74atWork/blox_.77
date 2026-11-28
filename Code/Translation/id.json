@@ -3459,5 +3459,27 @@
     "safe_chat_blocked": "Tawaran balik tidak bisa dikirim di chat ini.",
     "already_changed": "Tawaran ini sudah diperbarui.",
     "update_failed": "Gagal memperbarui tawaran. Coba lagi."
+  },
+  "photo_editor": {
+    "edit": "Edit foto",
+    "done": "Selesai",
+    "cancel": "Batal",
+    "crop": "Potong",
+    "pen": "Pena",
+    "highlight": "Stabilo",
+    "free": "Bebas",
+    "square": "Persegi",
+    "rotate": "Putar",
+    "apply": "Terapkan",
+    "undo": "Urungkan",
+    "fit": "Pas",
+    "thin": "Tipis",
+    "thick": "Tebal",
+    "zoom_hint": "Cubit dengan dua jari untuk zoom",
+    "discard_title": "Buang perubahan?",
+    "discard": "Buang",
+    "keep_editing": "Lanjut edit",
+    "error_title": "Ups",
+    "save_failed": "Gagal menyimpan editan. Foto aslimu tetap disimpan."
   }
 }

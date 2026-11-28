@@ -3463,5 +3463,27 @@
     "safe_chat_blocked": "In diesem Chat können keine Gegenangebote gesendet werden.",
     "already_changed": "Dieses Angebot wurde bereits aktualisiert.",
     "update_failed": "Angebot konnte nicht aktualisiert werden. Versuch es noch einmal."
+  },
+  "photo_editor": {
+    "edit": "Foto bearbeiten",
+    "done": "Fertig",
+    "cancel": "Abbrechen",
+    "crop": "Zuschneiden",
+    "pen": "Stift",
+    "highlight": "Marker",
+    "free": "Frei",
+    "square": "Quadrat",
+    "rotate": "Drehen",
+    "apply": "Anwenden",
+    "undo": "Rückgängig",
+    "fit": "Einpassen",
+    "thin": "Dünn",
+    "thick": "Dick",
+    "zoom_hint": "Mit zwei Fingern zoomen",
+    "discard_title": "Änderungen verwerfen?",
+    "discard": "Verwerfen",
+    "keep_editing": "Weiter bearbeiten",
+    "error_title": "Hoppla",
+    "save_failed": "Bearbeitung konnte nicht gespeichert werden. Dein Originalfoto bleibt erhalten."
   }
 }
