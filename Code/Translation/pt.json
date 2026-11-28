@@ -3586,5 +3586,10 @@
     "err_reason_other": "Diga ao admin por quê (pelo menos {{count}} caracteres).",
     "err_generic": "Algo deu errado. Tente de novo.",
     "err_network": "Verifique sua conexão e tente de novo."
+  },
+  "undo": {
+    "removed": "{{name}} removido",
+    "cleared": "Troca limpa",
+    "tap": "Toque para desfazer"
   }
 }

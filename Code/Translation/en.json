@@ -3581,5 +3581,10 @@
     "err_reason_other": "Tell the admin why (at least {{count}} characters).",
     "err_generic": "Something went wrong. Try again.",
     "err_network": "Check your connection and try again."
+  },
+  "undo": {
+    "removed": "{{name}} removed",
+    "cleared": "Trade cleared",
+    "tap": "Tap to undo"
   }
 }

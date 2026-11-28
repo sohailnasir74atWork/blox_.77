@@ -3583,5 +3583,10 @@
     "err_reason_other": "Sabihin sa admin kung bakit (hindi bababa sa {{count}} character).",
     "err_generic": "May nangyaring mali. Subukan ulit.",
     "err_network": "I-check ang koneksyon mo at subukan ulit."
+  },
+  "undo": {
+    "removed": "Inalis ang {{name}}",
+    "cleared": "Na-clear ang trade",
+    "tap": "I-tap para i-undo"
   }
 }

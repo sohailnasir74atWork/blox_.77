@@ -3586,5 +3586,10 @@
     "err_reason_other": "Dile al admin por qué (al menos {{count}} caracteres).",
     "err_generic": "Algo salió mal. Inténtalo de nuevo.",
     "err_network": "Revisa tu conexión e inténtalo de nuevo."
+  },
+  "undo": {
+    "removed": "{{name}} quitado",
+    "cleared": "Intercambio borrado",
+    "tap": "Toca para deshacer"
   }
 }

@@ -3579,5 +3579,10 @@
     "err_reason_other": "Hãy nói cho admin lý do (ít nhất {{count}} ký tự).",
     "err_generic": "Đã có lỗi. Hãy thử lại.",
     "err_network": "Kiểm tra kết nối và thử lại."
+  },
+  "undo": {
+    "removed": "Đã bỏ {{name}}",
+    "cleared": "Đã xoá giao dịch",
+    "tap": "Chạm để hoàn tác"
   }
 }

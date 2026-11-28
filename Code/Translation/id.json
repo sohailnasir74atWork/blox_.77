@@ -3579,5 +3579,10 @@
     "err_reason_other": "Beri tahu admin alasannya (minimal {{count}} karakter).",
     "err_generic": "Terjadi kesalahan. Coba lagi.",
     "err_network": "Periksa koneksimu dan coba lagi."
+  },
+  "undo": {
+    "removed": "{{name}} dihapus",
+    "cleared": "Trade dikosongkan",
+    "tap": "Ketuk untuk urungkan"
   }
 }

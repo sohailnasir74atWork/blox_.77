@@ -3583,5 +3583,10 @@
         "err_reason_other": "Explique pourquoi à l'admin (au moins {{count}} caractères).",
         "err_generic": "Un problème est survenu. Réessaie.",
         "err_network": "Vérifie ta connexion et réessaie."
+    },
+    "undo": {
+        "removed": "{{name}} retiré",
+        "cleared": "Échange effacé",
+        "tap": "Touchez pour annuler"
     }
 }

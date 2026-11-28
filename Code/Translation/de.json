@@ -3583,5 +3583,10 @@
     "err_reason_other": "Sag dem Admin warum (mindestens {{count}} Zeichen).",
     "err_generic": "Etwas ist schiefgelaufen. Versuch es nochmal.",
     "err_network": "Prüf deine Verbindung und versuch es nochmal."
+  },
+  "undo": {
+    "removed": "{{name}} entfernt",
+    "cleared": "Tausch geleert",
+    "tap": "Tippen zum Rückgängigmachen"
   }
 }
