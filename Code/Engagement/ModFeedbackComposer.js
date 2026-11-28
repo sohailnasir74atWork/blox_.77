@@ -10,7 +10,7 @@
  *                    `actedOnMe`: this mod muted / struck / banned the
  *                    player recently, so the form says it is an appeal.
  *
- * The server (supabase/064_mod_feedback.sql) has the final word on every
+ * The server (supabase/065_mod_feedback.sql) has the final word on every
  * rule; the checks here only save a round trip.
  */
 

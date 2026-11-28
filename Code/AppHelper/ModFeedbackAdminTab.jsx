@@ -14,7 +14,7 @@
  * Every item shows who wrote it, an APPEAL mark (this mod muted, struck or
  * banned the writer in the last 30 days) and a BLANKET mark (the writer sent
  * private feedback about 4+ mods within 24 h). Both are left out of the
- * mod's monthly summary. Admin-only; supabase/064_mod_feedback.sql checks.
+ * mod's monthly summary. Admin-only; supabase/065_mod_feedback.sql checks.
  */
 
 import React, { useCallback, useEffect, useState } from 'react';

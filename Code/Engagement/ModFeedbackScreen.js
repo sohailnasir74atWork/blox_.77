@@ -8,7 +8,7 @@
  * reading their own page sees their monthly summary and can dispute a note.
  * Nobody sees a score.
  *
- * Data: Helper/modFeedback.js → supabase/064_mod_feedback.sql. One read
+ * Data: Helper/modFeedback.js → supabase/065_mod_feedback.sql. One read
  * when the screen opens; nothing realtime.
  */
 

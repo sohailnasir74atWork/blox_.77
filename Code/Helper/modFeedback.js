@@ -10,7 +10,7 @@
  * A mod sees only their own monthly average, and only once 5+ fair ratings
  * exist. Admins handle everything in Admin Dashboard → Staff → Mod feedback.
  *
- * Server: supabase/064_mod_feedback.sql decides every rule. This file only
+ * Server: supabase/065_mod_feedback.sql decides every rule. This file only
  * calls the RPCs and caches the Moderators screen summary (10 min).
  */
 
@@ -29,7 +29,7 @@ try {
   };
 }
 
-// Kept in step with _mfb_rules() in 064_mod_feedback.sql
+// Kept in step with _mfb_rules() in 065_mod_feedback.sql
 // (__tests__/modFeedback.test.js checks).
 export const PUBLIC_TAGS = [
   { key: 'kind', emoji: '💛' },

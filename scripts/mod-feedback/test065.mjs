@@ -1,6 +1,6 @@
-// PGlite test of supabase/064_mod_feedback.sql (no network).
+// PGlite test of supabase/065_mod_feedback.sql (no network).
 //
-//   node scripts/mod-feedback/test064.mjs
+//   node scripts/mod-feedback/test065.mjs
 //
 // Stubs what Blox's live database provides (firebase_uid, user_roles,
 // user_identity_base, mod_actions, banned_senders, the word filter, cron),
@@ -13,7 +13,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const SQL = fs.readFileSync(path.join(ROOT, 'supabase', '064_mod_feedback.sql'), 'utf8');
+const SQL = fs.readFileSync(path.join(ROOT, 'supabase', '065_mod_feedback.sql'), 'utf8');
 
 const db = new PGlite();
 let pass = 0, fail = 0;

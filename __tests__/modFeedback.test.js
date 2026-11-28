@@ -22,7 +22,7 @@ const { getDeviceFingerprint } = require('../Code/Helper/deviceFingerprint');
 const mf = require('../Code/Helper/modFeedback');
 
 const ROOT = path.join(__dirname, '..');
-const SQL = fs.readFileSync(path.join(ROOT, 'supabase', '064_mod_feedback.sql'), 'utf8');
+const SQL = fs.readFileSync(path.join(ROOT, 'supabase', '065_mod_feedback.sql'), 'utf8');
 const RULES = JSON.parse(SQL.match(/_mfb_rules\(\)[\s\S]*?select '(\{[\s\S]*?\})'::jsonb/)[1]);
 const EN = require('../Code/Translation/en.json');
 // A t() that shows which key and values were asked for.
@@ -32,7 +32,7 @@ beforeEach(() => {
   supabase.rpc.mockReset();
 });
 
-describe('kept in step with 064_mod_feedback.sql', () => {
+describe('kept in step with 065_mod_feedback.sql', () => {
   test('tags', () => {
     expect(mf.PUBLIC_TAGS.map((x) => x.key)).toEqual(RULES.publicTags);
     expect(mf.PRIVATE_TAGS.map((x) => x.key)).toEqual(RULES.privateTags);
