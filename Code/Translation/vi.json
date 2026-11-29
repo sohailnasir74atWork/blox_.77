@@ -494,7 +494,14 @@
     "robux_price": "Giá Robux",
     "no_results": "Không có mục nào phù hợp với tiêu chí tìm kiếm của bạn.",
     "copy": "Đã sao chép",
-    "copy_success": "Mã đã được sao chép vào bảng nhớ tạm!"
+    "copy_success": "Mã đã được sao chép vào bảng nhớ tạm!",
+    "my_changes_title": "Vật phẩm của bạn đã thay đổi",
+    "my_changes_hide": "Ẩn đến lần cập nhật sau",
+    "my_changes_perm": "Vĩnh viễn",
+    "my_changes_owned": "Trong kho đồ của bạn",
+    "my_changes_wishlist": "Trong danh sách mong muốn",
+    "my_changes_less": "Thu gọn",
+    "my_changes_all": "Xem tất cả {{count}}"
   },
   "stock": {
     "description": "Lưu ý: Stock đôi khi cập nhật chậm vì dữ liệu được cập nhật thủ công. Cảm ơn bạn đã kiên nhẫn, hãy quay lại kiểm tra thường xuyên để xem Stock mới nhất.",

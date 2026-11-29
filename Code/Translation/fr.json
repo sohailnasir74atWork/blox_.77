@@ -494,7 +494,14 @@
         "robux_price": "Prix en Robux",
         "no_results": "Aucun élément ne correspond à vos critères de recherche.",
         "copy": "Copié",
-        "copy_success": "Code copié dans le presse-papiers !"
+        "copy_success": "Code copié dans le presse-papiers !",
+        "my_changes_title": "Tes objets qui ont changé",
+        "my_changes_hide": "Masquer jusqu'à la prochaine mise à jour",
+        "my_changes_perm": "Perm",
+        "my_changes_owned": "Dans ton inventaire",
+        "my_changes_wishlist": "Dans ta liste de souhaits",
+        "my_changes_less": "Voir moins",
+        "my_changes_all": "Voir les {{count}}"
     },
     "stock": {
         "description": "Avertissement : les mises à jour du stock peuvent parfois avoir du retard, car les données sont mises à jour manuellement. Merci de votre patience, revenez régulièrement pour voir les dernières mises à jour.",

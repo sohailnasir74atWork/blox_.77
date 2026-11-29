@@ -494,7 +494,14 @@
     "robux_price": "Harga Robux",
     "no_results": "Tidak ada item yang cocok dengan kriteria pencarian Anda.",
     "copy": "Disalin",
-    "copy_success": "Kode berhasil disalin ke clipboard!"
+    "copy_success": "Kode berhasil disalin ke clipboard!",
+    "my_changes_title": "Item kamu yang berubah",
+    "my_changes_hide": "Sembunyikan sampai update berikutnya",
+    "my_changes_perm": "Perm",
+    "my_changes_owned": "Ada di inventaris kamu",
+    "my_changes_wishlist": "Ada di wishlist kamu",
+    "my_changes_less": "Tampilkan lebih sedikit",
+    "my_changes_all": "Tampilkan semua {{count}}"
   },
   "stock": {
     "description": "Catatan: Update stock kadang bisa telat karena datanya diperbarui manual. Makasih udah sabar, cek lagi secara berkala buat update terbaru.",

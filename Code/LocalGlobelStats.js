@@ -112,6 +112,9 @@ export const LocalStateProvider = ({ children }) => {
     // picker tab can read it from cache without a fetch. Hydrate from MMKV on boot.
     ownedFruits: safeParseJSON('ownedFruits', []),
     wishlistFruits: safeParseJSON('wishlistFruits', []),
+    // Settings profile lists (reviews/{uid} ownedPets) — phone copy for the
+    // Values screen's "Your items that changed" card. Written by Setting.jsx.
+    profileOwnedFruits: safeParseJSON('profileOwnedFruits', []),
     // Calculator picker "Recent" tab: last 12 distinct items added, newest
     // first, as [{ Name, Type: 'n'|'p' }] (HomeScreen re-prices them).
     recentCalcItems: safeParseJSON('recentCalcItems', []),

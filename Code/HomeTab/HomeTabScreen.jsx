@@ -143,16 +143,21 @@ const HomeTabScreen = ({ selectedTheme }) => {
       (async () => {
         try {
           let snap = await getDoc(doc(firestoreDB, 'user_profiles', uid));
-          if (!snap.exists()) snap = await getDoc(doc(firestoreDB, 'reviews', uid));
+          const fromProfiles = snap.exists();
+          if (!fromProfiles) snap = await getDoc(doc(firestoreDB, 'reviews', uid));
           let fruits = null;
           if (snap.exists()) {
             fruits = Array.isArray(snap.data()?.ownedFruits) ? snap.data().ownedFruits : [];
             setOwnedFruits(fruits);
+            // Phone copy for the Values screen's "Your items that changed" card
+            // (this read already happens on Home; no extra cost). Only from
+            // user_profiles, the list's real home.
+            if (fromProfiles) updateLocalState('ownedFruits', fruits);
           }
           ownedFruitsFocusCache.set(uid, { ts: Date.now(), ownedFruits: fruits });
         } catch (e) { console.warn('[Home] fetch fruits:', e?.message); }
       })();
-    }, [user?.id, firestoreDB])
+    }, [user?.id, firestoreDB, updateLocalState])
   );
 
   // Fetch active cosmetics on focus (at most once per 10 min per uid)

@@ -25,6 +25,7 @@ import { Menu, MenuOption, MenuOptions, MenuTrigger } from 'react-native-popup-m
 import BannerAdComponent from '../Ads/bannerAds';
 import { handleadoptme, handleMM2 } from '../SettingScreen/settinghelper';
 import GlobalGroupInviteToast from './GlobalGroupInviteToast';
+import MyValueChangesCard from './MyValueChangesCard';
 
 const ValueScreen = ({ selectedTheme, fromChat, selectedFruits, setSelectedFruits, onRequestClose, fromSetting, ownedPets, setOwnedPets, wishlistPets, setWishlistPets, owned }) => {
   const [searchText, setSearchText] = useState('');
@@ -258,6 +259,15 @@ const ValueScreen = ({ selectedTheme, fromChat, selectedFruits, setSelectedFruit
     return new Set(owned.map((f) => (f?.name || '').toLowerCase()).filter(Boolean));
   }, [localState.ownedFruits]);
   const ownedCount = ownedNameSet.size;
+
+  // "Your items that changed" (MyValueChangesCard): the player's own lists,
+  // read from the phone — owned from My Stuff + the profile, plus the wishlist.
+  const myOwnedItems = useMemo(() => [
+    ...(Array.isArray(localState.ownedFruits) ? localState.ownedFruits : []),
+    ...(Array.isArray(localState.profileOwnedFruits) ? localState.profileOwnedFruits : []),
+  ], [localState.ownedFruits, localState.profileOwnedFruits]);
+  const myWishlistItems = Array.isArray(localState.wishlistFruits) ? localState.wishlistFruits : null;
+  const showMyChanges = !fromChat && !fromSetting && !searchText;
 
   // Default the chat picker to "My Items" when the user has an inventory.
   useEffect(() => {
@@ -714,6 +724,9 @@ const ValueScreen = ({ selectedTheme, fromChat, selectedFruits, setSelectedFruit
                 maxToRenderPerBatch={8}
                 windowSize={5}
                 updateCellsBatchingPeriod={100}
+                ListHeaderComponent={showMyChanges
+                  ? <MyValueChangesCard owned={myOwnedItems} wishlist={myWishlistItems} isDarkMode={isDarkMode} />
+                  : null}
               />
               {/* {isModalVisible && selectedFruit && <EditFruitModal />} */}
             </>

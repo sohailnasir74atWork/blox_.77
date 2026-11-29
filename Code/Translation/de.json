@@ -496,7 +496,14 @@
     "robux_price": "Robux-Preis",
     "no_results": "Keine Elemente entsprechen Ihren Suchkriterien.",
     "copy": "Kopiert",
-    "copy_success": "Code in die Zwischenablage kopiert!"
+    "copy_success": "Code in die Zwischenablage kopiert!",
+    "my_changes_title": "Deine Items mit neuen Werten",
+    "my_changes_hide": "Bis zum nächsten Update ausblenden",
+    "my_changes_perm": "Perm",
+    "my_changes_owned": "In deinem Inventar",
+    "my_changes_wishlist": "Auf deiner Wunschliste",
+    "my_changes_less": "Weniger anzeigen",
+    "my_changes_all": "Alle {{count}} anzeigen"
   },
   "stock": {
     "description": "Hinweis: Stock-Updates können sich manchmal verzögern, da die Daten manuell aktualisiert werden. Vielen Dank für Ihre Geduld – schauen Sie regelmäßig wieder vorbei, um die neuesten Updates zu sehen.",

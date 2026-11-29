@@ -494,7 +494,14 @@
     "robux_price": "Robux価格",
     "no_results": "条件に合うアイテムがありません。",
     "copy": "コピーしました",
-    "copy_success": "コードをコピーしました！"
+    "copy_success": "コードをコピーしました！",
+    "my_changes_title": "価値が変わったあなたのアイテム",
+    "my_changes_hide": "次の更新まで非表示",
+    "my_changes_perm": "パーマ",
+    "my_changes_owned": "インベントリにあります",
+    "my_changes_wishlist": "ウィッシュリストにあります",
+    "my_changes_less": "閉じる",
+    "my_changes_all": "{{count}}件すべて表示"
   },
   "stock": {
     "description": "ご注意：ストック情報は手動で更新しているため、反映が遅れることがあります。ご了承のうえ、最新の情報はときどき確認してください。",

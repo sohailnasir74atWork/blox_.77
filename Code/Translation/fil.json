@@ -496,7 +496,14 @@
     "robux_price": "Presyo ng Robux",
     "no_results": "Walang mga item na tumutugma sa iyong hinahanap.",
     "copy": "Nakopya",
-    "copy_success": "Matagumpay na nakopya ang code sa clipboard!"
+    "copy_success": "Matagumpay na nakopya ang code sa clipboard!",
+    "my_changes_title": "Mga item mo na nagbago",
+    "my_changes_hide": "Itago hanggang sa susunod na update",
+    "my_changes_perm": "Perm",
+    "my_changes_owned": "Nasa inventory mo",
+    "my_changes_wishlist": "Nasa wishlist mo",
+    "my_changes_less": "Ipakita nang kaunti",
+    "my_changes_all": "Ipakita lahat ng {{count}}"
   },
   "stock": {
     "description": "Paalala: Minsan naaantala ang mga update sa Stock dahil mano-mano ang pag-update ng data. Salamat sa pasensya mo, at bumalik ka paminsan-minsan para sa pinakabagong update.",

@@ -1462,6 +1462,11 @@ export default function SettingsScreen({ selectedTheme }) {
     if (!user?.id || !firestoreDB) {
       setOwnedPets([]);
       setWishlistPets([]);
+      if (!user?.id) {
+        // Signed out: drop the phone copy so the next account never sees these.
+        updateLocalState('profileOwnedFruits', []);
+        updateLocalState('wishlistFruits', []);
+      }
       return;
     }
 
@@ -1474,9 +1479,14 @@ export default function SettingsScreen({ selectedTheme }) {
           const data = docSnap.data();
           setOwnedPets(Array.isArray(data.ownedPets) ? data.ownedPets : []);
           setWishlistPets(Array.isArray(data.wishlistPets) ? data.wishlistPets : []);
+          // Phone copy for "Your items that changed" on Values (no extra read).
+          updateLocalState('profileOwnedFruits', Array.isArray(data.ownedPets) ? data.ownedPets : []);
+          updateLocalState('wishlistFruits', Array.isArray(data.wishlistPets) ? data.wishlistPets : []);
         } else {
           setOwnedPets([]);
           setWishlistPets([]);
+          updateLocalState('profileOwnedFruits', []);
+          updateLocalState('wishlistFruits', []);
         }
       } catch (error) {
         console.error('Error loading pets:', error);
@@ -1486,7 +1496,7 @@ export default function SettingsScreen({ selectedTheme }) {
     };
 
     loadPets();
-  }, [user?.id, firestoreDB]);
+  }, [user?.id, firestoreDB, updateLocalState]);
 
 
   // Call this after user finishes editing selection
@@ -1507,6 +1517,8 @@ export default function SettingsScreen({ selectedTheme }) {
 
     setOwnedPets(newOwned);
     setWishlistPets(newWishlist);
+    updateLocalState('profileOwnedFruits', Array.isArray(newOwned) ? newOwned : []);
+    updateLocalState('wishlistFruits', Array.isArray(newWishlist) ? newWishlist : []);
   };
 
   // Don't load reviews initially - only load when modals open
