@@ -16,12 +16,29 @@
  */
 const admin = require('firebase-admin');
 const functions = require('firebase-functions/v1');
+const { sendToAllLanguages } = require('./_broadcastTopics');
 const { getSupabaseAdmin } = require('./_supabaseAdmin');
 
 if (!admin.apps.length) admin.initializeApp();
 
 const TOPIC = 'value-updates';
 const MAX_BODY = 160;
+// The title in each app language (_broadcastTopics.js); the question itself is
+// sent as written. MM2's 'es-ES' uses 'es'.
+const POLL_TITLE = {
+  en: '📊 New poll — vote now!',
+  ar: '📊 استطلاع جديد — صوّت الآن!',
+  de: '📊 Neue Umfrage – jetzt abstimmen!',
+  es: '📊 Nueva encuesta: ¡vota ya!',
+  fil: '📊 Bagong poll — bumoto na!',
+  fr: '📊 Nouveau sondage — vote maintenant !',
+  id: '📊 Polling baru — ayo pilih!',
+  ja: '📊 新しい投票 — 今すぐ投票!',
+  pt: '📊 Nova enquete — vote já!',
+  ru: '📊 Новый опрос — голосуй!',
+  vi: '📊 Bình chọn mới — bình chọn ngay!',
+};
+const pollTitle = (lang) => POLL_TITLE[lang] || POLL_TITLE[String(lang).split('-')[0]];
 const WINDOW_MS = 60 * 60 * 1000;
 
 const clip = (s, n) => {
@@ -67,8 +84,9 @@ exports.notifyNewPoll = functions
         .transaction((cur) => (cur ? undefined : Date.now()));
       if (!claim.committed) continue;
       try {
-        const res = await admin.messaging().send(msg);
-        console.log('poll push sent', poll.id, res);
+        // English to value-updates + each app language's topic.
+        const res = await sendToAllLanguages(admin.messaging(), msg, { titleFor: pollTitle });
+        console.log('poll push sent', poll.id, `${res.sent} topics`, res.failed.join('; '));
       } catch (e) {
         console.error('poll push failed', poll.id, e.message);
       }

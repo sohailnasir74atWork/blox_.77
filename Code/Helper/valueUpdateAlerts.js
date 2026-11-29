@@ -1,5 +1,6 @@
 /**
- * Value-update push alerts — the FCM topic `value-updates`.
+ * Value-update push alerts — the FCM topic `value-updates-<app language>`
+ * (valueUpdatesLang.js; before 2026-11-29 the plain `value-updates`).
  *
  * A publisher on the owner's Mac sends ONE topic message whenever Blox Fruits
  * trading values change (data.type 'values_update', data.route
@@ -29,6 +30,8 @@ import notifee, { AuthorizationStatus } from '@notifee/react-native';
 import { whenAdsGateOpen } from '../Ads/init';
 import { isFullScreenAdVisible } from '../Ads/adVisibility';
 import { LAUNCH_AD_MAX_MS } from '../Ads/adPolicy';
+import i18n from 'i18next'; // the instance i18n.js initialises
+import { topicPlan, applyTopicPlan, LANG_TOPIC_KEY } from './valueUpdatesLang';
 
 export const VALUE_UPDATES_TOPIC = 'value-updates';
 export const VALUE_UPDATES_TYPE = 'values_update';
@@ -96,17 +99,24 @@ const waitForApnsToken = async (messaging) => {
   }
 };
 
+// Pushes arrive in the app language (valueUpdatesLang.js): the device joins
+// `value-updates-<lang>` and leaves the plain topic and any older language.
+const withTimeout = (p) => Promise.race([
+  p,
+  wait(TOPIC_CALL_TIMEOUT_MS).then(() => { throw new Error('topic call timed out'); }),
+]);
+
 const applyNow = async (enabled) => {
   try {
     const messaging = getMessaging();
     await waitForApnsToken(messaging);
-    const call = enabled
-      ? subscribeToTopic(messaging, VALUE_UPDATES_TOPIC)
-      : unsubscribeFromTopic(messaging, VALUE_UPDATES_TOPIC);
-    return await Promise.race([
-      call.then(() => true),
-      wait(TOPIC_CALL_TIMEOUT_MS).then(() => false),
-    ]);
+    const plan = topicPlan({ on: enabled, lng: i18n.language, prev: storage?.getString(LANG_TOPIC_KEY) });
+    return await applyTopicPlan(plan, {
+      subscribe: (t) => subscribeToTopic(messaging, t),
+      unsubscribe: (t) => unsubscribeFromTopic(messaging, t),
+      storage,
+      call: withTimeout,
+    });
   } catch (_) {
     return false;
   }
@@ -125,6 +135,14 @@ export function setValueUpdateSubscription(enabled) {
   queue = queue.then(run, run);
   return queue;
 }
+
+// A language change moves the device to that language's topic (only while the
+// switch is on; when it is off there is nothing to move).
+try {
+  i18n.on('languageChanged', () => {
+    if (isValueUpdatesEnabled()) setValueUpdateSubscription(true);
+  });
+} catch (_) {}
 
 /**
  * The one startup notification-permission ask. Does nothing if the Settings

@@ -71,7 +71,7 @@ export const fetchValueChangesText = async ({ maxAgeMs = CACHE_DURATION_MS } = {
         analyticsCache.set(CHANGES_TS_KEY, Date.now());
         const tag = res.headers?.get?.('etag');
         if (tag) analyticsCache.set(CHANGES_ETAG_KEY, tag);
-        else analyticsCache.delete?.(CHANGES_ETAG_KEY);
+        else (analyticsCache.remove || analyticsCache.delete)?.call(analyticsCache, CHANGES_ETAG_KEY);
         return text;
       }
     } catch (e) {
