@@ -438,6 +438,12 @@ function App() {
             />
 
             <Stack.Screen
+              name="ModFeedback"
+              options={{ headerShown: false }}
+              getComponent={() => require('./Code/Engagement/ModFeedbackScreen').default}
+            />
+
+            <Stack.Screen
               name="Birthdays"
               options={{ headerShown: false }}
               getComponent={() => require('./Code/Birthdays/BirthdaysScreen').default}

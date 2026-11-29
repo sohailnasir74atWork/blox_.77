@@ -17,7 +17,10 @@ import config from '../../Helper/Environment';
 import { Menu, MenuOptions, MenuOption, MenuTrigger } from 'react-native-popup-menu';
 import { useTranslation } from 'react-i18next';
 import { ref, update, remove, onChildAdded, onChildChanged, onChildRemoved } from '@react-native-firebase/database';
-import { showSuccessMessage } from '../../Helper/MessageHelper';
+import { showSuccessMessage, showWarningMessage } from '../../Helper/MessageHelper';
+import {
+  MAX_PINS, orderWithPins, togglePin, dropPins, useInboxPins, useDropBlockedPins,
+} from '../PrivateChat/inboxPins';
 import FramedAvatar from './FramedAvatar';
 import { getCachedProfile, warmProfileCache } from '../../Helper/profileCache';
 import {
@@ -43,12 +46,14 @@ const DEFAULT_AVATAR = 'https://bloxfruitscalc.com/wp-content/uploads/2025/displ
 const ChatRow = React.memo(({
   chatId, otherUserId, otherUserName, otherUserAvatar, frame,
   lastMessage, unreadCount, muted, isDarkMode, styles, deleteLabel,
-  onOpen, onToggleMute, onDelete,
+  pinned, pinLabel, onOpen, onToggleMute, onDelete, onTogglePin,
 }) => (
   <View style={styles.itemContainer}>
     <TouchableOpacity
       style={styles.chatItem}
       onPress={() => onOpen(chatId, otherUserId, otherUserName, otherUserAvatar)}
+      onLongPress={() => onTogglePin(otherUserId, otherUserName)}
+      delayLongPress={400}
     >
       <View style={{ marginRight: 10 }}>
         <FramedAvatar
@@ -64,6 +69,7 @@ const ChatRow = React.memo(({
           {lastMessage}
         </Text>
       </View>
+      {pinned && <Text style={styles.pinMark}>📌</Text>}
       {unreadCount > 0 && (
         <View style={styles.unreadBadge}>
           <Text style={styles.unreadBadgeText}>
@@ -105,6 +111,9 @@ const ChatRow = React.memo(({
           width: 150,
         },
       }}>
+        <MenuOption onSelect={() => onTogglePin(otherUserId, otherUserName)}>
+          <Text style={styles.pinOptionText}> {pinLabel}</Text>
+        </MenuOption>
         <MenuOption onSelect={() => onDelete(chatId)}>
           <Text style={{ color: 'red', fontSize: 16, padding: 10 }}> {deleteLabel}</Text>
         </MenuOption>
@@ -123,6 +132,10 @@ const InboxScreen = ({ bannedUsers }) => {
   // Bumped when warmProfileCache lands so rows re-render with frames/avatars.
   const [profileCacheVersion, setProfileCacheVersion] = useState(0);
   const debounceTimerRef = useRef(null); // ✅ Debounce updateChatsList
+  // Pinned chats: on this phone only, per account (see inboxPins.js).
+  const { pins, pinsRef, commit: commitPins } = useInboxPins(user?.id);
+  const dropPinRef = useRef(null);
+  dropPinRef.current = (partnerId) => commitPins(dropPins(pinsRef.current, [partnerId]));
   const hasLoadedOnce = useRef(false); // ✅ Track if initial load is done
 
   // ✅ OPTIMIZED: Use child listeners only — no get() call to avoid double-downloading
@@ -320,10 +333,31 @@ const InboxScreen = ({ bannedUsers }) => {
   const filteredChats = useMemo(() => {
     if (!Array.isArray(allChats)) return [];
     const banned = Array.isArray(bannedUsers) ? bannedUsers : [];
-    return allChats.filter(chat =>
+    // Pinned chats on top. Every chat row is already in memory, so a pinned
+    // chat from far down the list needs no extra fetch.
+    return orderWithPins(allChats.filter(chat =>
       chat?.chatId && !banned.includes(chat.otherUserId)
+    ), pins);
+  }, [allChats, bannedUsers, pins]);
+
+  useDropBlockedPins(bannedUsers, pinsRef, commitPins, pins);
+
+  const handleTogglePin = useCallback((otherUserId, otherUserName) => {
+    if (!otherUserId) return;
+    const present = new Set((localChatsRef.current || []).map(c => c?.otherUserId));
+    const { pins: next, result } = togglePin(pinsRef.current, otherUserId, present);
+    if (result === 'full') {
+      showWarningMessage(t('chat.inbox_screen.pin_limit_title'), t('chat.inbox_screen.pin_limit', { max: MAX_PINS }));
+      return;
+    }
+    commitPins(next);
+    showSuccessMessage(
+      t('home.alert.success'),
+      result === 'pinned'
+        ? t('chat.inbox_screen.pinned_toast', { name: otherUserName })
+        : t('chat.inbox_screen.unpinned_toast', { name: otherUserName }),
     );
-  }, [allChats, bannedUsers]);
+  }, [t, commitPins, pinsRef]);
 
   // ✅ OPTIMIZED: Only display paginated chats (15 initially, then 10 more on scroll)
   const displayedChats = useMemo(() => {
@@ -406,6 +440,7 @@ const InboxScreen = ({ bannedUsers }) => {
               // Update local state (and the realtime map, or the next flush
               // would bring the row back before the delete echo arrives).
               chatsMapRef.current.delete(otherUserId);
+              dropPinRef.current?.(otherUserId);
               setLocalChats((prevChats) => {
                 if (!Array.isArray(prevChats)) return [];
                 return prevChats.filter((chat) => chat?.chatId !== chatId);
@@ -529,12 +564,15 @@ const InboxScreen = ({ bannedUsers }) => {
         isDarkMode={isDarkMode}
         styles={styles}
         deleteLabel={t('chat.delete')}
+        pinned={!!pins[otherUserId]}
+        pinLabel={pins[otherUserId] ? t('chat.inbox_screen.unpin_chat') : t('chat.inbox_screen.pin_chat')}
         onOpen={handleOpenChat}
         onToggleMute={handleToggleMute}
         onDelete={handleDelete}
+        onTogglePin={handleTogglePin}
       />
     );
-  }, [styles, user?.id, user?.avatar, handleOpenChat, handleDelete, handleToggleMute, isDarkMode, t]);
+  }, [styles, user?.id, user?.avatar, handleOpenChat, handleDelete, handleToggleMute, handleTogglePin, pins, isDarkMode, t]);
 
   return (
     <View style={styles.container}>
@@ -612,6 +650,15 @@ const getStyles = (isDarkMode, c) =>
     lastMessage: {
       fontSize: 14,
       color: '#555',
+    },
+    pinMark: {
+      fontSize: 13,
+      marginHorizontal: 4,
+    },
+    pinOptionText: {
+      color: isDarkMode ? '#fff' : '#111',
+      fontSize: 16,
+      padding: 10,
     },
     unreadBadge: {
       backgroundColor: config.colors.hasBlockGreen,

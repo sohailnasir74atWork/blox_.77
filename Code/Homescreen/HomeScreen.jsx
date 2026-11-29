@@ -15,6 +15,7 @@ import SignInDrawer from '../Firebase/SigninDrawer';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '../Translation/LanguageProvider';
 import { showSuccessMessage, showErrorMessage } from '../Helper/MessageHelper';
+import { makeUndo, showUndoMessage } from '../Helper/undoMessage';
 import { verifiedRobloxName, readVerifiedRobloxName, robloxFieldsForTrade } from '../Helper/robloxIdentity';
 import ShareTradeModal from '../Trades/SharetradeModel';
 import TradeCompletion from '../Engagement/TradeCompletion';
@@ -27,6 +28,7 @@ import { tradeHighlight, TONE_STYLE } from '../Helper/tradeAdvice';
 import TradeScannerModal from '../TradeScanner/TradeScannerModal';
 import { readScanCount, formatScanCount, SHOW_SCANS_FROM } from '../Helper/scanCount';
 import SlotActionSheet from './SlotActionSheet';
+import TradeActivityBlock from '../TradeActivity/TradeActivityBlock';
 import CounterOfferBanner from '../CounterOffer/CounterOfferBanner';
 import {
   takeCounterRequest,
@@ -184,8 +186,34 @@ const HomeScreen = ({ selectedTheme, hideBanner = false }) => {
     setSelectedSection(null);
     setHasTotal({ price: 0, value: 0 });
     setWantsTotal({ price: 0, value: 0 });
-    setHasItems([null, null, null, null]);
-    setWantsItems([null, null, null, null]);
+    const has = [null, null, null, null];
+    const wants = [null, null, null, null];
+    setHasItems(has);
+    setWantsItems(wants);
+    return { has, wants };
+  };
+
+  // ── Undo after Remove / Clear (2026-11-29, same as MM2) ─────────────────
+  // A top flash message "Kitsune removed · Tap to undo" for 5 s. It restores
+  // items AND totals, and only if the grids are unchanged since
+  // (Code/Helper/undoMessage.js makeUndo).
+  const calcNowRef = useRef({});
+  calcNowRef.current = { has: hasItems, wants: wantsItems };
+  const offerUndo = (message, snap, after) => {
+    const undo = makeUndo(snap, after, () => calcNowRef.current, (prev) => {
+      setHasItems(prev.has);
+      setWantsItems(prev.wants);
+      setHasTotal(prev.hasTotal);
+      setWantsTotal(prev.wantsTotal);
+    });
+    showUndoMessage({ message, tapText: t('undo.tap', { defaultValue: 'Tap to undo' }), onUndo: undo });
+  };
+
+  const clearWithUndo = () => {
+    const snap = { has: hasItems, wants: wantsItems, hasTotal, wantsTotal };
+    const hadItems = [...hasItems, ...wantsItems].some(Boolean);
+    const after = resetState();
+    if (hadItems) offerUndo(t('undo.cleared', { defaultValue: 'Trade cleared' }), snap, after);
   };
 
   const resetTradeState = () => {
@@ -960,10 +988,16 @@ const HomeScreen = ({ selectedTheme, hideBanner = false }) => {
     const next = [...(isHas ? hasItems : wantsItems)];
     next[index] = null;
     const finalItems = withTrailingSlots(next);
+    const snap = { has: hasItems, wants: wantsItems, hasTotal, wantsTotal };
     if (isHas) setHasItems(finalItems); else setWantsItems(finalItems);
     updateTotal(slotItem, isHas ? 'has' : 'wants', false, true);
     triggerHapticFeedback('impactLight');
     setSlotSheet(null);
+    offerUndo(
+      t('undo.removed', { defaultValue: '{{name}} removed', name: slotItem.Name || slotItem.name || '' }),
+      snap,
+      { has: isHas ? finalItems : hasItems, wants: isHas ? wantsItems : finalItems },
+    );
   };
 
   const moveSlot = () => {
@@ -1032,6 +1066,16 @@ const HomeScreen = ({ selectedTheme, hideBanner = false }) => {
       onMove={moveSlot}
       onAddAnother={addAnotherSlot}
       canAddAnother={!!slotSheet && sideHasRoom(slotSheet.isHas)}
+      // Ads looking for / offering this fruit in the last 7 days (2026-11-29).
+      // Renders nothing for quiet fruits or when the data is not there.
+      extra={slotItem ? (
+        <TradeActivityBlock
+          item={{ name: slotItem.Name, type: slotItem.Type === 'p' ? 'p' : 'n' }}
+          isDarkMode={isDarkMode}
+          accent={config.colors.primary}
+          unit="ads"
+        />
+      ) : null}
     />
   );
 
@@ -1547,7 +1591,7 @@ const HomeScreen = ({ selectedTheme, hideBanner = false }) => {
                 <Image resizeMethod="resize"
                   source={require('../../assets/reset.png')}
                   style={{ width: 18, height: 18, tintColor: 'white' }}
-                  onTouchEnd={resetState}
+                  onTouchEnd={clearWithUndo}
                 />
               </View>
             </ViewShot>
