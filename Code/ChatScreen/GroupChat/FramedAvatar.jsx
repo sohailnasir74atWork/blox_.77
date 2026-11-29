@@ -31,6 +31,16 @@ import Svg, {
 //  These create the actual artwork that makes frames look premium
 // ════════════════════════════════════════════════════════════
 
+// ── Level-of-detail threshold (2026-11-29, speed first — owner) ──
+// Ornate decorations (crowns, gems, wings, flames…) only render on avatars
+// at/above this size: profile card (56), drawer (72), badge showcase (96),
+// cosmetics previews. Chat rows, inbox, trade ads and headers are smaller and
+// draw just the ring + glow: measured 21 SVG elements per avatar instead of
+// 77 on average (up to 131) at 28 px, where the ornaments are barely visible
+// anyway. Same rule and number as Adopt Me / MM2 FramedAvatar.
+// Pass forceDetail for a small preview that must show the art (catalog grid).
+const FRAME_FULL_DETAIL_MIN = 54;
+
 /**
  * Crown decoration — sits on top of the avatar
  * Returns SVG path data for a 3 or 5-pointed crown
@@ -631,6 +641,7 @@ const FramedAvatar = ({
   isDarkMode = false,
   avatarSize = 72,
   isOnline,
+  forceDetail = false,
 }) => {
   const c = getThemeColors(isDarkMode);
   const instanceId = useMemo(() => `fa-${++_framedAvatarIdCounter}`, []);
@@ -674,6 +685,13 @@ const FramedAvatar = ({
     );
   }
 
+  // ── Level of detail: ornate decorations on large (hero) avatars only.
+  //    Below the threshold: ring + glow, and none of the padding the
+  //    decorations need, so a small framed avatar keeps a plain one's
+  //    footprint and long lists stay light. See FRAME_FULL_DETAIL_MIN.
+  const showDecor = forceDetail || avatarSize >= FRAME_FULL_DETAIL_MIN;
+  const activeDecor = showDecor ? (def.decorations || []) : [];
+
   // ── Scale factor for decorations (1 = 72px avatar) ──
   const scale = avatarSize / 72;
   const avatarR = avatarSize / 2;
@@ -681,9 +699,9 @@ const FramedAvatar = ({
 
   // Extra room for decorations — scale with decorScale to handle higher tiers
   const ds = def.decorScale || 1;
-  const hasLargeProtrusions = def.decorations?.some(d =>
+  const hasLargeProtrusions = activeDecor.some(d =>
     ['crown3', 'crown5', 'wings', 'flames', 'ribbon'].includes(d));
-  const hasSideProtrusions = def.decorations?.some(d =>
+  const hasSideProtrusions = activeDecor.some(d =>
     ['gems', 'sparkles'].includes(d));
   const extraPad = hasLargeProtrusions
     ? avatarR * 0.55 * scale * Math.max(1, ds * 0.75)
@@ -821,8 +839,8 @@ const FramedAvatar = ({
           fill="none" opacity={isDarkMode ? 0.08 : 0.2} />
 
         {/* ── Layer 8: Decorative elements ── */}
-        {renderDecorations({
-          decorations: def.decorations,
+        {activeDecor.length > 0 && renderDecorations({
+          decorations: activeDecor,
           cx, cy,
           avatarR,
           borderR: outerR + 1,

@@ -131,12 +131,13 @@ const SocialDashboard = () => {
         const results = await Promise.all(
             ids.map(async (friendId) => {
                 try {
-                    const [displayNameSnap, avatarSnap, robloxUsernameSnap, robloxVerifiedSnap, profileFrameSnap] = await Promise.all([
+                    // (No users/{id}/profileFrame read: that path never exists — removed
+                    // 2026-11-29, one empty round trip per friend.)
+                    const [displayNameSnap, avatarSnap, robloxUsernameSnap, robloxVerifiedSnap] = await Promise.all([
                         get(ref(db, `users/${friendId}/displayName`)),
                         get(ref(db, `users/${friendId}/avatar`)),
                         get(ref(db, `users/${friendId}/robloxUsername`)),
                         get(ref(db, `users/${friendId}/robloxUsernameVerified`)),
-                        get(ref(db, `users/${friendId}/profileFrame`)),
                     ]);
 
                     return {
@@ -145,7 +146,7 @@ const SocialDashboard = () => {
                         avatar: avatarSnap.val() || 'https://bloxfruitscalc.com/wp-content/uploads/2025/display-pic.png',
                         robloxUsername: robloxUsernameSnap.val() || null,
                         robloxUsernameVerified: robloxVerifiedSnap.val() || false,
-                        profileFrame: profileFrameSnap.val() || null,
+                        profileFrame: null,
                     };
                 } catch (err) {
                     console.error('Error fetching friend data:', err);

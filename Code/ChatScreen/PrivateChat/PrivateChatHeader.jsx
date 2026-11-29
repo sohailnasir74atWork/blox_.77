@@ -88,14 +88,16 @@ const PrivateChatHeader = React.memo(({ selectedUser, selectedTheme, bannedUsers
       if (cachedUser) return;
       try {
         // Try Supabase first for the migrated fields (roblox, roles, isPro).
-        // lastGameWinAt + profileFrame still live on RTDB this phase.
+        // lastGameWinAt still lives on RTDB this phase. (The frame is not read
+        // here: users/{id}/profileFrame never exists — frames live in
+        // shop/activeItems, drawn from activeCosmetics below. Removed
+        // 2026-11-29: a round trip per chat open that always came back empty.)
         if (SUPABASE_USERS_ENABLED) {
-          const [roblox, roles, cosmetics, lastGameWinAtSnap, profileFrameSnap] = await Promise.all([
+          const [roblox, roles, cosmetics, lastGameWinAtSnap] = await Promise.all([
             getRoblox(selectedUserId),
             getRoles(selectedUserId),
             getCosmetics(selectedUserId),
             get(ref(appdatabase, `users/${selectedUserId}/lastGameWinAt`)).catch(() => null),
-            get(ref(appdatabase, `users/${selectedUserId}/profileFrame`)).catch(() => null),
           ]);
 
           // Need at least one of the migrated lookups to consider this a hit.
@@ -116,7 +118,6 @@ const PrivateChatHeader = React.memo(({ selectedUser, selectedTheme, bannedUsers
               isRaider: !!roles?.isRaider,
               isHelper: !!roles?.isHelper,
               customTitle: roles?.customTitle ?? null,
-              profileFrame: profileFrameSnap?.exists() ? profileFrameSnap.val() : null,
             });
             return;
           }
@@ -124,7 +125,7 @@ const PrivateChatHeader = React.memo(({ selectedUser, selectedTheme, bannedUsers
 
         // Fallback: original 12-field RTDB fan-out.
         const [robloxUsernameSnap, robloxUserIdSnap, robloxUsernameVerifiedSnap,
-          isProSnap, lastGameWinAtSnap, isAdminSnap, isSeniorModSnap, isModeratorSnap, isTrustedSnap, isGrinderSnap, isRaiderSnap, profileFrameSnap,
+          isProSnap, lastGameWinAtSnap, isAdminSnap, isSeniorModSnap, isModeratorSnap, isTrustedSnap, isGrinderSnap, isRaiderSnap,
           isHelperSnap, customTitleSnap] = await Promise.all([
             get(ref(appdatabase, `users/${selectedUserId}/robloxUsername`)).catch(() => null),
             get(ref(appdatabase, `users/${selectedUserId}/robloxUserId`)).catch(() => null),
@@ -137,7 +138,6 @@ const PrivateChatHeader = React.memo(({ selectedUser, selectedTheme, bannedUsers
             get(ref(appdatabase, `users/${selectedUserId}/isTrusted`)).catch(() => null),
             get(ref(appdatabase, `users/${selectedUserId}/isGrinder`)).catch(() => null),
             get(ref(appdatabase, `users/${selectedUserId}/isRaider`)).catch(() => null),
-            get(ref(appdatabase, `users/${selectedUserId}/profileFrame`)).catch(() => null),
             get(ref(appdatabase, `users/${selectedUserId}/isHelper`)).catch(() => null),
             get(ref(appdatabase, `users/${selectedUserId}/customTitle`)).catch(() => null),
           ]);
@@ -158,7 +158,6 @@ const PrivateChatHeader = React.memo(({ selectedUser, selectedTheme, bannedUsers
           isRaider: isRaiderSnap?.exists() ? isRaiderSnap.val() : false,
           isHelper: !!(isHelperSnap?.exists() && isHelperSnap.val()),
           customTitle: customTitleSnap?.exists() && typeof customTitleSnap.val() === 'string' ? customTitleSnap.val() : null,
-          profileFrame: profileFrameSnap?.exists() ? profileFrameSnap.val() : null,
         });
       } catch (error) {
         console.error('Error fetching user data in PrivateChatHeader:', error);

@@ -368,7 +368,7 @@ const RewardCatalog = ({ isDark }) => {
           </View>
         );
         return (
-          <FramedAvatar avatarUri={null} frame={{ id: item.id, borderColors: item.borderColors, borderWidth: item.borderWidth, glowColor: item.glowColor }} isDarkMode={dk} avatarSize={24} isOnline={false} />
+          <FramedAvatar avatarUri={null} frame={{ id: item.id, borderColors: item.borderColors, borderWidth: item.borderWidth, glowColor: item.glowColor }} isDarkMode={dk} avatarSize={24} isOnline={false} forceDetail />
         );
       })}
 

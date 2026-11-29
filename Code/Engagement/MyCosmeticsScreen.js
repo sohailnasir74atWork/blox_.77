@@ -229,6 +229,7 @@ const MyCosmeticsScreen = ({ navigation }) => {
                                 }}
                                 isDarkMode={isDark}
                                 avatarSize={28}
+                                forceDetail
                                 isOnline={false}
                               />
                             ) : isTextColor ? (
