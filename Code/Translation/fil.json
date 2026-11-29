@@ -1484,7 +1484,18 @@
       "auto_off": "Naka-off: i-tap ang 🌐 sa isang mensahe para isalin ito.",
       "auto_pro_title": "Pang-Pro ang auto-translate",
       "auto_pro_body": "Awtomatikong isinasalin ng Pro ang bawat mensahe sa iyong wika. Puwede mo pa ring i-tap ang 🌐 sa kahit anong mensahe para isalin ito.",
-      "tip": "Tip: i-tap ang 🌐 sa ilalim ng mensahe para isalin ito."
+      "tip": "Tip: i-tap ang 🌐 sa ilalim ng mensahe para isalin ito.",
+      "unlock_title": "Ubos na ang libreng pagsasalin",
+      "unlock_body": "Nagamit mo na ang libreng pagsasalin. Manood ng maikling ad para makakuha ng {{count}} pa.",
+      "unlock_cap_body": "Nakuha mo na ang lahat ng dagdag na pagsasalin ngayong araw. Mag-Pro para sa higit pa, o bumalik bukas.",
+      "unlock_info": "{{free}} libreng pagsasalin bawat araw, +{{count}} sa bawat maikling ad.",
+      "unlock_watch": "Manood ng ad",
+      "unlock_loading": "Nilo-load ang ad…",
+      "unlock_no_ad": "Walang ad na available ngayon. Subukan ulit pagkalipas ng isang minuto.",
+      "unlock_not_finished": "Naisara ang ad bago matapos, kaya walang nadagdag.",
+      "unlock_failed": "Hindi ma-unlock ngayon. Pakisubukan ulit.",
+      "left_today": "Natitirang pagsasalin ngayong araw: {{count}}",
+      "tip_free": "Tip: i-tap ang 🌐 sa ilalim ng mensahe para isalin ito. {{free}} libre bawat araw, at may {{count}} pa sa bawat maikling ad."
     },
     "safe_chat": {
       "title": "Safe Chat",

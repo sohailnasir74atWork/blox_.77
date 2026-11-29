@@ -153,6 +153,8 @@ exports.translateMessages = require('./translate').translateMessages;
 // Gemini chat translation with the daily limit on the server (2026-11-27). New builds only;
 // builds 4.0.33+ keep translateMessages (Google) above.
 exports.translateChat = require('./translateChat').translateChat;
+// +25 translations per rewarded ad for free players (2026-11-29; capped, see translateChat.js).
+exports.unlockTranslations = require('./translateChat').unlockTranslations;
 
 // Birthdays (supabase/036_birthdays.sql; ported from Adopt Me 2026-10-07).
 // Deploy the schedulers PAUSED until an app build with Birthdays ships.
