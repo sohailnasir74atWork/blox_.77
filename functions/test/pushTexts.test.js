@@ -190,7 +190,7 @@ test('birthday pushes: English unchanged, other languages filled', () => {
   assert.strictEqual(COPY.first(n, 'id').title, `🎂 ${n} mengucapkan selamat ulang tahun untukmu!`);
 });
 
-test('group push: each member gets their own language, cached with the token', async () => {
+test('group push: English for everyone, no language reads, token cached', async () => {
   const { handleGroupPush } = require('../notifyGroupNewMessage')._internal;
   const G = 'g1', S = 'sender', A = 'memberA', B = 'memberB';
   const store = { users: { [A]: { fcmToken: 'tokA', lang: 'de' }, [B]: { fcmToken: 'tokB' } } };
@@ -212,14 +212,15 @@ test('group push: each member gets their own language, cached with the token', a
 
   assert.strictEqual(await handleGroupPush({ group_id: G, sender_id: S, gif: 'x', id: 'm1' }, deps), 'OK: 2 sent');
   const by = Object.fromEntries(sent.map((m) => [m.token, m.notification]));
-  assert.deepStrictEqual(by.tokB, { title: 'Someone • Group Chat', body: '✨ Sent a sticker' }, 'no saved language → old English');
-  assert.deepStrictEqual(by.tokA, { title: 'Jemand • Gruppenchat', body: '✨ Hat einen Sticker gesendet' });
+  // Group pushes are English-only (owner 2026-11-29), even for a German player.
+  assert.deepStrictEqual(by.tokB, { title: 'Someone • Group Chat', body: '✨ Sent a sticker' });
+  assert.deepStrictEqual(by.tokA, { title: 'Someone • Group Chat', body: '✨ Sent a sticker' });
+  assert.strictEqual(reads.filter((p) => p.endsWith('/lang')).length, 0, 'no language reads');
 
-  const langReads = reads.filter((p) => p.endsWith('/lang')).length;
-  assert.strictEqual(langReads, 2);
+  const tokenReads = reads.filter((p) => p.endsWith('/fcmToken')).length;
   sent.length = 0;
   await handleGroupPush({ group_id: G, sender_id: S, sender_name: 'Sam', text: 'hey', id: 'm2' }, deps);
-  assert.strictEqual(reads.filter((p) => p.endsWith('/lang')).length, langReads, 'language cached with the token');
-  assert.ok(sent.every((m) => m.notification.title === 'Sam • Group Chat' || m.notification.title === 'Sam • Gruppenchat'));
+  assert.strictEqual(reads.filter((p) => p.endsWith('/fcmToken')).length, tokenReads, 'token cached');
+  assert.ok(sent.every((m) => m.notification.title === 'Sam • Group Chat'));
   assert.ok(sent.every((m) => m.notification.body === 'hey'), 'chat text never translated');
 });
