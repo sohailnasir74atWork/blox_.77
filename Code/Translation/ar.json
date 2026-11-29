@@ -1326,7 +1326,13 @@
       "notifications_enabled": "تم تفعيل إشعارات «{{name}}».",
       "notifications_failed": "تعذّر تحديث إعدادات الإشعارات.",
       "open_failed": "تعذّر فتح المحادثة. يُرجى المحاولة مرة أخرى.",
-      "loading_more": "جارٍ تحميل المزيد من المحادثات... ({{shown}} من {{total}})"
+      "loading_more": "جارٍ تحميل المزيد من المحادثات... ({{shown}} من {{total}})",
+      "pin_chat": "تثبيت المحادثة",
+      "unpin_chat": "إلغاء تثبيت المحادثة",
+      "pinned_toast": "تم تثبيت {{name}} في الأعلى",
+      "unpinned_toast": "تم إلغاء تثبيت {{name}}",
+      "pin_limit_title": "تم بلوغ حد التثبيت",
+      "pin_limit": "يمكنك تثبيت {{max}} محادثات كحد أقصى. ألغِ تثبيت واحدة أولاً."
     },
     "leaderboard_screen": {
       "rating_summary_one": "{{avg}} ({{count}} تقييم)",
