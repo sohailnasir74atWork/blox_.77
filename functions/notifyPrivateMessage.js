@@ -37,6 +37,8 @@
 const admin = require("firebase-admin");
 const functions = require("firebase-functions/v1");
 const { getSupabaseAdmin } = require("./_supabaseAdmin");
+const { langOf } = require("./_pushLang");
+const { privateMessageT: T } = require("./_pushTexts");
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -61,14 +63,16 @@ function validateWebhookOrSend(req, res) {
   return record;
 }
 
-function previewFor(r) {
+// Body: the chat text as typed (never translated), else a fixed preview in the
+// recipient's language (_pushTexts.js; 'en' = the old English strings).
+function previewFor(r, lang = 'en') {
   if (r.text && String(r.text).trim()) return r.text;
-  if (r.image_url || (Array.isArray(r.image_urls) && r.image_urls.length > 0)) return '📷 Photo';
+  if (r.image_url || (Array.isArray(r.image_urls) && r.image_urls.length > 0)) return T(lang, 'photo');
   if (Array.isArray(r.fruits) && r.fruits.length > 0) {
-    return r.fruits.length === 1 ? '🐾 Sent a pet' : `🐾 Sent ${r.fruits.length} pets`;
+    return r.fruits.length === 1 ? T(lang, 'onePet') : T(lang, 'manyPets', { count: r.fruits.length });
   }
-  if (r.gif) return '✨ Sent a sticker'; // 050 sticker column
-  return 'New message';
+  if (r.gif) return T(lang, 'sticker'); // 050 sticker column
+  return T(lang, 'newMessage');
 }
 
 exports.notifyPrivateMessage = functions
@@ -103,7 +107,7 @@ exports.notifyPrivateMessage = functions
       // Parallel: RTDB reads (presence + fcmToken) and Supabase lookup
       // (muted + receiver_name in one query).
       const supabase = getSupabaseAdmin();
-      const [activeChatSnap, fcmTokenSnap, chatOffSnap, chatMetaResult] = await Promise.all([
+      const [activeChatSnap, fcmTokenSnap, chatOffSnap, chatMetaResult, lang] = await Promise.all([
         admin.database().ref(`/activeChats/${recipientId}`).once('value'),
         admin.database().ref(`/users/${recipientId}/fcmToken`).once('value'),
         // Chat-availability switches. Which one applies depends on the door the
@@ -122,6 +126,8 @@ exports.notifyPrivateMessage = functions
           .eq('owner_uid', recipientId)
           .eq('partner_uid', senderId)
           .maybeSingle(),
+        // Recipient's app language for the fixed wording (never throws → 'en').
+        langOf(recipientId),
       ]);
 
       // Active-chat suppression: recipient is viewing this exact chat,
@@ -152,7 +158,7 @@ exports.notifyPrivateMessage = functions
         return;
       }
 
-      const senderName = chatMetaResult?.data?.receiver_name || 'New Message';
+      const senderName = chatMetaResult?.data?.receiver_name || T(lang, 'titleFallback');
       // One tray notification per conversation (same as group pushes): the
       // Android `tag` / iOS `apns-collapse-id` replace that chat's previous
       // DM notification. Without it every DM stacked its own entry, and past
@@ -163,7 +169,7 @@ exports.notifyPrivateMessage = functions
         token: fcmToken,
         notification: {
           title: senderName,
-          body: previewFor(record),
+          body: previewFor(record, lang),
         },
         data: {
           type: 'private_message',
@@ -197,3 +203,6 @@ exports.notifyPrivateMessage = functions
       res.status(500).send('Error');
     }
   });
+
+// Exposed for tests (not a deployed function: index.js only picks notifyPrivateMessage).
+exports._internals = { previewFor };

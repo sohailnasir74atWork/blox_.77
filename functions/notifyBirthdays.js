@@ -9,8 +9,8 @@
  * waiting". Every player gets it, whether or not
  * they show their birthday to others: it is a private message to them.
  *
- * English only: Blox keeps no per-player language on the server, and looking
- * one up would cost a read per push. Tokens come from RTDB
+ * In the player's app language (RTDB users/{uid}/lang, read in parallel with
+ * the token; none saved → the original English). Tokens come from RTDB
  * users/{uid}/fcmToken; dead tokens are removed. Blox's app has no push-tap
  * routing, so a tap opens the app on Home, where the birthday card offers the
  * gift.
@@ -21,20 +21,28 @@
 const admin = require('firebase-admin');
 const functions = require('firebase-functions/v1');
 const { getSupabaseAdmin } = require('./_supabaseAdmin');
+const { langOf } = require('./_pushLang');
+const { birthdayT: T } = require('./_pushTexts');
 
 const BATCH = 500;
 const MAX_BATCHES = 20;   // 10,000 a day is far above the real count (~1 in 365 accounts)
 
-const COPY = { title: 'Happy birthday! 🎂', body: 'Your birthday gift is waiting: 15 ⭐ stars. Open the app to claim it today!' };
+// The push in one language; COPY is the English one ('en' = the old literal).
+const copyFor = (lang = 'en') => ({ title: T(lang, 'title'), body: T(lang, 'body') });
+const COPY = copyFor('en');
 
 async function sendOne(db, uid) {
-  const token = (await db.ref(`users/${uid}/fcmToken`).once('value')).val();
+  const [tokenSnap, lang] = await Promise.all([
+    db.ref(`users/${uid}/fcmToken`).once('value'),
+    langOf(uid, db), // never throws → 'en'
+  ]);
+  const token = tokenSnap.val();
   if (!token || typeof token !== 'string') return false;
   const tag = 'birthday';
   try {
     await admin.messaging().send({
       token,
-      notification: COPY,
+      notification: copyFor(lang),
       data: { type: 'birthday', route: 'Birthdays' },
       android: { priority: 'high', notification: { channelId: 'default', sound: 'default', tag } },
       apns: { headers: { 'apns-collapse-id': tag }, payload: { aps: { sound: 'default' } } },
@@ -79,4 +87,4 @@ exports.notifyBirthdays = functions
   .onRun(() => run(admin.database(), getSupabaseAdmin()));
 
 // Exposed for tests.
-exports._internals = { run, COPY };
+exports._internals = { run, COPY, copyFor };

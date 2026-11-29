@@ -6,8 +6,9 @@
  *   2. a summary 8 hours later, only if more wishes came in:
  *                       "🎉 You got 12 birthday wishes!"
  * Every 10 minutes it asks Supabase (birthday_wish_push_batch) which pushes
- * are due; claiming marks them, so a retried run never sends twice. English
- * only (no per-player language on Blox's server).
+ * are due; claiming marks them, so a retried run never sends twice. Sent in
+ * the player's app language (RTDB users/{uid}/lang, read in parallel with the
+ * token; none saved → the original English). Names stay as written.
  *
  * Thank-yous (supabase/041, Adopt Me's 056): when a birthday player taps
  * "Thank everyone", each wisher gets ONE push per day however many players
@@ -20,23 +21,33 @@
 const admin = require('firebase-admin');
 const functions = require('firebase-functions/v1');
 const { getSupabaseAdmin } = require('./_supabaseAdmin');
+const { langOf } = require('./_pushLang');
+const { birthdayWishT: T } = require('./_pushTexts');
 
 const BATCH = 500;
 
+// lang 'en' (the default) gives exactly the old English strings.
 const COPY = {
-  first: (n) => ({ title: `🎂 ${n} wished you a happy birthday!`, body: 'Tap to see your birthday wishes.' }),
-  summary: (c) => ({ title: `🎉 You got ${c} birthday wishes!`, body: 'See who celebrated you today.' }),
-  thanks: (n, k) => ({ title: k > 0 ? `💖 ${n} and ${k} others thanked you for your birthday wishes!` : `💖 ${n} thanked you for the birthday wish!`, body: 'Your wish made their day.' }),
+  first: (n, lang = 'en') => ({ title: T(lang, 'firstTitle', { name: n }), body: T(lang, 'firstBody') }),
+  summary: (c, lang = 'en') => ({ title: T(lang, 'summaryTitle', { count: String(c) }), body: T(lang, 'summaryBody') }),
+  thanks: (n, k, lang = 'en') => ({
+    title: k > 0 ? T(lang, 'thanksManyTitle', { name: n, others: k }) : T(lang, 'thanksOneTitle', { name: n }),
+    body: T(lang, 'thanksBody'),
+  }),
 };
 
-const cleanName = (n) => String(n || 'Someone').replace(/[\r\n]+/g, ' ').slice(0, 30);
+const cleanName = (n, lang = 'en') => String(n || T(lang, 'someone')).replace(/[\r\n]+/g, ' ').slice(0, 30);
 
 async function sendOne(db, row) {
-  const token = (await db.ref(`users/${row.uid}/fcmToken`).once('value')).val();
+  const [tokenSnap, lang] = await Promise.all([
+    db.ref(`users/${row.uid}/fcmToken`).once('value'),
+    langOf(row.uid, db), // never throws → 'en'
+  ]);
+  const token = tokenSnap.val();
   if (!token || typeof token !== 'string') return false;
-  const notification = row.kind === 'first' ? COPY.first(cleanName(row.from_name))
-    : row.kind === 'thanks' ? COPY.thanks(cleanName(row.from_name), row.others || 0)
-      : COPY.summary(row.wishes);
+  const notification = row.kind === 'first' ? COPY.first(cleanName(row.from_name, lang), lang)
+    : row.kind === 'thanks' ? COPY.thanks(cleanName(row.from_name, lang), row.others || 0, lang)
+      : COPY.summary(row.wishes, lang);
   const tag = row.kind === 'thanks' ? 'birthday-thanks' : 'birthday-wish';
   try {
     await admin.messaging().send({
@@ -95,4 +106,4 @@ exports.notifyBirthdayWishes = functions
   .onRun(() => run(admin.database(), getSupabaseAdmin()));
 
 // Exposed for tests.
-exports._internals = { run, COPY };
+exports._internals = { run, COPY, cleanName };

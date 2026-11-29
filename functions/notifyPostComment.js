@@ -12,10 +12,30 @@
 
 const admin = require('firebase-admin');
 const functions = require('firebase-functions/v1');
+const { langOf } = require('./_pushLang');
+const { postCommentT: T } = require('./_pushTexts');
 
 // Initialize admin if not already initialized
 if (!admin.apps.length) {
   admin.initializeApp();
+}
+
+/**
+ * Title + body for one recipient in their language ('en' = the old English).
+ * Commenter name and post text are passed through untranslated; only the
+ * fallbacks for a missing name / description are localized.
+ */
+function buildCommentNotification({ isCreator, commenterName, description }, lang = 'en') {
+  const postDescription = description || T(lang, 'aPost');
+  // Truncate description for notification
+  const shortDescription = postDescription.length > 50
+    ? postDescription.substring(0, 50) + '...'
+    : postDescription;
+  const vars = { name: commenterName || T(lang, 'someone'), post: shortDescription };
+  return {
+    title: isCreator ? T(lang, 'creatorTitle') : T(lang, 'otherTitle'),
+    body: isCreator ? T(lang, 'creatorBody', vars) : T(lang, 'otherBody', vars),
+  };
 }
 
 exports.notifyPostComment = functions.firestore
@@ -43,11 +63,6 @@ exports.notifyPostComment = functions.firestore
 
       const postData = postDoc.data();
       const postCreatorId = postData.userId;
-      const postDescription = postData.description || 'a post';
-      // Truncate description for notification
-      const shortDescription = postDescription.length > 50 
-        ? postDescription.substring(0, 50) + '...' 
-        : postDescription;
 
       console.log(`✅ Post found. Creator: ${postCreatorId}, New commenter: ${newCommenterId}`);
 
@@ -116,10 +131,12 @@ exports.notifyPostComment = functions.firestore
         Promise.all([
           admin.database().ref(`/users/${userId}/fcmToken`).once('value'),
           admin.database().ref(`/users/${userId}/notificationSettings`).once('value'),
-        ]).then(([fcmTokenSnap, prefsSnap]) => ({
+          langOf(userId), // app language; never throws → 'en'
+        ]).then(([fcmTokenSnap, prefsSnap, lang]) => ({
           userId,
           fcmToken: fcmTokenSnap.val(),
           prefs: prefsSnap.val() || {},
+          lang,
         }))
       );
 
@@ -127,7 +144,7 @@ exports.notifyPostComment = functions.firestore
 
       // Process each user's data
       for (const userData of userDataArray) {
-        const { userId, fcmToken, prefs } = userData;
+        const { userId, fcmToken, prefs, lang } = userData;
 
         // Skip if this is the new commenter
         if (userId === newCommenterId) {
@@ -147,13 +164,11 @@ exports.notifyPostComment = functions.firestore
 
         // Determine notification message based on whether user is the creator or a commenter
         const isCreator = userId === postCreatorId;
-        const notificationTitle = isCreator 
-          ? 'New Comment on Your Post' 
-          : 'New Comment on Post';
-        
-        const notificationBody = isCreator
-          ? `${newCommenterName} commented on your post: "${shortDescription}"`
-          : `${newCommenterName} also commented on "${shortDescription}"`;
+        const { title: notificationTitle, body: notificationBody } = buildCommentNotification({
+          isCreator,
+          commenterName: commentData.displayName,
+          description: postData.description,
+        }, lang);
 
         console.log(`📡 Preparing notification for user ${userId} (${isCreator ? 'creator' : 'commenter'})`);
 
@@ -217,3 +232,5 @@ exports.notifyPostComment = functions.firestore
     return null;
   });
 
+// Exposed for tests.
+exports._internals = { buildCommentNotification };

@@ -12,10 +12,34 @@
 
 const admin = require('firebase-admin');
 const functions = require('firebase-functions/v1');
+const { langOf } = require('./_pushLang');
+const { tradeAcceptT: T } = require('./_pushTexts');
 
 // Initialize admin if not already initialized
 if (!admin.apps.length) {
   admin.initializeApp();
+}
+
+/**
+ * Title + body in the recipient's language. lang 'en' gives exactly the old
+ * English push. `message` is composed in English by the app; for a ping it is
+ * `${fromName} wants to trade with you! ${tradeSummary}` (tradeHelpers.js
+ * pingTrader), so only that known lead-in is swapped and the item summary is
+ * kept as written. Any other message is sent as the app wrote it.
+ */
+function buildTradeNotification({ type, message, fromName }, lang = 'en') {
+  const title = type === 'trade_accepted' ? T(lang, 'acceptedTitle') : T(lang, 'pingTitle');
+  const name = fromName || T(lang, 'someone');
+  if (!message) {
+    return { title, body: T(lang, type === 'trade_accepted' ? 'acceptedBody' : 'pingBody', { name }) };
+  }
+  if (lang !== 'en' && type === 'trade_ping' && fromName && typeof message === 'string') {
+    const lead = T('en', 'pingBody', { name: fromName });
+    if (message.startsWith(lead)) {
+      return { title, body: T(lang, 'pingBody', { name: fromName }) + message.slice(lead.length) };
+    }
+  }
+  return { title, body: message };
 }
 
 exports.notifyTradeAccept = functions
@@ -38,11 +62,14 @@ exports.notifyTradeAccept = functions
     // ✅ 2 targeted reads in parallel — no excess data pulled
     let fcmToken = null;
     let isMuted = false;
+    let lang = 'en';
     try {
-      const [tokenSnap, muteSnap] = await Promise.all([
+      const [tokenSnap, muteSnap, savedLang] = await Promise.all([
         admin.database().ref(`users/${toUid}/fcmToken`).once('value'),
         admin.database().ref(`users/${toUid}/muteTradeNotifs`).once('value'),
+        langOf(toUid), // never throws → 'en'
       ]);
+      lang = savedLang;
       fcmToken = tokenSnap.val() || null;
       isMuted = muteSnap.val() === true;
     } catch (e) {
@@ -60,14 +87,8 @@ exports.notifyTradeAccept = functions
       return null;
     }
 
-    // Build notification content
-    const title = type === 'trade_accepted'
-      ? '🤝 Trade Accepted!'
-      : '📢 Trade Ping!';
-
-    const body = message || (type === 'trade_accepted'
-      ? `${fromName || 'Someone'} accepted your trade!`
-      : `${fromName || 'Someone'} wants to trade with you!`);
+    // Build notification content (recipient's language)
+    const { title, body } = buildTradeNotification({ type, message, fromName }, lang);
 
     const payload = {
       notification: { title, body },
@@ -101,3 +122,6 @@ exports.notifyTradeAccept = functions
 
     return null;
   });
+
+// Exposed for tests.
+exports._internals = { buildTradeNotification };
