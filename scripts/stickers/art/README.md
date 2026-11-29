@@ -20,6 +20,6 @@ node upload.js       # dry run
 node upload.js --go  # live: Blox switches as soon as manifest.json is up
 ```
 
-- Edit or add stickers in `packs.js` (toolkit in `lib.js`). Changed pictures go in a new folder (`v2`), never over `v1` files.
+- Edit or add stickers in `packs.js` (toolkit in `lib.js`). Changed pictures go in a new folder (`v2`), never over `v1` files: Bunny edge rules cache `*/stickers/v1/*` for 1 year on phones and on the edge (pull zone blox-api 3851232).
 - Bump the manifest `version` in `prepare.js` when the list changes: phones only swap their cached list when it changes.
 - Hosting: storage zone `blox-data-de`, served at `https://blox-api.b-cdn.net/stickers/`. The URL rule in the apps (and Blox's `supabase/050_stickers.sql`) only allows this folder and the old WordPress folder.
