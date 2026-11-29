@@ -2907,7 +2907,9 @@
       "placeholder": "Почему ты жалуешься на эту публикацию?",
       "submitting": "Отправка…",
       "status_title": "Пожаловаться на статус",
-      "status_placeholder": "Почему ты жалуешься на этот статус?"
+      "status_placeholder": "Почему ты жалуешься на этот статус?",
+      "comment_title": "Пожаловаться на комментарий",
+      "comment_placeholder": "Почему ты жалуешься на этот комментарий?"
     },
     "comments_modal": {
       "sign_in_required": "Нужно войти",

@@ -2779,7 +2779,9 @@
       "placeholder": "Kenapa kamu melaporkan postingan ini?",
       "submitting": "Mengirim…",
       "status_title": "Laporkan status",
-      "status_placeholder": "Kenapa kamu melaporkan status ini?"
+      "status_placeholder": "Kenapa kamu melaporkan status ini?",
+      "comment_title": "Laporkan Komentar",
+      "comment_placeholder": "Kenapa kamu melaporkan komentar ini?"
     },
     "comments_modal": {
       "sign_in_required": "Perlu Login",

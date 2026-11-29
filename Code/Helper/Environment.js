@@ -52,7 +52,8 @@ const config = {
     ? {
       primary: '#6A5ACD', // Muted grayish blue
       secondary: '#3E8BFC', // Bright action blue
-      hasBlockGreen: '#29AB87', // Vibrant success green
+      // #28A784 (was #29AB87): white bold text on it 3.02:1 (was 2.89:1).
+      hasBlockGreen: '#28A784', // Vibrant success green
       wantBlockRed: '#FF3B30', // Vivid warning red
       backgroundLight: '#f2f2f7',
       backgroundDark: '#0f172a',
@@ -88,7 +89,7 @@ const config = {
     border: '#3b4f66',   // border, dividers
     textPrimary: '#f1f5f9',   // Slate-100 — main text
     textSecondary: '#94a3b8',   // Slate-400 — muted text, timestamps
-    textMuted: '#64748b',   // Slate-500 — placeholder, disabled
+    textMuted: '#8a96a8',   // placeholder, muted text (4.88:1 on surface; was #64748b, 3.07:1)
   },
 
 };

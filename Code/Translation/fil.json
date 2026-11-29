@@ -2783,7 +2783,9 @@
       "placeholder": "Bakit mo inire-report ang post na ito?",
       "submitting": "Ipinapadala…",
       "status_title": "I-report ang status",
-      "status_placeholder": "Bakit mo inirereport ang status na ito?"
+      "status_placeholder": "Bakit mo inirereport ang status na ito?",
+      "comment_title": "I-report ang Komento",
+      "comment_placeholder": "Bakit mo inirereport ang komentong ito?"
     },
     "comments_modal": {
       "sign_in_required": "Kailangan Mag-sign In",

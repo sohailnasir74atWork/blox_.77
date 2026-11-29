@@ -46,6 +46,7 @@ import PetModal from '../PrivateChat/PetsModel';
 import config from '../../Helper/Environment';
 import { seedCurrentUser } from '../../Helper/profileCache';
 import { trackGrowthEvent } from '../../Helper/growthAnalytics';
+import ReportPopup from '../ReportPopUp';
 
 const INITIAL_PAGE_SIZE = 10; // ✅ Initial load: 10 messages
 const PAGE_SIZE = 10; // ✅ Pagination: load 10 messages per batch
@@ -88,6 +89,8 @@ const GroupChatScreen = () => {
   const [petModalVisible, setPetModalVisible] = useState(false);
   const [selectedFruits, setSelectedFruits] = useState([]);
   const [replyTo, setReplyTo] = useState(null); // Reply to message state
+  // Report a group message (long-press menu → Report), App Store 1.2.
+  const [reportTarget, setReportTarget] = useState(null);
   const [highlightedMessageId, setHighlightedMessageId] = useState(null); // Highlighted message ID
   const flatListRef = useRef(null); // Ref for FlatList in GroupMessageList
   const lastLoadedKeyRef = useRef(null); // Oldest message cursor (for pagination)
@@ -787,6 +790,12 @@ const GroupChatScreen = () => {
     return () => clearTimeout(timer);
   }, [messages, scrollToMessage]);
 
+  // Report someone else's message (opens ReportPopup → reportGroupMessage)
+  const handleReport = useCallback((message) => {
+    if (!message?.id || message.senderId === user?.id) return;
+    setReportTarget(message);
+  }, [user?.id]);
+
   // Handle reply to message
   const handleReply = useCallback((message) => {
     setReplyTo({
@@ -1328,6 +1337,7 @@ const GroupChatScreen = () => {
                 isPaginating={isPaginating}
                 onUserPress={handleUserPress}
                 onReply={handleReply}
+                onReport={handleReport}
                 onDeleteMessage={async (messageId) => {
                   if (!messageId) return;
                   try {
@@ -1381,6 +1391,13 @@ const GroupChatScreen = () => {
             )}
           </View>
         </ConditionalKeyboardWrapper>
+
+        <ReportPopup
+          visible={!!reportTarget}
+          message={reportTarget}
+          groupMessage
+          onClose={() => setReportTarget(null)}
+        />
 
         {/* Members Modal */}
         <Modal

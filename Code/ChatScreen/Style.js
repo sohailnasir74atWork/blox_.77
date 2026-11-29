@@ -124,8 +124,9 @@ export const getStyles = (isDarkMode) =>
 
     },
     timestamp: {
-      fontSize: 8,
-      color: '#bbb',
+      fontSize: 11, // was 8
+      // was #bbb (1.8:1 on #f2f2f7): 4.6:1 light / 6.9:1 dark
+      color: isDarkMode ? '#94a3b8' : '#6b7280',
       textAlign: 'right',
       paddingHorizontal: 5
     },
@@ -278,8 +279,8 @@ export const getStyles = (isDarkMode) =>
       // fontSize: 10,
       fontWeight: 'bold',
       // color: config.colors.primary,
-      fontSize: 9,
-      lineHeight: 12,
+      fontSize: 10, // was 9
+      lineHeight: 13,
       textAlign: 'center',
       paddingHorizontal: 4,
       paddingVertical: 1,
@@ -288,8 +289,8 @@ export const getStyles = (isDarkMode) =>
     moderator: {
       color: 'white',
       fontWeight: 'bold',
-      fontSize: 9,
-      lineHeight: 12,
+      fontSize: 10, // was 9
+      lineHeight: 13,
       textAlign: 'center',
       paddingHorizontal: 4,
       paddingVertical: 1,

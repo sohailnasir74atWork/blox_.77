@@ -42,6 +42,7 @@ const GroupMessageList = ({
   isPaginating,
   onUserPress, // Callback to open profile drawer
   onReply, // Callback to reply to a message
+  onReport = null, // Callback to report someone else's message (App Store 1.2)
   onDeleteMessage, // Callback to delete a single message
   onDeleteAllMessage, // Callback to delete all messages from a user
   scrollToMessage, // Function to scroll to a message
@@ -339,7 +340,7 @@ const GroupMessageList = ({
                         }}>
                           <Text style={{
                             color: '#FFF',
-                            fontSize: 9,
+                            fontSize: 10, // was 9
                             fontWeight: '600'
                           }}>{t('chat.message_common.creator_badge')}</Text>
                         </View>
@@ -509,6 +510,11 @@ const GroupMessageList = ({
                     <Text style={styles.menuOptionText}>{t('chat.reply')}</Text>
                   </MenuOption>
                 )}
+                {userId && onReport && !isMyMessage && (
+                  <MenuOption onSelect={() => onReport(item)}>
+                    <Text style={styles.menuOptionText}>{t('chat.report', { defaultValue: 'Report' })}</Text>
+                  </MenuOption>
+                )}
                 {onPinMessage && canPin && (
                   <MenuOption onSelect={() => onPinMessage(item)}>
                     <Text style={styles.menuOptionText}>
@@ -543,7 +549,7 @@ const GroupMessageList = ({
         </View>
       );
     },
-    [userId, user, groupData, styles, fruitColors, myFruitColors, handleCopy, navigation, triggerHapticFeedback, onUserPress, isDarkMode, onReply, scrollToMessage, highlightedMessageId, getReplyPreview, t, onPinMessage, canPin, canModerate, pinnedIds, profileCacheVersion]
+    [userId, user, groupData, styles, fruitColors, myFruitColors, handleCopy, navigation, triggerHapticFeedback, onUserPress, isDarkMode, onReply, onReport, scrollToMessage, highlightedMessageId, getReplyPreview, t, onPinMessage, canPin, canModerate, pinnedIds, profileCacheVersion]
   );
 
   const keyExtractor = useCallback((item, index) => {

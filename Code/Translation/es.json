@@ -2786,7 +2786,9 @@
       "placeholder": "¿Por qué reportas esta publicación?",
       "submitting": "Enviando…",
       "status_title": "Reportar estado",
-      "status_placeholder": "¿Por qué reportas este estado?"
+      "status_placeholder": "¿Por qué reportas este estado?",
+      "comment_title": "Reportar comentario",
+      "comment_placeholder": "¿Por qué reportas este comentario?"
     },
     "comments_modal": {
       "sign_in_required": "Inicia sesión",

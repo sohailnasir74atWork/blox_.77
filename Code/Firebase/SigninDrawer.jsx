@@ -546,7 +546,7 @@ const SignInDrawer = ({ visible, onClose, selectedTheme, message, screen }) => {
                                         onPress={otpSent ? () => { setOtpSent(false); setConfirmationResult(null); setOtpCode(''); } : handleSendOtp}
                                         disabled={isSendingOtp}
                                         style={{
-                                            backgroundColor: otpSent ? '#555' : '#29AB87',
+                                            backgroundColor: otpSent ? '#555' : '#28A784',
                                             paddingHorizontal: 12, paddingVertical: 10,
                                             borderRadius: 6, alignItems: 'center',
                                         }}

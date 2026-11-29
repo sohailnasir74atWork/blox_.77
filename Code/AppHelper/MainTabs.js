@@ -72,6 +72,26 @@ const AnimatedTabIcon = React.memo(({ routeName, iconName, color, size, focused 
   );
 });
 
+// Tab labels (Apple audit 2026-11-29): 10 pt (was 9). 11 pt does not fit
+// "Calculator" (or es/fr/ru "Calculadora", "Calculateur", "Калькулятор") in a
+// ~52 dp tab on a 360 dp phone; adjustsFontSizeToFit shrinks only a word that
+// still would not fit, instead of cutting it off.
+const TAB_LABEL_SIZE = 10;
+// Selected label on the selected pill (primary + '42' over the bar =
+// #cfcbec light / #272854 dark): #27579D 4.57:1 / #4C93FC 4.54:1 (was
+// secondary #3E8BFC, 2.13:1 / 4.15:1). Inactive keeps the theme text colour
+// (black / white, 18:1).
+const TAB_LABEL_SELECTED = { light: '#27579D', dark: '#4C93FC' };
+const renderTabLabel = ({ color, children }) => (
+  <Text
+    numberOfLines={1}
+    adjustsFontSizeToFit
+    minimumFontScale={0.8}
+    style={{ fontSize: TAB_LABEL_SIZE, fontWeight: 'bold', color, textAlign: 'center' }}
+  >
+    {children}
+  </Text>
+);
 
 const MainTabs = React.memo(({ selectedTheme, chatFocused, setChatFocused, modalVisibleChatinfo, setModalVisibleChatinfo }) => {
   const { t } = useTranslation();
@@ -168,12 +188,20 @@ const MainTabs = React.memo(({ selectedTheme, chatFocused, setChatFocused, modal
       />
     ),
     tabBarButton: (props) => {
-      const { children, onPress } = props;
+      const { children, onPress, onLongPress, testID } = props;
       const isSelected = props?.['aria-selected'];
 
+      // React Navigation's own button carries the tab role, selected state and
+      // label; this custom one passes them on so VoiceOver / TalkBack hear
+      // "Home, tab, selected".
       return (
         <TouchableOpacity
           onPress={onPress}
+          onLongPress={onLongPress}
+          testID={testID}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: !!isSelected }}
+          accessibilityLabel={props['aria-label'] || props.accessibilityLabel || props.accessibilityLargeContentTitle}
           activeOpacity={0.9}
           style={{
             flex: 1,
@@ -193,11 +221,12 @@ const MainTabs = React.memo(({ selectedTheme, chatFocused, setChatFocused, modal
       // height: 50,
       backgroundColor: selectedTheme.colors.background,
     },
+    tabBarLabel: renderTabLabel,
     tabBarLabelStyle: {
-      fontSize: 9, // 👈 Your custom label font size
+      fontSize: TAB_LABEL_SIZE,
       fontWeight: 'bold', // Optional: Custom font family
     },
-    tabBarActiveTintColor: config.colors.secondary,
+    tabBarActiveTintColor: selectedTheme.dark ? TAB_LABEL_SELECTED.dark : TAB_LABEL_SELECTED.light,
     tabBarInactiveTintColor: selectedTheme.colors.text,
     headerStyle: {
       backgroundColor: selectedTheme.colors.background,

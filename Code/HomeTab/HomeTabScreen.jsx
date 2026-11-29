@@ -919,7 +919,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FF3B30', borderRadius: 6,
     paddingHorizontal: 4, paddingVertical: 1,
   },
-  gameTagText: { color: '#fff', fontSize: 7, fontWeight: '900', letterSpacing: 0.5 },
+  gameTagText: { color: '#fff', fontSize: 9, fontWeight: '900', letterSpacing: 0.5 }, // was 7
 
   // Hero Banner
   heroBanner: {
@@ -1192,7 +1192,7 @@ const styles = StyleSheet.create({
   },
   promoNewBadgeText: {
     color: '#fff',
-    fontSize: 8,
+    fontSize: 10, // was 8
     fontWeight: '800',
     letterSpacing: 0.5,
   },

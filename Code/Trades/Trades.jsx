@@ -107,6 +107,9 @@ const TRADE_HEADER_IMAGES = {
   notifier: [require('../../assets/trade-icons/notifier.png')],
 };
 const TRADE_HEADER_IMAGE = { width: 16, height: 16 };
+// The filter pills are ~34 x 26 pt with 8 pt gaps: this makes each ~42 x 44 pt
+// to tap without overlapping its neighbour or changing the look.
+const FILTER_HIT_SLOP = { top: 9, bottom: 9, left: 4, right: 4 };
 
 const TradeList = ({ route }) => {
   // Floating buttons clear the real banner height (Ads/bannerHeight.js).
@@ -242,6 +245,10 @@ const TradeList = ({ route }) => {
           <TouchableOpacity
             onPress={handleMyTradesPress}
             activeOpacity={0.75}
+            hitSlop={FILTER_HIT_SLOP}
+            accessibilityRole="button"
+            accessibilityLabel={t('trade.my_trades_title', { defaultValue: 'My Trades' })}
+            accessibilityState={{ selected: isMyTradesActive }}
             style={{
               alignItems: 'center',
               justifyContent: 'center',
@@ -259,6 +266,10 @@ const TradeList = ({ route }) => {
           <TouchableOpacity
             onPress={handleFollowingPress}
             activeOpacity={0.75}
+            hitSlop={FILTER_HIT_SLOP}
+            accessibilityRole="button"
+            accessibilityLabel={t('trade.following_trades_title', { defaultValue: 'Following Trades' })}
+            accessibilityState={{ selected: isFollowingActive }}
             style={{
               alignItems: 'center',
               justifyContent: 'center',
@@ -276,6 +287,10 @@ const TradeList = ({ route }) => {
           <TouchableOpacity
             onPress={handleSavedPress}
             activeOpacity={0.75}
+            hitSlop={FILTER_HIT_SLOP}
+            accessibilityRole="button"
+            accessibilityLabel={t('trade.saved_trades_title', { defaultValue: 'Saved Trades' })}
+            accessibilityState={{ selected: isSavedActive }}
             style={{
               alignItems: 'center',
               justifyContent: 'center',
@@ -290,7 +305,7 @@ const TradeList = ({ route }) => {
             <Image resizeMethod="resize" source={isSavedActive ? TRADE_HEADER_IMAGES.saved[0] : TRADE_HEADER_IMAGES.saved[1]} style={TRADE_HEADER_IMAGE} resizeMode="contain" />
           </TouchableOpacity>
 
-          <TouchableOpacity onPress={() => navigation.navigate('Trade Notifier')} activeOpacity={0.8} style={{ padding: 4 }}>
+          <TouchableOpacity onPress={() => navigation.navigate('Trade Notifier')} activeOpacity={0.8} style={{ padding: 4 }} hitSlop={{ top: 7, bottom: 7, left: 4, right: 7 }} accessibilityRole="button" accessibilityLabel={t('trade.notifier.select_items')}>
             <Image resizeMethod="resize" source={TRADE_HEADER_IMAGES.notifier[0]} style={{ width: 22, height: 22 }} resizeMode="contain" />
           </TouchableOpacity>
         </View>
@@ -2343,7 +2358,7 @@ const getStyles = (isDarkMode) =>
     },
     featuredTopLabelText: {
       color: '#fff',
-      fontSize: 9,
+      fontSize: 10, // was 9
       fontWeight: '800',
     },
 
@@ -2375,7 +2390,7 @@ const getStyles = (isDarkMode) =>
 
     },
     tradeTime: {
-      fontSize: 8,
+      fontSize: 10, // was 8 (Apple audit: readable text >= 10)
       color: isDarkMode ? 'lightgrey' : "grey",
       // color: 'lightgrey'
 
@@ -2427,7 +2442,7 @@ const getStyles = (isDarkMode) =>
 
     },
     priceText: {
-      fontSize: 8,
+      fontSize: 10, // was 8
 
       color: '#007BFF',
       // width: '40%',
@@ -2453,8 +2468,10 @@ const getStyles = (isDarkMode) =>
       // paddingVertical: 2,
       // borderRadius: 6
     },
+    // Behind the regular-weight white "Me" total: the brand green a shade
+    // darker (#208569, 4.55:1; hasBlockGreen is 3.02:1, enough only for bold).
     hasBackground: {
-      backgroundColor: config.colors.hasBlockGreen,
+      backgroundColor: '#208569',
     },
     wantBackground: {
       backgroundColor: config.colors.wantBlockRed,
@@ -2551,7 +2568,7 @@ const getStyles = (isDarkMode) =>
     dealText: {
       color: 'white',
       fontWeight: 'bold',
-      fontSize: 8,
+      fontSize: 10, // was 8
       textAlign: 'center',
       alignItems: 'center',
       justifyContent: 'center'

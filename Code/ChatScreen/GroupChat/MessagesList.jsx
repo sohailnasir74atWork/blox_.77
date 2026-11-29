@@ -828,7 +828,7 @@ const pendingBadgeStyles = StyleSheet.create({
 
 const rowStyles = StyleSheet.create({
   // Same 9 pt-ish as the old side timestamp; pushed to the end of the name row.
-  inlineTime: { fontSize: 9, marginLeft: 'auto', paddingLeft: 8 },
+  inlineTime: { fontSize: 11, marginLeft: 'auto', paddingLeft: 8 }, // was 9
   moreBadges: { fontSize: 10, fontWeight: '800', marginLeft: 2 },
 });
 
@@ -893,7 +893,7 @@ export const fruitStyles = StyleSheet.create({
     alignItems: 'center',
   },
   badgeText: {
-    fontSize: 9,
+    fontSize: 10, // was 9
     fontWeight: '600',
     color: '#fff',
   },

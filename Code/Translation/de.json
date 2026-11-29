@@ -2783,7 +2783,9 @@
       "placeholder": "Warum meldest du diesen Beitrag?",
       "submitting": "Wird gesendet…",
       "status_title": "Status melden",
-      "status_placeholder": "Warum meldest du diesen Status?"
+      "status_placeholder": "Warum meldest du diesen Status?",
+      "comment_title": "Kommentar melden",
+      "comment_placeholder": "Warum meldest du diesen Kommentar?"
     },
     "comments_modal": {
       "sign_in_required": "Anmeldung erforderlich",
