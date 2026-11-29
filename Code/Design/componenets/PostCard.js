@@ -24,6 +24,11 @@ import { trackGrowthEvent } from '../../Helper/growthAnalytics';
 import { useTranslation } from 'react-i18next';
 import TranslatableText from '../../ChatScreen/translation/TranslatableText';
 
+// Action-bar buttons are ~30 pt tall with 8 pt gaps; the kebab is 30 x 30.
+// These grow the tap areas to ~44 pt without moving anything.
+const ACTION_HIT_SLOP = { top: 7, bottom: 7, left: 4, right: 4 };
+const MENU_TRIGGER_STYLES = { triggerTouchable: { hitSlop: { top: 7, bottom: 7, left: 7, right: 7 } } };
+
 const REACTION_EMOJIS = ['❤️', '🔥', '😍', '💀', '🎯'];
 
 const TAG_CONFIG = {
@@ -265,7 +270,7 @@ const PostCard = ({ item, userId, onReaction, localState, appdatabase, onDelete,
 
         {/* Kebab menu */}
         <Menu>
-          <MenuTrigger>
+          <MenuTrigger customStyles={MENU_TRIGGER_STYLES}>
             <View style={s.menuBtn}>
               <Icon name="ellipsis-v" size={14} color={isDark ? '#94a3b8' : '#64748b'} />
             </View>
@@ -412,6 +417,7 @@ const PostCard = ({ item, userId, onReaction, localState, appdatabase, onDelete,
         <Animated.View style={{ transform: [{ scale: heartScale }] }}>
           <TouchableOpacity
             style={[s.actionBtn, myReaction && s.actionBtnActive]}
+            hitSlop={ACTION_HIT_SLOP}
             onPress={() => setShowEmojiPicker(v => !v)}
             activeOpacity={0.75}
           >
@@ -427,7 +433,7 @@ const PostCard = ({ item, userId, onReaction, localState, appdatabase, onDelete,
         </Animated.View>
 
         {/* Comment */}
-        <TouchableOpacity style={s.actionBtn} onPress={() => setShowComments(true)} activeOpacity={0.75}>
+        <TouchableOpacity style={s.actionBtn} hitSlop={ACTION_HIT_SLOP} onPress={() => setShowComments(true)} activeOpacity={0.75}>
           <Icon name="comment-o" size={14} color={isDark ? '#94a3b8' : '#64748b'} />
           <Text style={s.actionBtnLabel}>
             {item.commentCount ? t('feed.post_card.comments', { count: item.commentCount }) : t('feed.post_card.zero_comments')}
@@ -437,7 +443,7 @@ const PostCard = ({ item, userId, onReaction, localState, appdatabase, onDelete,
         <View style={{ flex: 1 }} />
 
         {/* Chat button */}
-        <TouchableOpacity style={s.chatBtn} onPress={openProfileDrawer} activeOpacity={0.8}>
+        <TouchableOpacity style={s.chatBtn} hitSlop={ACTION_HIT_SLOP} onPress={openProfileDrawer} activeOpacity={0.8}>
           <Icon name="paper-plane" size={11} color="#fff" />
           <Text style={s.chatBtnLabel}>{t('tabs.chat')}</Text>
         </TouchableOpacity>

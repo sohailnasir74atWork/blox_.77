@@ -2786,7 +2786,9 @@
       "placeholder": "通報する理由を入力してください",
       "submitting": "送信中…",
       "status_title": "ステータスを通報",
-      "status_placeholder": "このステータスを通報する理由は？"
+      "status_placeholder": "このステータスを通報する理由は？",
+      "comment_title": "コメントを通報",
+      "comment_placeholder": "このコメントを通報する理由は？"
     },
     "comments_modal": {
       "sign_in_required": "ログインが必要です",

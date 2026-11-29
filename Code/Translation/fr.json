@@ -2794,7 +2794,9 @@
             "placeholder": "Pourquoi signales-tu cette publication ?",
             "submitting": "Envoi…",
             "status_title": "Signaler le statut",
-            "status_placeholder": "Pourquoi signales-tu ce statut ?"
+            "status_placeholder": "Pourquoi signales-tu ce statut ?",
+            "comment_title": "Signaler le commentaire",
+            "comment_placeholder": "Pourquoi signales-tu ce commentaire ?"
         },
         "comments_modal": {
             "sign_in_required": "Connexion requise",

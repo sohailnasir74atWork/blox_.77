@@ -14,8 +14,12 @@ import config from "../Helper/Environment";
 import { useTranslation } from "react-i18next";
 import { reportPrivateMessage } from "../Supabase/privateMessagesBackend";
 import { reportPublicMessage } from "../Supabase/chatBackend";
+import { reportGroupMessage } from "../Supabase/groupMessagesBackend";
 
-const ReportPopup = ({ visible, message, onClose, chatId, isPrivateChat = false, chatPath = 'chat_new_upgrade' }) => {
+// `groupMessage`: a message in a user-made group (Supabase group_messages),
+// reported through reportGroupMessage → the same report_message rpc
+// (supabase/034), which already accepts group_messages.
+const ReportPopup = ({ visible, message, onClose, chatId, isPrivateChat = false, groupMessage = false, chatPath = 'chat_new_upgrade' }) => {
   const [selectedReason, setSelectedReason] = useState("Spam");
   const [customReason, setCustomReason] = useState("");
   const [showCustomInput, setShowCustomInput] = useState(false);
@@ -58,7 +62,9 @@ const ReportPopup = ({ visible, message, onClose, chatId, isPrivateChat = false,
 
       await (isPrivateChat
         ? reportPrivateMessage(messageId, user?.id ?? null, reason)
-        : reportPublicMessage(messageId, user?.id ?? null, reason));
+        : groupMessage
+          ? reportGroupMessage(messageId, user?.id ?? null, reason)
+          : reportPublicMessage(messageId, user?.id ?? null, reason));
 
       Alert.alert(t('chat.report_submitted'), t('chat.report_submitted_message'));
       onClose(true);
@@ -132,7 +138,7 @@ const ReportPopup = ({ visible, message, onClose, chatId, isPrivateChat = false,
             <TextInput
               style={styles.input}
               placeholder={t('chat.report_popup.custom_placeholder')}
-              placeholderTextColor="#888"
+              placeholderTextColor={isDarkMode ? "#94a3b8" : "#5f6b7a"}
               value={customReason}
               onChangeText={setCustomReason}
             />
@@ -146,7 +152,7 @@ const ReportPopup = ({ visible, message, onClose, chatId, isPrivateChat = false,
             <TouchableOpacity
               style={[
                 styles.button,
-                { backgroundColor: config.colors.hasBlockGreen },
+                { backgroundColor: SMALL_TEXT_GREEN },
               ]}
               onPress={handleSubmit}
               disabled={loading}
@@ -163,6 +169,10 @@ const ReportPopup = ({ visible, message, onClose, chatId, isPrivateChat = false,
     </Modal>
   );
 };
+
+// Regular-weight white text under 18 pt needs 4.5:1: the brand green a shade
+// darker (#208569, 4.55:1) instead of config.colors.hasBlockGreen (3.02:1).
+const SMALL_TEXT_GREEN = "#208569";
 
 const getStyles = (isDarkMode) =>
   StyleSheet.create({
@@ -197,18 +207,19 @@ const getStyles = (isDarkMode) =>
     },
     option: {
       paddingHorizontal: 3,
-      backgroundColor: "#ddd",
+      backgroundColor: isDarkMode ? "#334155" : "#ddd",
       borderRadius: 10,
       marginRight: 10,
       marginBottom: 10,
     },
     selectedOption: {
       borderColor: config.colors.primary,
-      backgroundColor: config.colors.hasBlockGreen,
+      backgroundColor: SMALL_TEXT_GREEN,
     },
     optionText: {
       fontSize: 14,
-      color: isDarkMode ? "#888" : "#444",
+      // dark: #e2e8f0 on #334155 (8.4:1; was #888 on #ddd, 2.3:1)
+      color: isDarkMode ? "#e2e8f0" : "#444",
       paddingHorizontal: 5,
     },
     selectedOptionText: {
@@ -216,9 +227,10 @@ const getStyles = (isDarkMode) =>
     },
     input: {
       borderWidth: 1,
-      borderColor: "#ddd",
+      borderColor: isDarkMode ? "#334155" : "#ddd",
       borderRadius: 5,
       padding: 5,
+      color: isDarkMode ? "white" : "black",
       marginTop: 10,
     },
     actions: {

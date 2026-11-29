@@ -248,7 +248,7 @@ const MessageInput = ({
           <Text style={styles.replyText}>
             {t("chat.replying_to")}: {replyTo.text}
           </Text>
-          <TouchableOpacity onPress={onCancelReply} style={styles.cancelReplyButton}>
+          <TouchableOpacity onPress={onCancelReply} style={styles.cancelReplyButton} hitSlop={10}>
             <Icon name="close-circle" size={24} color="#e74c3c" />
           </TouchableOpacity>
         </View>

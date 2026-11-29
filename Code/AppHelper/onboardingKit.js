@@ -37,7 +37,7 @@ export const FONT_CAP = 1.15;
 export const isCompact = (h) => h < 700;
 
 // No custom font here: weights are plain fontWeight.
-const BRAND = '#29AB87'; // onboarding's Continue button (the wall's BRAND)
+const BRAND = '#28A784'; // onboarding's Continue button (the wall's BRAND); white bold 3.02:1
 const GOLD = '#FFC93C'; // the Pro badge (assets/pro.png)
 const PRO_BADGE = require('../../assets/pro.png');
 
@@ -49,7 +49,7 @@ export const kitColors = (isDark) => (isDark
     TRACK: 'rgba(255,255,255,0.16)',
   }
   : {
-    TEXT: '#000000', TEXT_SUB: '#666666', TEXT_MUTE: '#8E8E93',
+    TEXT: '#000000', TEXT_SUB: '#666666', TEXT_MUTE: '#6C6C70',
     CARD: '#FFFFFF', CARD_LINE: '#E5E5EA',
     TILE: '#EAF7F3', BRAND_TEXT: '#1E8A6C', PIN: '#946200',
     TRACK: '#DCDCE3',

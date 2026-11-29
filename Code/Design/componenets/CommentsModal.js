@@ -39,6 +39,12 @@ import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
 import TranslatableText from '../../ChatScreen/translation/TranslatableText';
 import { trackGrowthEvent } from '../../Helper/growthAnalytics';
+import Icon from 'react-native-vector-icons/Ionicons';
+import ReportModal from './ReportModal';
+
+// The report flag is a 12 pt icon; this grows its tap area to ~44 pt without
+// moving anything (the row has 8 pt gaps and the flag sits at the end).
+const FLAG_HIT_SLOP = { top: 14, bottom: 14, left: 8, right: 14 };
 
 dayjs.extend(relativeTime);
 
@@ -56,6 +62,7 @@ const CommentModal = ({ visible, onClose, postId }) => {
   // React re-renders; the state greys the button out.
   const submittingRef = useRef(false);
   const [submitting, setSubmitting] = useState(false);
+  const [reportTarget, setReportTarget] = useState(null); // comment being reported
   const { user, theme, firestoreDB, getModGate } = useGlobalState();
   const { localState } = useLocalState();
   const navigation = useNavigation();
@@ -202,6 +209,17 @@ const CommentModal = ({ visible, onClose, postId }) => {
               {dayjs(item.createdAt.seconds * 1000).fromNow()}
             </Text>
           )}
+          {/* Report other players' comments (App Store 1.2) */}
+          {!!user?.id && !!item.userId && item.userId !== user.id && (
+            <TouchableOpacity
+              onPress={() => setReportTarget({ ...item, postId })}
+              hitSlop={FLAG_HIT_SLOP}
+              accessibilityRole="button"
+              accessibilityLabel={t('feed.report_modal.comment_title')}
+            >
+              <Icon name="flag-outline" size={12} color={isDarkMode ? '#9CA3AF' : '#6B7280'} />
+            </TouchableOpacity>
+          )}
         </View>
         {/* 🌐 translate a comment (2026-11-27). */}
         <TranslatableText source="comments" inlineGlobe
@@ -212,7 +230,7 @@ const CommentModal = ({ visible, onClose, postId }) => {
         />
       </View>
     </TouchableOpacity>
-  ), [isDarkMode, handleChatNavigation, t, user?.id]);
+  ), [isDarkMode, handleChatNavigation, t, user?.id, postId]);
 
   const ListEmptyComponent = useMemo(() => (
     <View style={styles.emptyContainer}>
@@ -249,6 +267,9 @@ const CommentModal = ({ visible, onClose, postId }) => {
             <TouchableOpacity
               onPress={onClose}
               style={[styles.closeIconButton, isDarkMode && styles.closeIconButtonDark]}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel={t('fruit_cards.close')}
             >
               <Text style={[styles.closeIcon, isDarkMode && styles.textDark]}>✕</Text>
             </TouchableOpacity>
@@ -302,6 +323,12 @@ const CommentModal = ({ visible, onClose, postId }) => {
           </View>
         </View>
       </ConditionalKeyboardWrapper>
+      <ReportModal
+        visible={!!reportTarget}
+        item={reportTarget}
+        kind="comment"
+        onClose={() => setReportTarget(null)}
+      />
     </Modal>
   );
 };
@@ -420,11 +447,11 @@ const styles = StyleSheet.create({
   },
   timestamp: {
     fontSize: 11,
-    color: '#9CA3AF',
+    color: '#6B7280', // 4.83:1 on white (was #9CA3AF, 2.54:1)
 
   },
   timestampDark: {
-    color: '#6B7280',
+    color: '#9CA3AF', // 5.78:1 on #1F2937 (was #6B7280, 3.04:1)
   },
   inputContainer: {
     flexDirection: 'row',

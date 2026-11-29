@@ -35,6 +35,10 @@ import { verifiedRobloxName } from '../../Helper/robloxIdentity';
 // send carries the template id (`tpl`) plus the canonical English, so each
 // reader sees it in their own language (PrivateMessageList).
 
+// Input icons are ~26 x 32 pt with ~3 pt between them; this makes each about
+// 32 x 44 pt to tap without overlapping its neighbour or changing the look.
+const ICON_HIT_SLOP = { top: 6, bottom: 6, left: 3, right: 3 };
+
 const PrivateMessageInput = ({ onSend, replyTo, onCancelReply, isBanned, setPetModalVisible,
   selectedFruits,
   setSelectedFruits,
@@ -280,7 +284,7 @@ const PrivateMessageInput = ({ onSend, replyTo, onCancelReply, isBanned, setPetM
                     : t('chat.private_message_input.reply_message')
             }
           </Text>
-          <TouchableOpacity onPress={onCancelReply} style={styles.cancelReplyButton}>
+          <TouchableOpacity onPress={onCancelReply} style={styles.cancelReplyButton} hitSlop={10}>
             <Icon name="close-circle" size={24} color="#e74c3c" />
           </TouchableOpacity>
         </View>
@@ -311,6 +315,7 @@ const PrivateMessageInput = ({ onSend, replyTo, onCancelReply, isBanned, setPetM
       <View style={styles.inputContainer}>
         <TouchableOpacity
           style={[styles.sendButton, { marginRight: 3, paddingHorizontal: 3 }]}
+          hitSlop={ICON_HIT_SLOP}
           onPress={() => setPetModalVisible(true)}
           disabled={isSending || isBanned}
         >
@@ -324,6 +329,7 @@ const PrivateMessageInput = ({ onSend, replyTo, onCancelReply, isBanned, setPetM
         {/* Quick Message Templates */}
         <TouchableOpacity
           style={[styles.sendButton, { marginRight: 3, paddingHorizontal: 3 }]}
+          hitSlop={ICON_HIT_SLOP}
           onPress={() => setShowTemplates(true)}
           disabled={isSending || isBanned}
         >
@@ -338,6 +344,7 @@ const PrivateMessageInput = ({ onSend, replyTo, onCancelReply, isBanned, setPetM
         {!isSafeChat && (
           <TouchableOpacity
             style={[styles.sendButton, { marginRight: 3, paddingHorizontal: 3 }]}
+            hitSlop={ICON_HIT_SLOP}
             onPress={handlePickImage}
             disabled={isSending || isBanned}
           >
@@ -353,6 +360,7 @@ const PrivateMessageInput = ({ onSend, replyTo, onCancelReply, isBanned, setPetM
         {stickersOn && (
           <TouchableOpacity
             style={[styles.sendButton, { marginRight: 3, paddingHorizontal: 3 }]}
+            hitSlop={ICON_HIT_SLOP}
             onPress={() => setShowStickers(true)}
             disabled={isSending || isBanned}
             accessibilityLabel={t('chat.stickers.title')}

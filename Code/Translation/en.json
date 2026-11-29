@@ -2789,7 +2789,9 @@
       "placeholder": "Why are you reporting this post?",
       "submitting": "Submitting…",
       "status_title": "Report status",
-      "status_placeholder": "Why are you reporting this status?"
+      "status_placeholder": "Why are you reporting this status?",
+      "comment_title": "Report Comment",
+      "comment_placeholder": "Why are you reporting this comment?"
     },
     "comments_modal": {
       "sign_in_required": "Sign In Required",

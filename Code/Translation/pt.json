@@ -2797,7 +2797,9 @@
       "placeholder": "Por que você está denunciando esta publicação?",
       "submitting": "Enviando…",
       "status_title": "Denunciar status",
-      "status_placeholder": "Por que você está denunciando este status?"
+      "status_placeholder": "Por que você está denunciando este status?",
+      "comment_title": "Denunciar comentário",
+      "comment_placeholder": "Por que você está denunciando este comentário?"
     },
     "comments_modal": {
       "sign_in_required": "Entre na sua conta",

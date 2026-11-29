@@ -589,7 +589,7 @@ const offerStyles = StyleSheet.create({
   theirs: { alignSelf: 'flex-start' },
   highlighted: { opacity: 0.7 },
   timeRow: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-end', marginTop: 2, gap: 3 },
-  time: { fontSize: 9 },
+  time: { fontSize: 11 }, // was 9
   timeDark: { color: '#ffffff77' },
   timeLight: { color: '#00000055' },
   dateWrap: { alignItems: 'center', marginVertical: 8 },
@@ -659,7 +659,7 @@ export const fruitStyles = StyleSheet.create({
     alignItems: 'center',
   },
   badgeText: {
-    fontSize: 9,
+    fontSize: 10, // was 9
     fontWeight: '600',
     color: '#fff',
   },

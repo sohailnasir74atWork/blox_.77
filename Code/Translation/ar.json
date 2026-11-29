@@ -3019,7 +3019,9 @@
       "placeholder": "لماذا تريد الإبلاغ عن هذا المنشور؟",
       "submitting": "جارٍ الإرسال…",
       "status_title": "الإبلاغ عن الحالة",
-      "status_placeholder": "لماذا تبلّغ عن هذه الحالة؟"
+      "status_placeholder": "لماذا تبلّغ عن هذه الحالة؟",
+      "comment_title": "الإبلاغ عن التعليق",
+      "comment_placeholder": "لماذا تبلّغ عن هذا التعليق؟"
     },
     "comments_modal": {
       "sign_in_required": "يلزم تسجيل الدخول",

@@ -2790,7 +2790,9 @@
       "placeholder": "Vì sao bạn báo cáo bài viết này?",
       "submitting": "Đang gửi…",
       "status_title": "Báo cáo trạng thái",
-      "status_placeholder": "Vì sao bạn báo cáo trạng thái này?"
+      "status_placeholder": "Vì sao bạn báo cáo trạng thái này?",
+      "comment_title": "Báo cáo bình luận",
+      "comment_placeholder": "Vì sao bạn báo cáo bình luận này?"
     },
     "comments_modal": {
       "sign_in_required": "Yêu cầu đăng nhập",
