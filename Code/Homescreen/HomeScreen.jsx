@@ -40,6 +40,9 @@ import {
 import { uuidv4 } from '../Supabase/uuid';
 import { takeScannerRequest, subscribeScannerRequest } from './calcRequests';
 import { trackGrowthEvent } from '../Helper/growthAnalytics';
+import { isMatch, useAliasVersion } from '../Helper/itemSearch';
+import { reportSearchResults, reportSearchPick } from '../Helper/searchTelemetry';
+import SearchEmptyState from '../Helper/SearchEmptyState';
 
 const HomeScreen = ({ selectedTheme, hideBanner = false }) => {
   const { theme, user, proGranted, proTagBought, firestoreDB, single_offer_wall, currentUserEmail, appdatabase, reload, getModGate } = useGlobalState();
@@ -761,6 +764,7 @@ const HomeScreen = ({ selectedTheme, hideBanner = false }) => {
   };
 
   const selectItem = (item) => {
+    if (debouncedSearch) reportSearchPick('calculator', item?.Name, debouncedSearch);
     trackGrowthEvent('calc_item_add', { side: String(selectedSection) }); // analytics 2026-11-27
     triggerHapticFeedback('impactLight');
     const currentItems = selectedSection === 'has' ? [...hasItems] : [...wantsItems];
@@ -1116,10 +1120,14 @@ const HomeScreen = ({ selectedTheme, hideBanner = false }) => {
   };
 
 
+  // Remote alias lists (Spanish/Arabic/Portuguese names) can arrive after the
+  // first render; re-filter when they do.
+  const aliasVersion = useAliasVersion();
   const filteredData = useMemo(() => {
     const q = debouncedSearch.toLowerCase();
-    return q ? fruitRecords.filter((item) => item.Name.toLowerCase().includes(q)) : fruitRecords;
-  }, [fruitRecords, debouncedSearch]);
+    return q ? fruitRecords.filter((item) => isMatch(item.Name, q)) : fruitRecords;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- aliasVersion: re-filter when alias lists arrive
+  }, [aliasVersion, fruitRecords, debouncedSearch]);
 
   // ── "My Items" picker tab ──
   // Re-price the user's saved inventory (localState.ownedFruits, shape
@@ -1152,8 +1160,9 @@ const HomeScreen = ({ selectedTheme, hideBanner = false }) => {
 
   const filteredOwnedData = useMemo(() => {
     const q = debouncedSearch.toLowerCase();
-    return q ? ownedPickerItems.filter((item) => item.Name.toLowerCase().includes(q)) : ownedPickerItems;
-  }, [ownedPickerItems, debouncedSearch]);
+    return q ? ownedPickerItems.filter((item) => isMatch(item.Name, q)) : ownedPickerItems;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- aliasVersion: re-filter when alias lists arrive
+  }, [aliasVersion, ownedPickerItems, debouncedSearch]);
 
   // "Recent" picker tab: the saved { Name, Type } list re-priced against the
   // current catalog, so tapping one adds exactly what its normal tile adds.
@@ -1167,8 +1176,21 @@ const HomeScreen = ({ selectedTheme, hideBanner = false }) => {
 
   const filteredRecentData = useMemo(() => {
     const q = debouncedSearch.toLowerCase();
-    return q ? recentPickerItems.filter((item) => item.Name.toLowerCase().includes(q)) : recentPickerItems;
-  }, [recentPickerItems, debouncedSearch]);
+    return q ? recentPickerItems.filter((item) => isMatch(item.Name, q)) : recentPickerItems;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- aliasVersion: re-filter when alias lists arrive
+  }, [aliasVersion, recentPickerItems, debouncedSearch]);
+
+  // The picker shows the whole catalogue (not My Items / a filled Recent tab).
+  const pickerShowsCatalog = pickerTab !== 'mine' && !(pickerTab === 'recent' && recentPickerItems.length > 0);
+  // Missed searches feed the alias lists (searchTelemetry.js).
+  useEffect(() => {
+    if (!isDrawerVisible || !pickerShowsCatalog || !fruitRecords.length) return;
+    reportSearchResults('calculator', debouncedSearch, filteredData.length);
+  }, [isDrawerVisible, pickerShowsCatalog, debouncedSearch, filteredData.length, fruitRecords.length]);
+  const calcCatalogNames = useMemo(
+    () => [...new Set(fruitRecords.map((it) => it?.Name).filter(Boolean))],
+    [fruitRecords],
+  );
 
   // Open the picker on the "My Items" tab when the user has an inventory,
   // otherwise fall back to "All".
@@ -1388,7 +1410,17 @@ const HomeScreen = ({ selectedTheme, hideBanner = false }) => {
         numColumns={3}
         contentContainerStyle={styles.flatListContainer}
         columnWrapperStyle={styles.columnWrapper}
-        ListEmptyComponent={pickerTab === 'mine' ? renderMyItemsEmpty() : null}
+        ListEmptyComponent={pickerTab === 'mine' ? renderMyItemsEmpty() : (
+          debouncedSearch.trim() && pickerShowsCatalog ? (
+            <SearchEmptyState
+              query={debouncedSearch}
+              names={calcCatalogNames}
+              screen="calculator"
+              isDarkMode={isDarkMode}
+              onPickName={(name) => { setPickerTab('all'); setSearchText(name); }}
+            />
+          ) : null
+        )}
         initialNumToRender={12}
         maxToRenderPerBatch={9}
         windowSize={5}

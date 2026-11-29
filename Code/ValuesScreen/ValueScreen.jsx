@@ -1,5 +1,7 @@
 import useValueSearchTelemetry from '../Helper/useValueSearchTelemetry';
-import {matchesItemName} from '../Helper/itemSearch';
+import {matchesItemName, useAliasVersion} from '../Helper/itemSearch';
+import {reportSearchResults, reportSearchPick} from '../Helper/searchTelemetry';
+import SearchEmptyState from '../Helper/SearchEmptyState';
 import CatalogStatus from '../Helper/CatalogStatus';
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
@@ -29,6 +31,9 @@ import MyValueChangesCard from './MyValueChangesCard';
 
 const ValueScreen = ({ selectedTheme, fromChat, selectedFruits, setSelectedFruits, onRequestClose, fromSetting, ownedPets, setOwnedPets, wishlistPets, setWishlistPets, owned }) => {
   const [searchText, setSearchText] = useState('');
+  // A tapped "Did you mean" chip refills the (uncontrolled) search box by
+  // remounting it with that name.
+  const [searchSeed, setSearchSeed] = useState({ key: 0, text: '' });
   const [selectedFilter, setSelectedFilter] = useState('All');
   const [filterDropdownVisible, setFilterDropdownVisible] = useState(false);
   const { analytics, isAdmin, reload, theme, proGranted } = useGlobalState();
@@ -228,6 +233,9 @@ const ValueScreen = ({ selectedTheme, fromChat, selectedFruits, setSelectedFruit
   const closeDrawer = () => {
     setFilterDropdownVisible(false);
   };
+  // Remote alias lists (Spanish/Arabic/Portuguese names) can arrive after the
+  // first render; re-filter when they do.
+  const aliasVersion = useAliasVersion();
   useEffect(() => {
     if (!Array.isArray(valuesData) || valuesData.length === 0) {
       setFilteredData([]);
@@ -246,7 +254,7 @@ const ValueScreen = ({ selectedTheme, fromChat, selectedFruits, setSelectedFruit
     });
 
     setFilteredData(filtered);
-  }, [valuesData, searchText, selectedFilter]);
+  }, [aliasVersion, valuesData, searchText, selectedFilter]);
 
   useValueSearchTelemetry(searchText, filteredData.length, valuesData.length);
 
@@ -281,6 +289,19 @@ const ValueScreen = ({ selectedTheme, fromChat, selectedFruits, setSelectedFruit
     }
     return filteredData;
   }, [fromChat, chatSource, filteredData, ownedNameSet]);
+
+  // Missed searches feed the alias lists (searchTelemetry.js). Only the
+  // catalogue view counts; the chat "My Items" tab searches the player's own items.
+  const searchScreen = fromChat ? 'values_chat' : fromSetting ? 'values_mystuff' : 'values';
+  const showingMine = fromChat && chatSource === 'mine';
+  useEffect(() => {
+    if (showingMine || !valuesData.length) return;
+    reportSearchResults(searchScreen, searchText, filteredData.length);
+  }, [searchText, filteredData.length, valuesData.length, searchScreen, showingMine]);
+  const catalogNames = useMemo(
+    () => valuesData.map((it) => it?.name).filter(Boolean),
+    [valuesData],
+  );
   // const EditFruitModal = () => (
   //   <Modal visible={isModalVisible} transparent={true} animationType="slide">
   //     <View style={styles.modalContainer}>
@@ -356,6 +377,7 @@ const ValueScreen = ({ selectedTheme, fromChat, selectedFruits, setSelectedFruit
   );
   const handlePress = (item, type) => {
     // console.log(type)
+    if (searchText) reportSearchPick(searchScreen, item.name, searchText);
     const fruitObj = {
       // Name: item.Name ?? item.name,
       name: item.name,
@@ -664,6 +686,8 @@ const ValueScreen = ({ selectedTheme, fromChat, selectedFruits, setSelectedFruit
 
           <View style={styles.searchFilterContainer}>
             <TextInput
+              key={searchSeed.key}
+              defaultValue={searchSeed.text}
               style={styles.searchInput}
               placeholder={t('value.search_placeholder')}
               placeholderTextColor="#888"
@@ -745,6 +769,17 @@ const ValueScreen = ({ selectedTheme, fromChat, selectedFruits, setSelectedFruit
                 <Text style={styles.filterText}>{t('home.picker_browse_all')}</Text>
               </TouchableOpacity>
             </View>
+          ) : searchText.trim() ? (
+            <SearchEmptyState
+              query={searchText}
+              names={catalogNames}
+              screen={searchScreen}
+              isDarkMode={isDarkMode}
+              onPickName={(name) => {
+                setSearchSeed((prev) => ({ key: prev.key + 1, text: name }));
+                setSearchText(name);
+              }}
+            />
           ) : (
             <Text style={[styles.description, { textAlign: 'center', marginTop: 20, color: 'gray' }]}>
               {t("value.no_results")}

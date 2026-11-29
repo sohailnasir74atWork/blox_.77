@@ -88,6 +88,7 @@ import { launchImageLibrary } from 'react-native-image-picker';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 // Avatars upload through the server (uploadImage); the app holds no storage key.
 import { uploadImage, UPLOAD_KIND } from '../Helper/imageUpload';
+import { isMatch } from '../Helper/itemSearch';
 
 // Glossy row tiles from scripts/app-icons/make-icons.mjs (same 28 pt box the
 // padded font icons used).
@@ -658,7 +659,7 @@ export default function SettingsScreen({ selectedTheme }) {
     return avatarOptions.filter(opt => {
       // Always keep default icons
       if (opt.type === 'default') return true;
-      return opt.name?.toLowerCase().includes(q);
+      return isMatch(opt.name, q);
     });
   }, [avatarSearch, avatarOptions]);
   const handlePickAndUploadAvatar = useCallback(async () => {

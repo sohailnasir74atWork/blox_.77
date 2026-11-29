@@ -1,4 +1,10 @@
 {
+  "search": {
+    "no_match_title": "Walang tugma para sa “{{q}}”",
+    "english_hint": "Nasa English ang mga pangalan ng item dito. Subukan ang English na pangalan, o pumili ng isa sa ibaba.",
+    "did_you_mean": "Ito ba ang ibig mong sabihin",
+    "popular": "Sikat"
+  },
   "market": {
     "updated_now": "Kaka-update lang",
     "updated_hours": "Na-update {{n}} oras ang nakalipas",

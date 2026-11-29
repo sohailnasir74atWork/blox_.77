@@ -28,6 +28,7 @@ import { getThemeColors } from '../Helper/themeColors';
 import ScreenBottomBanner from '../Ads/ScreenBottomBanner';
 import SubscriptionScreen from '../SettingScreen/OfferWall';
 import { trackGrowthEvent } from '../Helper/growthAnalytics';
+import { isMatch } from '../Helper/itemSearch';
 import { bloxOfferImageUrl, bloxFormatValue } from '../Helper/counterOfferBlox';
 import {
   FREE_ROWS, FREE_VALUE_ROWS, MIN_TRADES, fairPct, askedInTrades, hardToFind, easyToFind,
@@ -166,7 +167,7 @@ const AnalyticsScreen = () => {
   const suggestions = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (q.length < 2) return [];
-    return catalog.filter((i) => i.name.toLowerCase().includes(q)).slice(0, 6);
+    return catalog.filter((i) => isMatch(i.name, q)).slice(0, 6);
   }, [query, catalog]);
   const pickFruit = (item) => {
     setQuery('');

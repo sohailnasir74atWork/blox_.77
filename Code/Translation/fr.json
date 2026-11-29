@@ -1,4 +1,10 @@
 {
+    "search": {
+        "no_match_title": "Aucun résultat pour « {{q}} »",
+        "english_hint": "Les noms des objets sont en anglais. Essaie le nom anglais ou choisis-en un ci-dessous.",
+        "did_you_mean": "Vouliez-vous dire",
+        "popular": "Populaires"
+    },
     "market": {
         "updated_now": "Mis à jour à l'instant",
         "updated_hours": "Mis à jour il y a {{n}} h",

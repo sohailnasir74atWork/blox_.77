@@ -29,7 +29,7 @@ import useIsAdFree from '../Ads/useIsAdFree';
 import RewardedAdManager from '../Ads/RewardedAdManager';
 import InterstitialAdManager from '../Ads/IntAd';
 import { trackGrowthEvent } from '../Helper/growthAnalytics';
-import { matchesItemName } from '../Helper/itemSearch';
+import { matchesItemName, useAliasVersion } from '../Helper/itemSearch';
 import { bloxOfferImageUrl, bloxFormatValue } from '../Helper/counterOfferBlox';
 import { addXP } from '../Engagement/xpUtils';
 import { requestCalc, CALC_REQUEST } from '../Homescreen/calcRequests';
@@ -169,7 +169,12 @@ const ValueGuessScreen = () => {
 
   const seeValues = () => { requestCalc(CALC_REQUEST.VALUES); nav.navigate('Home', { screen: 'Calculator' }); };
 
-  const options = useMemo(() => pool.filter((f) => !game.guesses.includes(f.name) && matchesItemName(f.name, query)), [pool, game.guesses, query]);
+  const aliasVersion = useAliasVersion();
+  const options = useMemo(
+    () => pool.filter((f) => !game.guesses.includes(f.name) && matchesItemName(f.name, query)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- aliasVersion: re-filter when alias lists arrive
+    [aliasVersion, pool, game.guesses, query],
+  );
   const triesLeft = maxTries - game.guesses.length;
   const streakNow = streak.lastDay === today || streak.lastDay === dayKey(Date.now() - 864e5) ? streak.count : 0;
   const offerSave = !game.done && canSaveStreak(streak, today);
