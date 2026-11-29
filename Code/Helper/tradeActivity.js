@@ -4,7 +4,7 @@
 // Reads ONE Firestore document, trade_activity/current, written once a day by
 // functions/tradeActivity.js (per-day totals of ads offering / wanting each
 // fruit, summed over the last 7 finished days; Blox keys are `n|name` / `p|name`). Read lazily — only when an item sheet opens — and kept on the
-// device for 24 h (MMKV), so a player costs at most 1 read a day.
+// device for 3 days (MMKV), so a player costs at most 1 read every 3 days.
 //
 // itemKey() MUST match functions/tradeActivityLogic.js itemKey(): lowercase,
 // collapsed spaces, `${type}|${name}`. __tests__/tradeActivity.test.js pins it.
@@ -17,7 +17,7 @@ try {
 } catch (_) {}
 
 const CACHE_KEY = 'tradeActivity.v1';
-const CACHE_MS = 24 * 60 * 60 * 1000; // owner 2026-11-29: keep cost low
+const CACHE_MS = 3 * 24 * 60 * 60 * 1000; // 3 days — owner 2026-11-29: keep cost low (was 24 h)
 // Below this many players (offering + wanting) the block stays hidden: a
 // "1 player wants it" line is noise, not information.
 export const MIN_PLAYERS = 3;

@@ -20,7 +20,7 @@ const {
  *      (~24k reads, once). Day 7 is never backfilled: trades older than 7 days
  *      are being deleted (cleanupOldContent), so it could be half empty.
  *   2. Read the last 14 day documents (14 reads) and write `trade_activity/current`
- *      — the one document the app reads (~5 KB), at most once a day per device,
+ *      — the one document the app reads (~5 KB), at most once every 3 days per device,
  *      only when someone opens a calculator slot.
  *   3. Delete day documents older than 21 days.
  *
