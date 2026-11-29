@@ -34,6 +34,8 @@
 const functions = require('firebase-functions/v1');
 const admin = require('firebase-admin');
 const { createClient } = require('@supabase/supabase-js');
+const { langOf } = require('./_pushLang');
+const { groupMessageT: T } = require('./_pushTexts');
 
 if (!admin.apps.length) admin.initializeApp();
 
@@ -72,12 +74,14 @@ function validateWebhookOr401(req, res) {
 }
 
 // --- Body preview text -----------------------------------------------
-function previewFor(r) {
+// The chat text as typed (never translated), else a fixed preview in the
+// recipient's language (_pushTexts.js; 'en' = the old English strings).
+function previewFor(r, lang = 'en') {
   if (r.text && String(r.text).trim()) return r.text;
-  if (r.image_url) return '📷 Photo';
-  if (Array.isArray(r.fruits) && r.fruits.length > 0) return `🐾 Sent ${r.fruits.length} pet(s)`;
-  if (r.gif) return '✨ Sent a sticker'; // 050 sticker column
-  return 'New message';
+  if (r.image_url) return T(lang, 'photo');
+  if (Array.isArray(r.fruits) && r.fruits.length > 0) return T(lang, 'pets', { count: r.fruits.length });
+  if (r.gif) return T(lang, 'sticker'); // 050 sticker column
+  return T(lang, 'newMessage');
 }
 
 const RUN_OPTIONS = {
@@ -190,29 +194,42 @@ exports.notifyPrivateMessage = functions
 const TOKEN_TTL_MS = 10 * 60 * 1000;
 const TOKEN_CACHE_MAX = 5000;
 const ACTIVITY_WRITE_EVERY_MS = 60 * 60 * 1000;
-const _tokenCache = new Map(); // uid → { token | null, at }
+const _tokenCache = new Map(); // uid → { token | null, lang, at }
 
-// fcmTokens for `uids`, cached per instance for TOKEN_TTL_MS.
-async function tokensFor(uids, { rtdb, now, cache }) {
+// fcmTokens for `uids`, cached per instance for TOKEN_TTL_MS. The player's app
+// language (users/{uid}/lang) is read in parallel with the token and cached in
+// the same entry, so a busy group re-reads neither; when `langs` is passed it
+// is filled uid → language for every uid that has a token.
+async function tokensFor(uids, { rtdb, now, cache, langs }) {
   const out = new Map();
   const miss = [];
   for (const uid of uids) {
     const c = cache.get(uid);
     if (c && now - c.at < TOKEN_TTL_MS) {
-      if (c.token) out.set(uid, c.token);
+      if (c.token) {
+        out.set(uid, c.token);
+        if (langs) langs.set(uid, c.lang || 'en');
+      }
     } else {
       miss.push(uid);
     }
   }
   if (cache.size + miss.length > TOKEN_CACHE_MAX) cache.clear();
   const snaps = await Promise.all(
-    miss.map((uid) => rtdb.ref(`/users/${uid}/fcmToken`).once('value').catch(() => null)),
+    miss.map((uid) => Promise.all([
+      rtdb.ref(`/users/${uid}/fcmToken`).once('value').catch(() => null),
+      langOf(uid, rtdb), // never throws → 'en'
+    ])),
   );
   miss.forEach((uid, i) => {
-    const v = snaps[i]?.val?.();
+    const [snap, lang] = snaps[i];
+    const v = snap?.val?.();
     const token = typeof v === 'string' && v ? v : null;
-    cache.set(uid, { token, at: now });
-    if (token) out.set(uid, token);
+    cache.set(uid, { token, lang, at: now });
+    if (token) {
+      out.set(uid, token);
+      if (langs) langs.set(uid, lang);
+    }
   });
   return out;
 }
@@ -221,7 +238,7 @@ async function handleGroupPush(record, deps) {
   const { firestore, rtdb, supabase, messaging, now = Date.now(), cache = _tokenCache } = deps;
   const groupId = record.group_id;
   const senderId = record.sender_id;
-  const senderName = record.sender_name || 'Someone';
+  const senderName = record.sender_name; // fallback is per language below
   if (!groupId || !senderId) return 'Skipped: missing group/sender';
 
   const groupSnap = await firestore.doc(`groups/${groupId}`).get();
@@ -261,7 +278,7 @@ async function handleGroupPush(record, deps) {
   }
 
   const mutedSet = new Set();
-  let groupName = 'Group Chat';
+  let groupName = null; // fallback is per language below
   for (const r of metaResult?.data || []) {
     if (r.muted) mutedSet.add(r.user_id);
     if (r.group_name) groupName = r.group_name;
@@ -270,17 +287,27 @@ async function handleGroupPush(record, deps) {
   const wanted = memberIds.filter((id) => !mutedSet.has(id) && activeMap[id] !== true);
   if (wanted.length === 0) return 'Skipped: all muted or active in chat';
 
-  const tokens = await tokensFor(wanted, { rtdb, now, cache });
-  const preview = previewFor(record);
+  const langs = new Map();
+  const tokens = await tokensFor(wanted, { rtdb, now, cache, langs });
+  // Title/body built once per language; names, group name and text untouched.
+  const textByLang = new Map();
+  const textFor = (lang) => {
+    if (!textByLang.has(lang)) {
+      textByLang.set(lang, {
+        title: `${senderName || T(lang, 'someone')} • ${groupName || T(lang, 'groupChat')}`,
+        body: previewFor(record, lang),
+      });
+    }
+    return textByLang.get(lang);
+  };
   const collapseId = String(groupId).slice(0, 64);
   const sendTo = wanted.filter((uid) => tokens.has(uid));
+  // sendEach already carries one notification per token, so every message
+  // gets its own player's language inside the same 500-message batches.
   const messages = sendTo.map((uid) => {
     return {
       token: tokens.get(uid),
-      notification: {
-        title: `${senderName} • ${groupName}`,
-        body: preview,
-      },
+      notification: { ...textFor(langs.get(uid) || 'en') },
       data: {
         type: 'group_message',
         groupId: String(groupId),
@@ -333,4 +360,4 @@ exports.notifyGroupNewMessage = functions
     }
   });
 
-exports._internal = { handleGroupPush, tokensFor };
+exports._internal = { handleGroupPush, tokensFor, previewFor };

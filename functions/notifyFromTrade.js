@@ -2,8 +2,18 @@
 // This reduces data download from ~18 MB per trade to ~1 MB (95% reduction)
 const functions = require('firebase-functions/v1');
 const admin = require('firebase-admin');
+const { langOf } = require('./_pushLang');
+const { tradeMatchT: T } = require('./_pushTexts');
 
 if (!admin.apps.length) admin.initializeApp();
+
+// Push text in the player's language. Item names stay as they are.
+// lang 'en' gives exactly the old English strings.
+const buildTradeMatchNotification = (messageType, namesString, lang = 'en') => ({
+  title: messageType === 'buy' ? T(lang, 'buyTitle') : T(lang, 'sellTitle'),
+  body: T(lang, messageType === 'buy' ? 'buyBody' : 'sellBody', { items: namesString }),
+});
+
 exports.notifyFromTrade = functions.firestore
   .document('trades_new/{tradeId}')
   .onCreate(async (snap, context) => {
@@ -61,7 +71,11 @@ exports.notifyFromTrade = functions.firestore
 
       for (const [userId, matchedItemNames] of matchedUsers) {
         try {
-          const fcmSnap = await db.ref(`/users/${userId}/fcmToken`).once('value');
+          // Language read in parallel with the token (langOf never throws → 'en').
+          const [fcmSnap, lang] = await Promise.all([
+            db.ref(`/users/${userId}/fcmToken`).once('value'),
+            langOf(userId, db),
+          ]);
           const fcmToken = fcmSnap.val();
 
           if (!fcmToken) {
@@ -71,10 +85,7 @@ exports.notifyFromTrade = functions.firestore
 
           const namesString = matchedItemNames.join(', ');
           const notification = {
-            notification: {
-              title: messageType === 'buy' ? 'Items Available to Buy!' : 'Someone Needs Your Items!',
-              body: `🔥 Wow! ${namesString} matched and available for ${messageType === 'buy' ? 'buy' : 'sell'} now! Check trades.`
-            },
+            notification: buildTradeMatchNotification(messageType, namesString, lang),
             data: {
               tradeId,
               type: messageType
@@ -119,3 +130,5 @@ exports.notifyFromTrade = functions.firestore
     return null;
   });
 
+// Exposed for tests.
+exports._internals = { buildTradeMatchNotification };
