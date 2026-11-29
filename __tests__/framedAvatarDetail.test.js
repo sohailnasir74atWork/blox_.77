@@ -1,5 +1,5 @@
-// FramedAvatar level of detail (2026-11-29, speed first): small list avatars
-// draw ring + glow only; large ones and forceDetail previews keep the art.
+// FramedAvatar: every avatar draws the full frame (owner 2026-11-29: won
+// frames must show in chat). The light ring is opt-in only (lightBelow).
 jest.mock('react-native-svg', () => {
   const React = require('react');
   const mk = (n) => (p) => React.createElement(n, p, p.children);
@@ -26,12 +26,10 @@ const count = (props) => {
   return tree.root.findAll((x) => typeof x.type === 'string' && x.type.startsWith('svg_')).length;
 };
 
-test('a 28 px chat avatar draws the light frame', () => {
-  expect(count({ avatarSize: 28 })).toBeLessThanOrEqual(30);
+test('a 28 px chat avatar draws the full frame, same as the profile', () => {
+  expect(count({ avatarSize: 28 })).toBe(count({ avatarSize: 72 }));
 });
 
-test('hero sizes and forceDetail previews keep the full art', () => {
-  const light = count({ avatarSize: 28 });
-  expect(count({ avatarSize: 72 })).toBeGreaterThan(light * 3);
-  expect(count({ avatarSize: 28, forceDetail: true })).toBeGreaterThan(light * 3);
+test('the light ring only when a screen asks for it', () => {
+  expect(count({ avatarSize: 28, lightBelow: 54 })).toBeLessThan(count({ avatarSize: 28 }) / 3);
 });

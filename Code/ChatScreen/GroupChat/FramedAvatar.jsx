@@ -31,15 +31,11 @@ import Svg, {
 //  These create the actual artwork that makes frames look premium
 // ════════════════════════════════════════════════════════════
 
-// ── Level-of-detail threshold (2026-11-29, speed first — owner) ──
-// Ornate decorations (crowns, gems, wings, flames…) only render on avatars
-// at/above this size: profile card (56), drawer (72), badge showcase (96),
-// cosmetics previews. Chat rows, inbox, trade ads and headers are smaller and
-// draw just the ring + glow: measured 21 SVG elements per avatar instead of
-// 77 on average (up to 131) at 28 px, where the ornaments are barely visible
-// anyway. Same rule and number as Adopt Me / MM2 FramedAvatar.
-// Pass forceDetail for a small preview that must show the art (catalog grid).
-const FRAME_FULL_DETAIL_MIN = 54;
+// ── Level of detail: OFF by owner decision (2026-11-29) ──
+// Frames are won and shown off, so every avatar — chat rows included — draws
+// the full frame. (A 54 px cut-off was tried in 44b4010 and reverted: other
+// players saw only the colour ring.) Speed work must keep the look identical.
+// lightBelow is kept as an opt-in prop for a future screen that wants it.
 
 /**
  * Crown decoration — sits on top of the avatar
@@ -642,6 +638,7 @@ const FramedAvatar = ({
   avatarSize = 72,
   isOnline,
   forceDetail = false,
+  lightBelow = 0,
 }) => {
   const c = getThemeColors(isDarkMode);
   const instanceId = useMemo(() => `fa-${++_framedAvatarIdCounter}`, []);
@@ -688,8 +685,8 @@ const FramedAvatar = ({
   // ── Level of detail: ornate decorations on large (hero) avatars only.
   //    Below the threshold: ring + glow, and none of the padding the
   //    decorations need, so a small framed avatar keeps a plain one's
-  //    footprint and long lists stay light. See FRAME_FULL_DETAIL_MIN.
-  const showDecor = forceDetail || avatarSize >= FRAME_FULL_DETAIL_MIN;
+  //    footprint. Off by default (owner): see lightBelow above.
+  const showDecor = forceDetail || !lightBelow || avatarSize >= lightBelow;
   const activeDecor = showDecor ? (def.decorations || []) : [];
 
   // ── Scale factor for decorations (1 = 72px avatar) ──
