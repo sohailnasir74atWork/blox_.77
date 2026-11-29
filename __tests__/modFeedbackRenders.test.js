@@ -12,8 +12,9 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key, o) => (o && o.count !== undefined ? `${key}:${o.count}` : key), i18n: { language: 'en' } }),
 }));
 let mockRoute = { params: {} };
+const mockNavigate = jest.fn();
 jest.mock('@react-navigation/native', () => ({
-  useNavigation: () => ({ navigate: jest.fn(), goBack: jest.fn() }),
+  useNavigation: () => ({ navigate: mockNavigate, goBack: jest.fn() }),
   useRoute: () => mockRoute,
   useFocusEffect: (cb) => { require('react').useEffect(cb, [cb]); },
 }));
@@ -123,6 +124,29 @@ describe('ModFeedbackScreen', () => {
     expect(t).toContain('mod_feedback.dispute');
     expect(t).not.toContain('mod_feedback.thank');
     expect(t).not.toContain('mod_feedback.write_btn');
+  });
+
+  const chatBtns = (r) => r.root.findAll((x) => x.props && x.props.accessibilityLabel === 'chat.start_chat' && x.props.onPress);
+
+  test('player: 💬 opens a private chat with the mod (same params as the Mods list)', async () => {
+    mockUser = { id: 'P1' };
+    mockRoute = { params: { mod: { uid: 'M1', displayName: 'Mod One', avatar: 'a.png', role: 'mod' } } };
+    mf.listNotes.mockResolvedValue(page);
+    mockNavigate.mockReset();
+    const r = await render(<ModFeedbackScreen />);
+    const btns = chatBtns(r);
+    expect(btns.length).toBeGreaterThan(0);
+    ReactTestRenderer.act(() => { btns[0].props.onPress(); });
+    expect(mockNavigate).toHaveBeenCalledWith('PrivateChatRoot', {
+      selectedUser: { senderId: 'M1', sender: 'Mod One', avatar: 'a.png' },
+    });
+  });
+
+  test('no 💬 on your own page', async () => {
+    mockUser = { id: 'M1' };
+    mf.listNotes.mockResolvedValue({ ...page, isSelf: true });
+    const r = await render(<ModFeedbackScreen />);
+    expect(chatBtns(r)).toHaveLength(0);
   });
 });
 

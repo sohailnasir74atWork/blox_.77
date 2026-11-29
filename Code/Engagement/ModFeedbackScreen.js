@@ -6,7 +6,8 @@
  * can thank the mod, leave or edit a thank-you note (an admin approves it
  * first), send private feedback only admins read, or report a note. The mod
  * reading their own page sees their monthly summary and can dispute a note.
- * Nobody sees a score.
+ * Nobody sees a score. A 💬 button next to Thank opens a private chat with
+ * the mod (hidden on your own page).
  *
  * Data: Helper/modFeedback.js → supabase/065_mod_feedback.sql. One read
  * when the screen opens; nothing realtime.
@@ -238,6 +239,26 @@ const ModFeedbackScreen = () => {
     return true;
   }, [user?.id, t]);
 
+  // Same route + params as the Mods list's chat (ModsScreen
+  // handleStartChatFromDrawer). Signed out: the list's sign-in prompt.
+  const onChat = useCallback(() => {
+    if (!user?.id) {
+      Alert.alert(t('engagement.mods_screen.sign_in_title'), t('engagement.mods_screen.sign_in_profile'));
+      return;
+    }
+    try {
+      navigation.navigate('PrivateChatRoot', {
+        selectedUser: {
+          senderId: mod.uid,
+          sender: mod.displayName,
+          avatar: mod.avatar,
+        },
+      });
+    } catch (e) {
+      console.warn('[ModFeedbackScreen] Chat navigation failed:', e?.message);
+    }
+  }, [user?.id, t, navigation, mod.uid, mod.displayName, mod.avatar]);
+
   const onThank = useCallback(async () => {
     if (needSignIn() || thanked || thanking) return;
     setThanking(true);
@@ -334,6 +355,18 @@ const ModFeedbackScreen = () => {
             </Text>
           </View>
         </View>
+        {!isSelf && !(user?.id && user.id === mod.uid) && (
+          <TouchableOpacity
+            onPress={onChat}
+            style={styles.chatBtn}
+            activeOpacity={0.6}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={t('chat.start_chat')}
+          >
+            <FontAwesome name="comment" size={14} color={roleMeta.color} solid />
+          </TouchableOpacity>
+        )}
         {!isSelf && (
           <TouchableOpacity
             onPress={onThank}
@@ -484,6 +517,8 @@ const styles = StyleSheet.create({
   roleText: { fontSize: 11, fontWeight: '700' },
   thankBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 38, borderRadius: 12, minWidth: 80, justifyContent: 'center' },
   thankText: { fontSize: 13, fontWeight: '800' },
+  // Same as ModsScreen chatBtn.
+  chatBtn: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(59,130,246,0.08)', marginRight: -4 },
 
   section: { padding: 14, borderRadius: 16, marginBottom: 10 },
   sectionTitle: { fontSize: 14, fontWeight: '800', marginBottom: 10 },
