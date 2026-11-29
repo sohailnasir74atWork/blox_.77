@@ -30,6 +30,9 @@ import { BirthdayCake } from '../../Birthdays/BirthdayBits';
 import { getSafeTextColor, RainbowText, isMultiColorText, getMultiColorPalette } from '../../Helper/contrastHelper';
 import { StickerImage } from '../Stickers/StickerPicker';
 
+// Stable object (a new one each render would reset the native setting).
+const GROUP_LIST_KEEP_POSITION = { minIndexForVisible: 0, autoscrollToTopThreshold: 100 };
+
 const GroupMessageList = ({
   messages,
   userId,
@@ -581,6 +584,11 @@ const GroupMessageList = ({
       renderItem={renderMessage}
       keyExtractor={keyExtractor}
       inverted={true} // ✅ Latest messages at bottom
+      // Keep the reader's place: without this a new message (index 0 of the
+      // inverted list) or a row that grows when its sender's details load
+      // pushed the whole list, so the chat jumped while reading. Within ~100px
+      // of the newest message it still follows new messages.
+      maintainVisibleContentPosition={GROUP_LIST_KEEP_POSITION}
       style={messageListStyles}
       contentContainerStyle={messageListContentStyles}
       extraData={`${highlightedMessageId}-${profileCacheVersion}`} // Re-render on highlight / roles loaded
