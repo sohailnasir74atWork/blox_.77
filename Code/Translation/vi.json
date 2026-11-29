@@ -1,4 +1,10 @@
 {
+  "search": {
+    "no_match_title": "Không tìm thấy “{{q}}”",
+    "english_hint": "Tên vật phẩm ở đây bằng tiếng Anh. Hãy thử tên tiếng Anh hoặc chọn một mục bên dưới.",
+    "did_you_mean": "Có phải bạn muốn tìm",
+    "popular": "Phổ biến"
+  },
   "market": {
     "updated_now": "Vừa cập nhật",
     "updated_hours": "Cập nhật {{n}} giờ trước",

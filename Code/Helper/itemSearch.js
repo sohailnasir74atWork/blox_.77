@@ -1,5 +1,16 @@
-// Search aliases only; canonical names/IDs and trading values never change.
-const aliases = {
+// Item search for every picker in the app. The matching itself lives in
+// searchCore.js (shared with the website and the alias pipeline); this file
+// adds the lists: small built-in Russian and Japanese lists that work offline,
+// plus the remote lists from the CDN (searchRemote.js) for the phone's languages.
+// Canonical names, ids and trading values never change: aliases only decide
+// which items a search shows.
+import {useEffect, useState} from 'react';
+import * as core from './searchCore';
+import {initSearchRemote, subscribeSearchLists} from './searchRemote';
+
+// Built-in Russian aliases, kept as the offline fallback.
+// Whole English names / words -> Russian. Remote lists add to these.
+const builtinRu = {
   'frost dragon': ['ледяной дракон', 'морозный дракон', 'фрост дракон'],
   'shadow dragon': ['теневой дракон', 'шадоу дракон'],
   'bat dragon': ['дракон летучая мышь', 'бэт дракон'],
@@ -33,7 +44,7 @@ const aliases = {
   'portal': ['портал'], 'rumble': ['грохот'], 'spirit': ['дух'],
 };
 
-// Japanese: katakana names players type (plus a few kanji and pre-rename names).
+// Built-in Japanese: katakana names players type (plus a few kanji and pre-rename names).
 const jaAliases = {
   'west dragon': ['ウエストドラゴン', 'ウェストドラゴン', '西ドラゴン'],
   'east dragon': ['イーストドラゴン', '東ドラゴン'],
@@ -50,30 +61,47 @@ const jaAliases = {
   'smoke': ['スモーク', '煙'], 'bomb': ['ボム', '爆弾'], 'spring': ['スプリング', 'バネ'], 'blade': ['ブレード', 'チョップ'],
   'spin': ['スピン'], 'rocket': ['ロケット'], 'permanent': ['パーマネント', '永久'],
 };
-for (const [english, names] of Object.entries(jaAliases)) {
-  aliases[english] = [...(aliases[english] || []), ...names];
-}
-
-// NFKC folds full-width/half-width forms; hiragana is folded to katakana so
-// "きつね" finds キツネ.
-const normalize = value => String(value || '')
-  .normalize('NFKC')
-  .toLowerCase()
-  .replace(/ё/g, 'е')
-  .replace(/[ぁ-ゖ]/g, ch => String.fromCharCode(ch.charCodeAt(0) + 0x60))
-  .trim();
-
-export const matchesItemName = (name, query, acronym = false) => {
-  const needle = normalize(query);
-  if (!needle) return true;
-  const canonical = normalize(name);
-  if (!canonical) return false;
-  if (canonical.includes(needle)) return true;
-  if (acronym && canonical.split(/[\s_-]+/).map(word => word[0] || '').join('').includes(needle)) return true;
-  // Whole English words avoid matching “cat” in an unrelated item name.
-  return Object.entries(aliases).some(([english, translations]) => {
-    const words = canonical.replace(/[-_]/g, ' ');
-    if (!(` ${words} `).includes(` ${english} `)) return false;
-    return translations.some(alias => normalize(alias).includes(needle));
-  });
+// Split into whole-name aliases and single-word aliases for the core format.
+const toList = (lang, map) => {
+  const n = {};
+  const w = {};
+  for (const [english, translations] of Object.entries(map)) {
+    (english.includes(' ') ? n : w)[english] = translations;
+  }
+  return {lang, n, w};
 };
+const BUILTIN = [toList('ru-builtin', builtinRu), toList('ja-builtin', jaAliases)];
+
+let remoteLists = [];
+const apply = () => core.setAliasLists([...BUILTIN, ...remoteLists]);
+apply();
+subscribeSearchLists(lists => {
+  remoteLists = lists;
+  apply();
+});
+// Not under jest: tests must not reach the CDN.
+if (!(typeof process !== 'undefined' && process.env && process.env.JEST_WORKER_ID)) initSearchRemote();
+
+// Hiragana is folded to katakana and full-width letters to ASCII by the core.
+// Half-width katakana ("ｱｲｽ", older Japanese keyboards) is not, so only a
+// query that has it goes through NFKC (once per keystroke, names never).
+const prep = query => {
+  const s = String(query == null ? '' : query);
+  return /[\uff61-\uff9f]/.test(s) ? s.normalize('NFKC') : s;
+};
+export const matchesItemName = (name, query, acronym = false) => core.matchesItemName(name, prep(query), acronym);
+// Item pickers: also match word initials ("tr" -> T-Rex).
+export const isMatch = (name, query) => core.matchesItemName(name, prep(query), true);
+export const matchHow = (name, query, acronym = false) => core.matchHow(name, prep(query), {acronym});
+export const suggestNames = (query, names, opts) => core.suggestNames(prep(query), names, opts);
+export const resolveAlias = (query, names) => core.resolveAlias(prep(query), names);
+export const safeTerm = core.safeTerm;
+export const getAliasVersion = core.getAliasVersion;
+
+// Re-render a filtered list once remote alias lists arrive (or change).
+// Returns a number to put in a useMemo dependency list.
+export function useAliasVersion() {
+  const [v, setV] = useState(core.getAliasVersion());
+  useEffect(() => subscribeSearchLists(() => setV(core.getAliasVersion())), []);
+  return v;
+}

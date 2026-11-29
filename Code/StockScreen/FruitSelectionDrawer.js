@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Modal,
   View,
@@ -17,6 +17,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import config from '../Helper/Environment';
 import { useGlobalState } from '../GlobelStats';
 import { useTranslation } from 'react-i18next';
+import { isMatch, useAliasVersion } from '../Helper/itemSearch';
+import { reportSearchResults, reportSearchPick } from '../Helper/searchTelemetry';
+import SearchEmptyState from '../Helper/SearchEmptyState';
 
 const FruitSelectionDrawer = ({ visible, onClose, onSelect, data, selectedTheme }) => {
   const [searchText, setSearchText] = useState('');
@@ -38,6 +41,7 @@ const FruitSelectionDrawer = ({ visible, onClose, onSelect, data, selectedTheme 
     } else {
       setSelectedItems([...selectedItems, item]);
     }
+    if (searchText) reportSearchPick('stock_alert', item.name, searchText);
     onSelect({ name: item.name });
   };
 
@@ -45,9 +49,19 @@ const FruitSelectionDrawer = ({ visible, onClose, onSelect, data, selectedTheme 
     setSearchText(text);
   };
 
-  const filteredData = data.filter((item) =>
-    item.name.toLowerCase().includes(searchText.toLowerCase())
+  // Re-filter when remote alias lists (Spanish/Arabic/Portuguese names) arrive.
+  const aliasVersion = useAliasVersion();
+  const filteredData = useMemo(
+    () => data.filter((item) => isMatch(item.name, searchText)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- aliasVersion: re-filter when alias lists arrive
+    [aliasVersion, data, searchText],
   );
+  const catalogNames = useMemo(() => data.map((item) => item?.name).filter(Boolean), [data]);
+  // Missed searches feed the alias lists (searchTelemetry.js).
+  useEffect(() => {
+    if (!visible || !data.length) return;
+    reportSearchResults('stock_alert', searchText, filteredData.length);
+  }, [visible, data.length, searchText, filteredData.length]);
 
   return (
     <Modal visible={visible} animationType="slide" transparent>
@@ -121,6 +135,15 @@ const FruitSelectionDrawer = ({ visible, onClose, onSelect, data, selectedTheme 
               </TouchableOpacity>
             );
           }}
+          ListEmptyComponent={searchText.trim() ? (
+            <SearchEmptyState
+              query={searchText}
+              names={catalogNames}
+              screen="stock_alert"
+              isDarkMode={isDarkMode}
+              onPickName={setSearchText}
+            />
+          ) : null}
           numColumns={3}
           contentContainerStyle={styles.flatListContainer}
           columnWrapperStyle={styles.columnWrapper}

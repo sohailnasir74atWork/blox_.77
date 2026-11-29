@@ -50,6 +50,7 @@ import { isUserOnline } from '../ChatScreen/utils';
 import { useHaptic } from '../Helper/HepticFeedBack';
 import { saveTrade, unsaveTrade, fetchSavedTradeRefs } from './tradeHelpers';
 import { normalizeTerm, tradeMatchesSearch } from './tradeSearch';
+import { resolveAlias } from '../Helper/itemSearch';
 import { requestCounterOffer } from '../CounterOffer/counterOffer';
 import { fetchAnalyticsData } from '../Helper/analyticsDataHelper';
 import { tradeHighlight, TONE_STYLE } from '../Helper/tradeAdvice';
@@ -187,6 +188,7 @@ const TradeList = ({ route }) => {
     const list = Array.isArray(data) ? data : Object.values(data || {});
     return new Set(list.map(e => normalizeTerm(e?.name)).filter(Boolean));
   }, [localState.data]);
+  const catalogNameList = useMemo(() => [...catalogNames], [catalogNames]);
   const navigation = useNavigation()
   const { theme, firestoreDB } = useGlobalState()
   const [isProStatus, setIsProStatus] = useState(localState.isPro || proGranted);
@@ -853,7 +855,9 @@ const TradeList = ({ route }) => {
 
     setIsSearching(true);
     try {
-      const searchTermLower = normalizeTerm(searchTerm);
+      // hasItemNames/wantsItemNames hold English names: a known local name
+      // ("dragón", alias lists in itemSearch.js) becomes that name. Same one query.
+      const searchTermLower = normalizeTerm(resolveAlias(searchTerm, catalogNameList) || searchTerm);
 
       // ✅ Get status filters
       const statusFilters = selectedFilters.filter(f => ['win', 'lose', 'fair'].includes(f));
@@ -958,7 +962,7 @@ const TradeList = ({ route }) => {
     } finally {
       setIsSearching(false);
     }
-  }, [searchQuery, searchInHas, searchInWants, selectedFilters, firestoreDB, searchLastDoc, catalogNames, searchPermOnly, searchOnlyThis]);
+  }, [searchQuery, searchInHas, searchInWants, selectedFilters, firestoreDB, searchLastDoc, catalogNames, catalogNameList, searchPermOnly, searchOnlyThis]);
 
   // Toggling a search filter re-runs the search that is on screen. Skips the
   // first render so it never searches on its own.

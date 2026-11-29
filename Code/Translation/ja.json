@@ -1,4 +1,10 @@
 {
+  "search": {
+    "no_match_title": "「{{q}}」に一致するものがありません",
+    "english_hint": "アイテム名は英語です。英語の名前で検索するか、下から選んでください。",
+    "did_you_mean": "もしかして",
+    "popular": "人気"
+  },
   "market": {
     "updated_now": "たった今更新",
     "updated_hours": "{{n}}時間前に更新",
