@@ -1482,7 +1482,18 @@
       "auto_off": "Tắt: chạm 🌐 trên tin nhắn để dịch.",
       "auto_pro_title": "Tự động dịch là tính năng Pro",
       "auto_pro_body": "Pro tự động dịch mọi tin nhắn sang ngôn ngữ của bạn. Bạn vẫn có thể chạm 🌐 trên bất kỳ tin nhắn nào để dịch.",
-      "tip": "Mẹo: chạm 🌐 dưới tin nhắn để dịch."
+      "tip": "Mẹo: chạm 🌐 dưới tin nhắn để dịch.",
+      "unlock_title": "Đã hết lượt dịch miễn phí",
+      "unlock_body": "Bạn đã dùng hết lượt dịch miễn phí. Xem một quảng cáo ngắn để mở thêm {{count}} lượt.",
+      "unlock_cap_body": "Bạn đã mở hết lượt dịch thêm của hôm nay. Nâng cấp Pro để có thêm, hoặc quay lại vào ngày mai.",
+      "unlock_info": "{{free}} lượt dịch miễn phí mỗi ngày, +{{count}} lượt cho mỗi quảng cáo ngắn.",
+      "unlock_watch": "Xem quảng cáo",
+      "unlock_loading": "Đang tải quảng cáo…",
+      "unlock_no_ad": "Hiện chưa có quảng cáo. Vui lòng thử lại sau một phút.",
+      "unlock_not_finished": "Quảng cáo đã bị đóng trước khi kết thúc nên chưa mở được lượt nào.",
+      "unlock_failed": "Không mở được lúc này. Vui lòng thử lại.",
+      "left_today": "Lượt dịch còn lại hôm nay: {{count}}",
+      "tip_free": "Mẹo: chạm 🌐 dưới tin nhắn để dịch. Mỗi ngày {{free}} lượt miễn phí, xem quảng cáo ngắn để có thêm {{count}} lượt."
     },
     "safe_chat": {
       "title": "Chat an toàn",

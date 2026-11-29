@@ -1482,7 +1482,18 @@
       "auto_off": "Nonaktif: ketuk 🌐 pada pesan untuk menerjemahkannya.",
       "auto_pro_title": "Terjemah otomatis adalah fitur Pro",
       "auto_pro_body": "Pro menerjemahkan setiap pesan ke bahasamu secara otomatis. Kamu tetap bisa mengetuk 🌐 pada pesan mana pun untuk menerjemahkannya.",
-      "tip": "Tips: ketuk 🌐 di bawah pesan untuk menerjemahkannya."
+      "tip": "Tips: ketuk 🌐 di bawah pesan untuk menerjemahkannya.",
+      "unlock_title": "Terjemahan gratis sudah habis",
+      "unlock_body": "Terjemahan gratismu sudah habis. Tonton iklan singkat untuk membuka {{count}} lagi.",
+      "unlock_cap_body": "Kamu sudah membuka semua terjemahan tambahan hari ini. Jadi Pro untuk lebih banyak, atau kembali besok.",
+      "unlock_info": "{{free}} terjemahan gratis per hari, +{{count}} untuk setiap iklan singkat.",
+      "unlock_watch": "Tonton iklan",
+      "unlock_loading": "Memuat iklan…",
+      "unlock_no_ad": "Belum ada iklan yang tersedia. Coba lagi sebentar lagi.",
+      "unlock_not_finished": "Iklan ditutup sebelum selesai, jadi tidak ada yang terbuka.",
+      "unlock_failed": "Gagal membuka sekarang. Coba lagi.",
+      "left_today": "Sisa terjemahan hari ini: {{count}}",
+      "tip_free": "Tips: ketuk 🌐 di bawah pesan untuk menerjemahkannya. {{free}} gratis per hari, dan iklan singkat membuka {{count}} lagi."
     },
     "safe_chat": {
       "title": "Chat Aman",

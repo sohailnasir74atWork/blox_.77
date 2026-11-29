@@ -1485,7 +1485,18 @@
       "auto_off": "Desligada: toque em 🌐 numa mensagem para traduzi-la.",
       "auto_pro_title": "A tradução automática é do Pro",
       "auto_pro_body": "O Pro traduz todas as mensagens para o seu idioma automaticamente. Você ainda pode tocar em 🌐 em qualquer mensagem para traduzir.",
-      "tip": "Dica: toque em 🌐 embaixo de uma mensagem para traduzi-la."
+      "tip": "Dica: toque em 🌐 embaixo de uma mensagem para traduzi-la.",
+      "unlock_title": "Traduções grátis esgotadas",
+      "unlock_body": "Você usou suas traduções grátis. Assista a um anúncio curto para liberar mais {{count}}.",
+      "unlock_cap_body": "Você já liberou todas as traduções extras de hoje. Vire Pro para ter mais ou volte amanhã.",
+      "unlock_info": "{{free}} traduções grátis por dia, +{{count}} a cada anúncio curto.",
+      "unlock_watch": "Assistir anúncio",
+      "unlock_loading": "Carregando anúncio…",
+      "unlock_no_ad": "Nenhum anúncio disponível agora. Tente de novo em um minuto.",
+      "unlock_not_finished": "O anúncio foi fechado antes do fim, então nada foi liberado.",
+      "unlock_failed": "Não deu para liberar agora. Tente de novo.",
+      "left_today": "Traduções restantes hoje: {{count}}",
+      "tip_free": "Dica: toque em 🌐 embaixo de uma mensagem para traduzi-la. {{free}} grátis por dia, e um anúncio curto libera mais {{count}}."
     },
     "safe_chat": {
       "title": "Chat seguro",
