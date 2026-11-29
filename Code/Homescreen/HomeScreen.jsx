@@ -443,6 +443,7 @@ const HomeScreen = ({ selectedTheme, hideBanner = false }) => {
             t("home.alert.success"),
             t('home.home_screen.trade_posted')
           );
+          maybeAskForReview('trade_posted');
         };
 
         setLastTradeTime(now);
