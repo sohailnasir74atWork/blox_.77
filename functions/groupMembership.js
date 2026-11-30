@@ -27,8 +27,8 @@
  *     inbox row and membership row removed) and the invitations / requests.
  *   - creatorDisplayName / creatorAvatar follow the owner (All groups tab).
  *
- * cleanupInactiveGroups — daily 03:30 UTC. A group with no message for 15
- *   days (3 days when it has 5 members or fewer, owner 2026-11-30) (counting from its creation when it never had one) is deleted
+ * cleanupInactiveGroups — daily 03:30 UTC. A group with no message for 7
+ *   days (3 days when it has 5 members or fewer; both owner 2026-11-30) (counting from its creation when it never had one) is deleted
  *   through the delete path above: messages, every inbox row, membership,
  *   invitations, join requests. Up to 200 a run. DRY RUN (counts in the log
  *   only) until Firestore server_config/groupCleanup has apply: true (set
@@ -70,9 +70,9 @@ const GROUP_ID_RE = /^[A-Za-z0-9_-]{1,200}$/;
 const STALE_EVENT_MS = 3 * 60 * 60 * 1000;     // stop retrying after this
 // Inactive-group cleanup (owner decision 2026-10-19: no message for 15 days → deleted).
 const DAY_MS = 24 * 60 * 60 * 1000;
-const DELETE_AFTER_QUIET_MS = 15 * DAY_MS;
+const DELETE_AFTER_QUIET_MS = 7 * DAY_MS; // was 15 until 2026-11-30 (owner)
 // Small groups (owner 2026-11-30): 5 members or fewer → deleted after 3 quiet
-// days. Counted from memberIds; a doc without memberIds keeps the 15 days.
+// days. Counted from memberIds; bigger groups or no memberIds → 7 days.
 const SMALL_GROUP_MAX_MEMBERS = 5;
 const SMALL_DELETE_AFTER_QUIET_MS = 3 * DAY_MS;
 const quietLimitFor = (memberIds) => {
@@ -388,7 +388,7 @@ async function lastMessageAt(sb, groupIds) {
   return out;
 }
 
-// Groups with no message for 15 days (3 days for 5 members or fewer). Activity = the newest of the newest
+// Groups with no message for 7 days (3 days for 5 members or fewer). Activity = the newest of the newest
 // message (group_messages), lastActivityAt, and when the group was created.
 // Firestore's lastMessageTimestamp is never written, so it isn't used.
 async function planGroupCleanup({ db, sb, now }) {

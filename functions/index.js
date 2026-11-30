@@ -129,7 +129,7 @@ exports.reconcileBanMirrors = bans.reconcileBanMirrors;
 const groups = require('./groupMembership');
 exports.onGroupWrite = groups.onGroupWrite;
 exports.groupSync = groups.groupSync;
-// Daily inactive-group cleanup: no message for 15 days → deleted (purged
+// Daily inactive-group cleanup: no message for 7 days (3 if ≤5 members) → deleted (purged
 // first, backup in groups_deleted). Dry run until server_config/groupCleanup.apply = true.
 exports.cleanupInactiveGroups = groups.cleanupInactiveGroups;
 

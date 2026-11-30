@@ -1,8 +1,8 @@
 // Inactive-group countdown on the group list (owner request 2026-10-25).
-// The server deletes a group after 15 days with no message (cleanupInactiveGroups,
+// The server deletes a group after 7 days with no message (3 if ≤5 members) (cleanupInactiveGroups,
 // daily 03:30 UTC) and keeps groups/{id}.lastActivityAt current; the message
 // push bumps it on every message (at most hourly), so the line goes away as
-// soon as someone texts. From day 7 of quiet the row shows
+// soon as someone texts. From day 3 of quiet (day 1 if small) the row shows
 // "Inactive · deleted in N days", down to "deleted today".
 import React, { useEffect, useState } from 'react';
 import { View, Text } from 'react-native';
@@ -11,8 +11,8 @@ import { useTranslation } from 'react-i18next';
 import { doc, getDoc } from '@react-native-firebase/firestore';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const WARN_AFTER_DAYS = 7;
-const DELETE_AFTER_DAYS = 15;
+const WARN_AFTER_DAYS = 3;
+const DELETE_AFTER_DAYS = 7; // was 15 until 2026-11-30
 // Groups of 5 members or fewer go after 3 quiet days (server rule 2026-11-30),
 // so their warning starts after 1 quiet day.
 const SMALL_GROUP_MAX_MEMBERS = 5;
@@ -22,7 +22,7 @@ const FETCH_TTL_MS = 10 * 60 * 1000;
 
 // Whole days left before the server deletes the group (0 = today), or null
 // when no warning is due. No lastActivityAt → no warning (never guess).
-// memberCount 1–5 → the small-group 3-day rule; 0/unknown → 15 days.
+// memberCount 1–5 → the small-group 3-day rule; others → 7 days.
 export const inactiveDaysLeft = (lastActivityAt, now = Date.now(), memberCount = 0) => {
   const at = Number(lastActivityAt);
   if (!Number.isFinite(at) || at <= 0) return null;

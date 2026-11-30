@@ -260,11 +260,11 @@ const invite = (g, from, to, extra = {}) => db.collection('group_invitations').a
   await gref(Q1).set({ ...base(Y), createdAt: ago(16) });                          // never a message, 16 days old
   await gref(Q2).set({ ...base(Y), createdAt: ago(3) });                           // new, no message yet
   await gref(Q3).set({ ...base(Y), createdAt: ago(100) }); sb.lastAt.set(Q3, iso(16)); // last message 16 days ago
-  await gref(Q4).set({ ...base(Y), createdAt: ago(100) }); sb.lastAt.set(Q4, iso(14)); // last message 14 days ago
+  await gref(Q4).set({ ...base(Y), createdAt: ago(100) }); sb.lastAt.set(Q4, iso(6)); // last message 6 days ago
   const Q5 = `q_nocreated_${RUN}`;
   await gref(Q5).set({ ...base(Y) });                                                // no createdAt → skipped
   const plan = await GM.planGroupCleanup(deps);
-  assert.ok(plan.delete.includes(Q1) && plan.delete.includes(Q3), 'quiet 15+ days → delete');
+  assert.ok(plan.delete.includes(Q1) && plan.delete.includes(Q3), 'quiet 7+ days → delete');
   assert.ok(!plan.delete.includes(Q2) && !plan.delete.includes(Q4), 'new or recently active → kept');
   assert.ok(!plan.delete.includes(Q5) && plan.noCreatedAt >= 1, 'no createdAt → skipped, not deleted');
   assert.ok(plan.delete.includes(Q6), 'small group quiet 4 days → delete');
