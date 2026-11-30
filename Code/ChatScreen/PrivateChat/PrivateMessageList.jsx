@@ -285,7 +285,7 @@ const PrivateMessageRow = memo(({
                 <View>
                   {/* No role tags here: the DM header already shows the other
                       user's roles. Group chat bubbles keep theirs. */}
-                  {/* 🌐 flip / Pro auto-translate (ChatScreen/translation). A
+                  {/* 🌐 tap to flip (ChatScreen/translation). A
                       counter-offer status reply and a template message are
                       already in the reader's language, so they are treated
                       like my own (no 🌐). */}

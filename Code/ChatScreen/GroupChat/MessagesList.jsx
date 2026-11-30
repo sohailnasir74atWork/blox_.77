@@ -208,7 +208,7 @@ const MessagesList = ({
 
   // console.log(messages)
 
-  // Translation: 🌐 under each bubble / Pro auto-translate (ChatScreen/translation,
+  // Translation: 🌐 under each bubble, tap only (ChatScreen/translation,
   // 2026-11-27); the Translate row left the long-press sheet.
 
   // Long-press opens the action sheet (reactions, copy, reply, translate,
@@ -521,7 +521,7 @@ const MessagesList = ({
 
                   {item.gif && <View><Image resizeMethod="resize" src={item.gif} style={{ height: 88, width: 88, resizeMode: 'contain' }} /></View>}
                   {item?.text && (
-                    // 🌐 flip / Pro auto-translate in place (ChatScreen/translation).
+                    // 🌐 tap to flip in place (ChatScreen/translation).
                     <TranslatableText source="community_chat" inlineGlobe
                       text={item.text}
                       isMine={item.senderId === user?.id}
