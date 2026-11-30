@@ -13,16 +13,26 @@ import { doc, getDoc } from '@react-native-firebase/firestore';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WARN_AFTER_DAYS = 7;
 const DELETE_AFTER_DAYS = 15;
+// Groups of 5 members or fewer go after 3 quiet days (server rule 2026-11-30),
+// so their warning starts after 1 quiet day.
+const SMALL_GROUP_MAX_MEMBERS = 5;
+const SMALL_WARN_AFTER_DAYS = 1;
+const SMALL_DELETE_AFTER_DAYS = 3;
 const FETCH_TTL_MS = 10 * 60 * 1000;
 
 // Whole days left before the server deletes the group (0 = today), or null
 // when no warning is due. No lastActivityAt → no warning (never guess).
-export const inactiveDaysLeft = (lastActivityAt, now = Date.now()) => {
+// memberCount 1–5 → the small-group 3-day rule; 0/unknown → 15 days.
+export const inactiveDaysLeft = (lastActivityAt, now = Date.now(), memberCount = 0) => {
   const at = Number(lastActivityAt);
   if (!Number.isFinite(at) || at <= 0) return null;
+  const n = Number(memberCount) || 0;
+  const small = n > 0 && n <= SMALL_GROUP_MAX_MEMBERS;
+  const warnAfter = small ? SMALL_WARN_AFTER_DAYS : WARN_AFTER_DAYS;
+  const deleteAfter = small ? SMALL_DELETE_AFTER_DAYS : DELETE_AFTER_DAYS;
   const quietDays = Math.floor((now - at) / DAY_MS);
-  if (quietDays < WARN_AFTER_DAYS) return null;
-  return Math.max(0, DELETE_AFTER_DAYS - 1 - quietDays);
+  if (quietDays < warnAfter) return null;
+  return Math.max(0, deleteAfter - 1 - quietDays);
 };
 
 // groupId → { at, fetchedAt }. Module-level so tab switches don't re-read.
@@ -62,9 +72,9 @@ export const useGroupsLastActivity = (firestoreDB, groupIds) => {
   return activity;
 };
 
-const InactiveGroupWarning = ({ lastActivityAt, isDarkMode, style }) => {
+const InactiveGroupWarning = ({ lastActivityAt, memberCount, isDarkMode, style }) => {
   const { t } = useTranslation();
-  const left = inactiveDaysLeft(lastActivityAt);
+  const left = inactiveDaysLeft(lastActivityAt, Date.now(), memberCount);
   if (left == null) return null;
 
   const urgent = left <= 3;

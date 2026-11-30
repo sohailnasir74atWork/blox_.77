@@ -721,6 +721,7 @@ const GroupsScreen = ({ groups = [], setGroups, groupsLoading = false }) => {
             </Text>
             <InactiveGroupWarning
               lastActivityAt={Math.max(groupActivity[groupId] || 0, Number(item.lastMessageTimestamp) || 0)}
+              memberCount={memberCount}
               isDarkMode={isDarkMode}
             />
           </View>
@@ -1534,7 +1535,7 @@ const GroupsScreen = ({ groups = [], setGroups, groupsLoading = false }) => {
                       }}>
                         {t('chat.groups_screen.member_count', { count: memberCount })}
                       </Text>
-                      <InactiveGroupWarning lastActivityAt={item.lastActivityAt} isDarkMode={isDarkMode} />
+                      <InactiveGroupWarning lastActivityAt={item.lastActivityAt} memberCount={memberCount} isDarkMode={isDarkMode} />
                     </View>
                     <View style={{ flexDirection: 'row', gap: 6, alignItems: 'flex-start', marginTop: 2 }}>
                       {isAlreadyJoined ? (
