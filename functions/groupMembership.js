@@ -28,7 +28,7 @@
  *   - creatorDisplayName / creatorAvatar follow the owner (All groups tab).
  *
  * cleanupInactiveGroups — daily 03:30 UTC. A group with no message for 15
- *   days (counting from its creation when it never had one) is deleted
+ *   days (3 days when it has 5 members or fewer, owner 2026-11-30) (counting from its creation when it never had one) is deleted
  *   through the delete path above: messages, every inbox row, membership,
  *   invitations, join requests. Up to 200 a run. DRY RUN (counts in the log
  *   only) until Firestore server_config/groupCleanup has apply: true (set
@@ -71,6 +71,14 @@ const STALE_EVENT_MS = 3 * 60 * 60 * 1000;     // stop retrying after this
 // Inactive-group cleanup (owner decision 2026-10-19: no message for 15 days → deleted).
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DELETE_AFTER_QUIET_MS = 15 * DAY_MS;
+// Small groups (owner 2026-11-30): 5 members or fewer → deleted after 3 quiet
+// days. Counted from memberIds; a doc without memberIds keeps the 15 days.
+const SMALL_GROUP_MAX_MEMBERS = 5;
+const SMALL_DELETE_AFTER_QUIET_MS = 3 * DAY_MS;
+const quietLimitFor = (memberIds) => {
+  const n = Array.isArray(memberIds) ? memberIds.length : 0;
+  return n > 0 && n <= SMALL_GROUP_MAX_MEMBERS ? SMALL_DELETE_AFTER_QUIET_MS : DELETE_AFTER_QUIET_MS;
+};
 const MAX_DELETE_PER_RUN = 200;
 const ACTIVITY_CHUNK = 300;                    // group ids per group_last_activity call
 
@@ -380,12 +388,12 @@ async function lastMessageAt(sb, groupIds) {
   return out;
 }
 
-// Groups with no message for 15 days. Activity = the newest of the newest
+// Groups with no message for 15 days (3 days for 5 members or fewer). Activity = the newest of the newest
 // message (group_messages), lastActivityAt, and when the group was created.
 // Firestore's lastMessageTimestamp is never written, so it isn't used.
 async function planGroupCleanup({ db, sb, now }) {
   const t = now();
-  const snap = await db.collection('groups').select('createdAt', 'lastActivityAt').get();
+  const snap = await db.collection('groups').select('createdAt', 'lastActivityAt', 'memberIds').get();
   const last = await lastMessageAt(sb, snap.docs.map((d) => d.id));
   const plan = { groups: snap.size, withMessages: last.size, delete: [], noCreatedAt: 0, activity: [] };
   for (const d of snap.docs) {
@@ -393,7 +401,7 @@ async function planGroupCleanup({ db, sb, now }) {
     if (!created) { plan.noCreatedAt += 1; continue; } // can't tell its age: skip
     const stored = Number(d.get('lastActivityAt')) || 0;
     const activity = Math.max(last.get(d.id) || 0, created, stored);
-    if (activity < t - DELETE_AFTER_QUIET_MS) plan.delete.push(d.id);
+    if (activity < t - quietLimitFor(d.get('memberIds'))) plan.delete.push(d.id);
     else if (activity - stored > 60 * 1000) plan.activity.push({ id: d.id, at: activity });
   }
   return plan;
@@ -434,14 +442,15 @@ async function runGroupCleanup(deps, opts = {}) {
     const created = millis(snap.get('createdAt'));
     const lastAt = (await lastMessageAt(sb, [id])).get(id) || 0;
     const stored = Number(snap.get('lastActivityAt')) || 0;
-    if (!created || Math.max(created, lastAt, stored) >= now() - DELETE_AFTER_QUIET_MS) {
+    const limit = quietLimitFor(snap.get('memberIds'));
+    if (!created || Math.max(created, lastAt, stored) >= now() - limit) {
       report.skipped += 1;
       continue;
     }
     // Backup, then purge the chat (messages, every inbox row, membership)
     // BEFORE the doc goes, so a failed delete trigger can't leave it behind.
     await db.collection('groups_deleted').doc(id)
-      .set({ group: snap.data(), reason: 'no_message_15_days', deletedAt: FieldValue.serverTimestamp() });
+      .set({ group: snap.data(), reason: `no_message_${Math.round(limit / DAY_MS)}_days`, deletedAt: FieldValue.serverTimestamp() });
     const { error } = await sb.rpc('purge_group_chat', { p_group_id: id });
     if (error) throw error;
     await sweepJoinDocs(db, id);
@@ -553,6 +562,8 @@ module.exports = {
     planGroupCleanup,
     runGroupCleanup,
     DELETE_AFTER_QUIET_MS,
+    SMALL_DELETE_AFTER_QUIET_MS,
+    quietLimitFor,
     MAX_GROUPS,
     MAX_GROUPS_STAFF,
     capFor,

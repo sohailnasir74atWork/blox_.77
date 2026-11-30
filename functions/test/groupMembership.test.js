@@ -251,7 +251,12 @@ const invite = (g, from, to, extra = {}) => db.collection('group_invitations').a
   const ago = (days) => admin.firestore.Timestamp.fromMillis(Date.now() - days * 864e5);
   const iso = (days) => new Date(Date.now() - days * 864e5).toISOString();
   const Q1 = `q_nomsg_old_${RUN}`, Q2 = `q_nomsg_new_${RUN}`, Q3 = `q_msg_old_${RUN}`, Q4 = `q_msg_new_${RUN}`;
-  const base = (owner) => ({ createdBy: owner, memberIds: [owner], name: 'q', isActive: true });
+  // Six members: the 15-day rule. Small groups (≤5) use 3 days, checked below.
+  const base = (owner) => ({ createdBy: owner, memberIds: [owner, U1, U2, U3, X, R], name: 'q', isActive: true });
+  const small = (owner) => ({ createdBy: owner, memberIds: [owner, U1], name: 'q', isActive: true });
+  const Q6 = `q_small_quiet_${RUN}`, Q7 = `q_small_new_${RUN}`;
+  await gref(Q6).set({ ...small(Y), createdAt: ago(100) }); sb.lastAt.set(Q6, iso(4)); // 2 members, quiet 4 days
+  await gref(Q7).set({ ...small(Y), createdAt: ago(100) }); sb.lastAt.set(Q7, iso(2)); // 2 members, quiet 2 days
   await gref(Q1).set({ ...base(Y), createdAt: ago(16) });                          // never a message, 16 days old
   await gref(Q2).set({ ...base(Y), createdAt: ago(3) });                           // new, no message yet
   await gref(Q3).set({ ...base(Y), createdAt: ago(100) }); sb.lastAt.set(Q3, iso(16)); // last message 16 days ago
@@ -262,6 +267,8 @@ const invite = (g, from, to, extra = {}) => db.collection('group_invitations').a
   assert.ok(plan.delete.includes(Q1) && plan.delete.includes(Q3), 'quiet 15+ days → delete');
   assert.ok(!plan.delete.includes(Q2) && !plan.delete.includes(Q4), 'new or recently active → kept');
   assert.ok(!plan.delete.includes(Q5) && plan.noCreatedAt >= 1, 'no createdAt → skipped, not deleted');
+  assert.ok(plan.delete.includes(Q6), 'small group quiet 4 days → delete');
+  assert.ok(!plan.delete.includes(Q7), 'small group quiet 2 days → kept');
   const dry = await GM.runGroupCleanup(deps); // no server_config doc → dry run
   assert.strictEqual(dry.mode, 'dry_run');
   assert.ok(dry.wouldDelete >= 2 && dry.deleted === undefined, 'dry run only counts');
@@ -272,6 +279,9 @@ const invite = (g, from, to, extra = {}) => db.collection('group_invitations').a
   assert.strictEqual(await data(Q1), null, 'no message ever, 16 days old → deleted');
   assert.strictEqual(await data(Q3), null, 'last message 16 days ago → deleted');
   assert.ok((await data(Q2)) !== null && (await data(Q4)) !== null && (await data(Q5)) !== null, 'new, active and undated groups kept');
+  assert.strictEqual(await data(Q6), null, 'small group quiet 4 days → deleted');
+  assert.ok((await data(Q7)) !== null, 'small group quiet 2 days kept');
+  assert.strictEqual((await db.collection('groups_deleted').doc(Q6).get()).get('reason'), 'no_message_3_days');
   assert.ok(sb.purged.includes(Q1) && sb.purged.includes(Q3), 'the job purges the chat itself, before deleting');
   const backupDoc = await db.collection('groups_deleted').doc(Q1).get();
   assert.ok(backupDoc.exists && backupDoc.get('group').name === 'q', 'backup kept in groups_deleted');
