@@ -538,7 +538,7 @@
    * (camera shot of a PC screen) that one is used.
    */
   function scan(px, w, h, templates) {
-    var src = px, slots = findSlots(px, w, h, false), photo = false;
+    var src = px, slots = findSlots(px, w, h, false), photo = false, plainSlots = slots;
     var norm = normalizeColors(px, w, h);
     var loose = findSlots(norm, w, h, true);
     if (loose.length > slots.length) { src = norm; slots = loose; photo = true; }
@@ -557,12 +557,13 @@
     // new ones that match the found slots' size and sit level with one of
     // their rows (the two offers' rows line up). Each is signed from the
     // brightened picture.
-    var extra = [], brightSrc = null;
+    var extra = [], brightSrc = null, pooled = [], brightSlots = null;
     if (slots.length && slots.length < 8) {
       brightSrc = brighten(px, w, h, HALF_DIM_GAIN);
       var sz = slots.map(function (s) { return s.x1 - s.x0; }).sort(function (a, b) { return a - b; });
       var mid = sz[Math.floor(sz.length / 2)];
-      findSlots(brightSrc, w, h, false).forEach(function (d) {
+      brightSlots = findSlots(brightSrc, w, h, false);
+      brightSlots.forEach(function (d) {
         var dw = d.x1 - d.x0;
         if (Math.abs(dw - mid) > 0.15 * mid) return;
         if (slots.concat(extra).some(function (s) { return Math.min(s.x1, d.x1) - Math.max(s.x0, d.x0) > 0 && Math.min(s.priceTop, d.priceTop) - Math.max(s.nameTop, d.nameTop) > 0; })) return;
@@ -574,6 +575,62 @@
     if (!slots.length) {
       var wide = findSlots(norm, w, h, 2);
       if (wide.length) { src = norm; slots = wide; photo = true; }
+    }
+    // Photos of a monitor (2026-12-02: 82d39c95, da8a3a1a, 7f9ab5f3): one
+    // colour pass rarely finds every slot. The left half of a screen is
+    // dimmer, so the wide colours find slots the loose pass missed, but the
+    // wide pass only ran when nothing else found anything. Pool every pass's
+    // slots and add the ones that fit the found grid: the found slots' width,
+    // level with a found row, not on a found slot. Bars of touching slots
+    // that a pass cut into odd pieces are joined and cut evenly again.
+    if (slots.length && !slots[0].inventory) {
+      var pool = [];
+      var copySlot = function (s) { return { x0: s.x0, x1: s.x1, nameTop: s.nameTop, nameBottom: s.nameBottom, priceTop: s.priceTop, inventory: s.inventory }; };
+      var addAll = function (list, from) { list.forEach(function (d) { d.from = from; pool.push(d); }); };
+      // Passes already run above are reused (plain, loose, half-bright).
+      addAll(plainSlots.map(copySlot), px);
+      addAll(loose.map(copySlot), norm);
+      addAll(findSlots(norm, w, h, 2), norm);
+      var b2 = brightSrc || brighten(px, w, h, HALF_DIM_GAIN);
+      addAll((brightSlots || findSlots(b2, w, h, false)).map(copySlot), b2);
+      var b2n = normalizeColors(b2, w, h);
+      addAll(findSlots(b2n, w, h, true), b2n);
+      var found = slots.concat(extra);
+      var widths = found.map(function (s) { return s.x1 - s.x0; }).sort(function (a, b) { return a - b; });
+      var mw = widths[Math.floor(widths.length / 2)];
+      var hits = function (a, b) { return Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0.3 * mw && Math.min(a.priceTop, b.priceTop) - Math.max(a.nameTop, b.nameTop) > 0; };
+      var level = function (d) { return found.some(function (s) { return Math.abs(s.nameTop - d.nameTop) < 0.25 * mw; }); };
+      // Join pieces in one row that touch, then cut into slots of ~mw.
+      pool.sort(function (a, b) { return a.nameTop - b.nameTop || a.x0 - b.x0; });
+      var pieces = [];
+      pool.forEach(function (d) {
+        var dw = d.x1 - d.x0;
+        if (dw > 0.85 * mw || dw < 0.25 * mw) { pieces.push(d); return; }
+        var prev = pieces.filter(function (p) { return p.part && Math.abs(p.nameTop - d.nameTop) < 0.15 * mw && Math.abs(p.x1 - d.x0) < 0.06 * mw; })[0];
+        if (prev) prev.x1 = Math.max(prev.x1, d.x1);
+        else pieces.push({ x0: d.x0, x1: d.x1, nameTop: d.nameTop, nameBottom: d.nameBottom, priceTop: d.priceTop, inventory: d.inventory, from: d.from, part: true });
+      });
+      var cands = [];
+      pieces.forEach(function (d) {
+        var k = Math.round((d.x1 - d.x0) / mw);
+        if (k < 1 || k > 4 || Math.abs((d.x1 - d.x0) / k - mw) > 0.15 * mw) return;
+        for (var c = 0; c < k; c++) {
+          var x0 = Math.round(d.x0 + c * (d.x1 - d.x0) / k), x1 = Math.round(d.x0 + (c + 1) * (d.x1 - d.x0) / k);
+          cands.push({ x0: x0, x1: x1, nameTop: d.nameTop, nameBottom: d.nameBottom, priceTop: d.priceTop, inventory: d.inventory, from: d.from });
+        }
+      });
+      // Level with a found row, or in a found slot's column (the second
+      // row of a dimmed offer); repeat while slots are added.
+      var column = function (d) { return found.some(function (s) { return Math.abs(s.x0 - d.x0) < 0.15 * mw && Math.abs(s.nameTop - d.nameTop) < 2.5 * mw; }); };
+      for (var more = true; more;) {
+        more = false;
+        cands.forEach(function (d) {
+          if (d.used || d.inventory || !(level(d) || column(d))) return;
+          if (found.some(function (s) { return hits(s, d); })) return;
+          d.used = true; found.push(d); pooled.push(d); more = true;
+        });
+      }
+      pooled.forEach(function (d) { delete d.used; });
     }
     // Still nothing: the in-game Items inventory (no trade window at all).
     if (!slots.length) {
@@ -590,6 +647,8 @@
       };
     };
     var out = slots.map(sign(src));
+    pooled.forEach(function (d) { var s = sign(d.from)(d); s.photo = true; delete s.from; out.push(s); });
+    if (pooled.length) out.sort(function (a, b) { return Math.abs(a.nameTop - b.nameTop) < 0.2 * (a.x1 - a.x0) ? a.x0 - b.x0 : a.nameTop - b.nameTop; });
     if (extra.length) out = out.concat(extra.map(sign(brightSrc))).sort(function (a, b) { return Math.abs(a.nameTop - b.nameTop) < 0.2 * (a.x1 - a.x0) ? a.x0 - b.x0 : a.nameTop - b.nameTop; });
     return out;
   }
