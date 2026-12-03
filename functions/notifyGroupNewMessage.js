@@ -193,6 +193,12 @@ exports.notifyPrivateMessage = functions
 const TOKEN_TTL_MS = 10 * 60 * 1000;
 const TOKEN_CACHE_MAX = 5000;
 const ACTIVITY_WRITE_EVERY_MS = 60 * 60 * 1000;
+// Fewer group pushes (owner 2026-12-03, same rule as MM2 and Adopt Me): a
+// member gets pushes for a group only while at most UNREAD_PUSH_CAP messages
+// wait unread there (group_meta_data.unread_count; opening the chat zeroes
+// it), so roughly the first three, then quiet until they open the group. A
+// reply to a member's own message always reaches that member (mute still wins).
+const UNREAD_PUSH_CAP = 3;
 const _tokenCache = new Map(); // uid → { token | null, at }
 // Group pushes stay English for everyone (owner 2026-11-29): reading every
 // member's language slowed group pushes (Adopt Me 0.55 s → 1.1 s). Group pushes
@@ -252,11 +258,17 @@ async function handleGroupPush(record, deps) {
 
   // Parallel: verified members (supabase/044), mute flags + group name, and
   // who's on this group's chat screen right now (they see it inline).
-  const [verifiedResult, metaResult, activeGroupSnap] = await Promise.all([
+  const replyToId = record.reply_to && typeof record.reply_to === 'object' ? record.reply_to.id : null;
+  const [verifiedResult, metaResult, activeGroupSnap, replyResult] = await Promise.all([
     supabase.from('group_members').select('user_id, role').eq('group_id', groupId),
-    supabase.from('group_meta_data').select('user_id, muted, group_name').eq('group_id', groupId).in('user_id', memberIds),
+    supabase.from('group_meta_data').select('user_id, muted, group_name, unread_count').eq('group_id', groupId).in('user_id', memberIds),
     rtdb.ref(`/activeGroupChats/${groupId}`).once('value'),
+    // Only for replies: who wrote the message being answered.
+    replyToId
+      ? Promise.resolve(supabase.from('group_messages').select('sender_id').eq('id', String(replyToId))).catch(() => null)
+      : Promise.resolve(null),
   ]);
+  const repliedToUid = replyResult?.data?.[0]?.sender_id || null;
 
   // Only server-verified members get the push, so an account that added
   // itself to memberIds sees no preview. Groups not synced yet (no creator
@@ -269,14 +281,16 @@ async function handleGroupPush(record, deps) {
   }
 
   const mutedSet = new Set();
+  const cappedSet = new Set();
   let groupName = null; // fallback is per language below
   for (const r of metaResult?.data || []) {
     if (r.muted) mutedSet.add(r.user_id);
+    if ((Number(r.unread_count) || 0) > UNREAD_PUSH_CAP && r.user_id !== repliedToUid) cappedSet.add(r.user_id);
     if (r.group_name) groupName = r.group_name;
   }
   const activeMap = activeGroupSnap?.val?.() || {};
-  const wanted = memberIds.filter((id) => !mutedSet.has(id) && activeMap[id] !== true);
-  if (wanted.length === 0) return 'Skipped: all muted or active in chat';
+  const wanted = memberIds.filter((id) => !mutedSet.has(id) && !cappedSet.has(id) && activeMap[id] !== true);
+  if (wanted.length === 0) return 'Skipped: all muted, active in chat or over the unread cap';
 
   const tokens = await tokensFor(wanted, { rtdb, now, cache });
   const lang = GROUP_PUSH_LANG;

@@ -112,6 +112,26 @@ function fakeSupabase(tables) {
   await handleGroupPush(rec('pre-044', 'm7'), deps(t0 + 10 * MIN));
   assert.ok(sent.some((m) => m.token === 'tokX'), 'unsynced group falls back to memberIds');
 
+  // Unread cap (2026-12-03): over 3 unread in the group → no push, until a
+  // reply to that member's own message, which always gets through.
+  tables.group_members = [S, A, B, M, V].map((u) => ({ group_id: G, user_id: u, role: u === S ? 'creator' : 'member' }));
+  tables.group_meta_data.find((row) => row.user_id === A).unread_count = 4;
+  tables.group_messages = [{ id: 'orig1', group_id: G, sender_id: A }, { id: 'orig2', group_id: G, sender_id: B }];
+  sent.length = 0;
+  await handleGroupPush(rec('busy', 'm8'), deps(t0 + 11 * MIN));
+  assert.ok(!sent.some((m) => m.token === 'tokA'), 'member with 4 unread gets no push');
+  assert.ok(sent.some((m) => m.token === 'tokB2'), 'member under the cap still gets it');
+  sent.length = 0;
+  await handleGroupPush({ ...rec('@you', 'm9'), reply_to: { id: 'orig1' } }, deps(t0 + 12 * MIN));
+  assert.ok(sent.some((m) => m.token === 'tokA'), 'a reply to A reaches A despite the cap');
+  sent.length = 0;
+  await handleGroupPush({ ...rec('to B', 'm10'), reply_to: { id: 'orig2' } }, deps(t0 + 13 * MIN));
+  assert.ok(!sent.some((m) => m.token === 'tokA'), 'a reply to someone else does not lift A\'s cap');
+  tables.group_meta_data.find((row) => row.user_id === M).unread_count = 9;
+  sent.length = 0;
+  await handleGroupPush({ ...rec('to M', 'm11'), reply_to: { id: 'origM' } }, deps(t0 + 14 * MIN));
+  assert.ok(!sent.some((m) => m.token === 'tokM'), 'mute still wins over a reply');
+
   assert.strictEqual(await handleGroupPush({ group_id: 'nope', sender_id: S }, deps(t0)), 'Skipped: group not found');
   for (let k = 1; k < activityWrites.length; k++) {
     assert.ok(activityWrites[k] - activityWrites[k - 1] >= 60 * 60 * 1000, 'lastActivityAt written at most hourly');
