@@ -31,7 +31,11 @@ const inChatStack = (screen) => ({
 export function targetForPushData(data) {
   if (!data || typeof data !== 'object') return null;
 
-  if (data.type === VALUE_UPDATES_TYPE && typeof data.route === 'string') return { route: data.route };
+  // "Values updated" (DataFetching/publish-all lib/notify.js, 2026-12-03):
+  // the Market screen with what changed in that update, the player's own
+  // fruits first, and fresh values (AnalyticsScreen `fromPush`). The payload
+  // keeps route 'FruitValuesStack', which builds before this still open.
+  if (data.type === VALUE_UPDATES_TYPE) return { name: 'ValueChanges', params: { fromPush: true, pushAt: Date.now() } };
   if (data.type === 'news' && data.route === 'News') return { route: 'News' };
   // functions/notifyBirthdays.js: { type: 'birthday', route: 'Birthdays' }.
   if (data.type === 'birthday' && data.route === 'Birthdays') return { route: 'Birthdays' };

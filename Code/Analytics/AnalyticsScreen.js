@@ -12,6 +12,11 @@
  * (analytics_all_movers), full demand list (analytics_full_demand), full
  * supply list (analytics_full_supply), demand/supply list
  * (analytics_demand_supply); plus "Check any fruit" (analytics_search).
+ *
+ * 2026-12-03 (features LOG "Value push opens what changed"): a tapped
+ * "values updated" push opens this screen (params fromPush, pushAt). On top,
+ * the player's own fruits that changed (MyValueChangesCard); from a push the
+ * diff is fetched past every cache and the values reloaded, once per tap.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -20,7 +25,7 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { useTranslation } from 'react-i18next';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { createMMKV } from 'react-native-mmkv';
 import { useGlobalState } from '../GlobelStats';
 import { useLocalState } from '../LocalGlobelStats';
@@ -34,6 +39,8 @@ import {
   FREE_ROWS, FREE_VALUE_ROWS, MIN_TRADES, fairPct, askedInTrades, hardToFind, easyToFind,
   mostTraded, valueUpdate, fruitMarket,
 } from './marketData';
+import { fetchValueChangesText } from '../Helper/analyticsDataHelper';
+import MyValueChangesCard from '../ValuesScreen/MyValueChangesCard';
 
 const cache = createMMKV({ id: 'analytics-cache' });
 
@@ -112,7 +119,8 @@ const MoreButton = ({ label, locked, onPress, s }) => (
 const AnalyticsScreen = () => {
   // App.js renders <AnalyticsScreen /> without props.
   const navigation = useNavigation();
-  const { theme, single_offer_wall } = useGlobalState();
+  const route = useRoute();
+  const { theme, single_offer_wall, fetchStockData } = useGlobalState();
   const { localState } = useLocalState();
   const { t } = useTranslation();
   const isDark = theme === 'dark';
@@ -130,6 +138,8 @@ const AnalyticsScreen = () => {
   const [offer, setOffer] = useState({ visible: false, trigger: null });
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState(null); // Check any fruit result
+  const pushAt = route?.params?.fromPush ? route?.params?.pushAt || 1 : 0;
+  const [diffText, setDiffText] = useState(undefined); // the own-items card's copy; undefined = not loaded
 
   const catalog = useMemo(() => parseCatalog(localState.data), [localState.data]);
 
@@ -151,9 +161,36 @@ const AnalyticsScreen = () => {
     return () => { live = false; };
   }, [load]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // A value push (pushAt changes on every tap): the diff past every cache
+  // (the card and the "Last value update" card both use it) and the values
+  // checked once, so the screen never shows the copy from before the update.
+  useEffect(() => {
+    let live = true;
+    if (pushAt) {
+      // Not refresh=true: Blox re-reads values after 6 min anyway (data.json
+      // is max-age=0, so the phone revalidates), and a forced run also
+      // re-reads the stock settings.
+      fetchStockData?.();
+      trackGrowthEvent('market_open_push', {});
+    }
+    fetchValueChangesText(pushAt ? { fresh: true } : { maxAgeMs: 15 * 60 * 1000 }).then((text) => {
+      if (!live) return;
+      setDiffText(text || null);
+      if (pushAt && text) {
+        try {
+          const d = JSON.parse(text);
+          writeCache('value_changes', d);
+          setDiff(d);
+        } catch (e) { /* keep the copy on screen */ }
+      }
+    });
+    return () => { live = false; };
+  }, [pushAt]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const onRefresh = async () => {
     setRefreshing(true);
-    await load(true);
+    const [, text] = await Promise.all([load(true), fetchValueChangesText({ maxAgeMs: 0 })]);
+    if (text) setDiffText(text);
     setRefreshing(false);
   };
 
@@ -185,6 +222,12 @@ const AnalyticsScreen = () => {
   }, [analytics, t]);
 
   const upd = useMemo(() => valueUpdate(diff), [diff]);
+  // The player's lists, as on the Values screen (ValueScreen.jsx myOwnedItems).
+  const myOwned = useMemo(() => [
+    ...(Array.isArray(localState.ownedFruits) ? localState.ownedFruits : []),
+    ...(Array.isArray(localState.profileOwnedFruits) ? localState.profileOwnedFruits : []),
+  ], [localState.ownedFruits, localState.profileOwnedFruits]);
+  const myWishlist = Array.isArray(localState.wishlistFruits) ? localState.wishlistFruits : null;
   const asked = useMemo(() => askedInTrades(analytics), [analytics]);
   const traded = useMemo(() => mostTraded(analytics), [analytics]);
   const hard = useMemo(() => hardToFind(analytics), [analytics]);
@@ -205,6 +248,10 @@ const AnalyticsScreen = () => {
   return (
     <View style={s.screen}>
       <ScrollView contentContainerStyle={s.pad} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
+        {/* The player's own fruits in the last update (nothing when none moved) */}
+        {diffText !== undefined && (
+          <MyValueChangesCard owned={myOwned} wishlist={myWishlist} isDarkMode={isDark} diffText={diffText} dismissible={false} />
+        )}
         {!analytics ? (
           <View style={s.card}><Text style={s.sub}>{t('market.no_data', { defaultValue: 'Market data could not load. Pull down to try again.' })}</Text></View>
         ) : (

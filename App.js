@@ -340,6 +340,19 @@ function App() {
             >
               {() => <AnalyticsScreen />}
             </Stack.Screen>
+            {/* "What changed" (2026-12-03): the Market screen, own fruits that changed + the last value update on top.
+                Same route name in all three apps; the value push opens it ({ fromPush, pushAt }), other callers pass no params. */}
+            <Stack.Screen
+              name="ValueChanges"
+              options={{
+                title: t('home.app.analytics_title'),
+                headerStyle: { backgroundColor: selectedTheme.colors.background },
+                headerTintColor: selectedTheme.colors.text,
+                headerTitleStyle: { fontWeight: 'bold' },
+              }}
+            >
+              {() => <AnalyticsScreen />}
+            </Stack.Screen>
 
             <Stack.Screen
               name="SocialDashboardScreen"

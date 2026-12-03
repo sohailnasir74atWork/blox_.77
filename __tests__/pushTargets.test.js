@@ -11,8 +11,9 @@ const feed = (params) => ({
 });
 
 describe('push → screen', () => {
-  test('values update keeps its route', () => {
-    expect(targetForPushData({ type: 'values_update', route: 'FruitValuesStack' })).toEqual({ route: 'FruitValuesStack' });
+  test('values update → Market screen with the changes (route kept for old builds)', () => {
+    expect(targetForPushData({ type: 'values_update', route: 'FruitValuesStack' }))
+      .toEqual({ name: 'ValueChanges', params: { fromPush: true, pushAt: expect.any(Number) } });
   });
   test('news → News', () => {
     expect(targetForPushData({ type: 'news', route: 'News' })).toEqual({ route: 'News' });
