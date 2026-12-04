@@ -1784,6 +1784,7 @@
     "signin_cosmetics": "Login untuk mengakses kosmetik",
     "action_friends": "Teman",
     "signin_friends": "Login untuk melihat teman",
+    "find_players": "Cari pemain",
     "action_mods": "Moderator",
     "good_morning": "Selamat pagi",
     "good_afternoon": "Selamat siang",
@@ -1897,6 +1898,7 @@
     "wish_count_other": "🎂 {{count}} ucapan",
     "wished": "Terkirim",
     "wish": "Ucapkan",
+    "chat": "Chat",
     "tomorrow": "Besok",
     "in_days_one": "Dalam {{count}} hari",
     "in_days_other": "Dalam {{count}} hari",
@@ -3633,5 +3635,13 @@
     "keep_editing": "Lanjut edit",
     "error_title": "Ups",
     "save_failed": "Gagal menyimpan editan. Foto aslimu tetap disimpan."
+  },
+  "pro_nudge": {
+    "go_pro": "Ambil Pro",
+    "ad_close_title": "Bosan dengan iklan?",
+    "ad_close_body": "Pro menghapus semua iklan.",
+    "trade_title": "Mau lebih banyak tawaran?",
+    "trade_body": "Pro menaruh trade-mu di paling atas selama 12 jam.",
+    "calc_chip": "Buah mana saja yang nilainya naik?"
   }
 }

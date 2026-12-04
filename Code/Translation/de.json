@@ -1787,6 +1787,7 @@
     "signin_cosmetics": "Melde dich an, um deine Kosmetik zu sehen",
     "action_friends": "Freunde",
     "signin_friends": "Melde dich an, um deine Freunde zu sehen",
+    "find_players": "Spieler finden",
     "action_mods": "Moderatoren",
     "good_morning": "Guten Morgen",
     "good_afternoon": "Guten Tag",
@@ -1900,6 +1901,7 @@
     "wish_count_other": "🎂 {{count}} Glückwünsche",
     "wished": "Gesendet",
     "wish": "Gratulieren",
+    "chat": "Chat",
     "tomorrow": "Morgen",
     "in_days_one": "In {{count}} Tag",
     "in_days_other": "In {{count}} Tagen",
@@ -3637,5 +3639,13 @@
     "keep_editing": "Weiter bearbeiten",
     "error_title": "Hoppla",
     "save_failed": "Bearbeitung konnte nicht gespeichert werden. Dein Originalfoto bleibt erhalten."
+  },
+  "pro_nudge": {
+    "go_pro": "Pro holen",
+    "ad_close_title": "Genug Werbung?",
+    "ad_close_body": "Pro entfernt jede Werbung.",
+    "trade_title": "Mehr Angebote?",
+    "trade_body": "Pro setzt deinen Trade 12 Stunden lang nach oben.",
+    "calc_chip": "Welche dieser Früchte steigen im Wert?"
   }
 }

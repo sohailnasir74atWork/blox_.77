@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { invalidateTradesFeed } from '../Trades/feedCache';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Modal, FlatList, TextInput, Image, Keyboard, Pressable, Platform, ActivityIndicator, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -40,6 +41,7 @@ import {
 import { uuidv4 } from '../Supabase/uuid';
 import { takeScannerRequest, subscribeScannerRequest } from './calcRequests';
 import { trackGrowthEvent } from '../Helper/growthAnalytics';
+import { requestProNudge } from '../Helper/proNudge';
 import { isMatch, useAliasVersion } from '../Helper/itemSearch';
 import { reportSearchResults, reportSearchPick } from '../Helper/searchTelemetry';
 import SearchEmptyState from '../Helper/SearchEmptyState';
@@ -84,6 +86,10 @@ const HomeScreen = ({ selectedTheme, hideBanner = false }) => {
   }, [scannerVisible]);
   const { triggerHapticFeedback } = useHaptic();
   const { localState, updateLocalState } = useLocalState();
+  // Calculator "Which of these fruits are rising?" chip (owner 2026-12-03):
+  // Pro → Market (Analytics) value changes; free → offer wall (paywall_trigger calc_trend).
+  const [calcWallOpen, setCalcWallOpen] = useState(false);
+  const calcChipSeenRef = useRef(false);
   const [modalVisible, setModalVisible] = useState(false);
   const [description, setDescription] = useState('');
   const [robloxUsername, setRobloxUsername] = useState('');
@@ -427,6 +433,7 @@ const HomeScreen = ({ selectedTheme, hideBanner = false }) => {
         }
 
         await addDoc(tradesCollection, newTrade);
+      invalidateTradesFeed(); // the new trade must show on the next feed load
         setModalVisible(false);
         resetTradeState();
 
@@ -446,10 +453,15 @@ const HomeScreen = ({ selectedTheme, hideBanner = false }) => {
             t("home.alert.success"),
             t('home.home_screen.trade_posted')
           );
-          maybeAskForReview('trade_posted');
+          // "Want more offers? Pro puts your trade at the top" — at most one
+          // Pro bar a day (proNudge.js); the review ask only when it did not show.
+          if (!requestProNudge('trade_posted')) maybeAskForReview('trade_posted');
         };
 
         setLastTradeTime(now);
+        // Blox never logged a posted trade (Adopt Me / MM2 do): count it, and
+        // first_trade_post follows from it (insights.js). Owner 2026-12-03.
+        trackGrowthEvent('trade_posted', {});
 
         const rafKey1 = `createTrade_raf_${Date.now()}_1`;
         const timeoutKey1 = `createTrade_timeout_${Date.now()}_1`;
@@ -1628,6 +1640,43 @@ const HomeScreen = ({ selectedTheme, hideBanner = false }) => {
                 />
               </View>
             </ViewShot>
+            {!counter && (hasItems.some(Boolean) || wantsItems.some(Boolean)) ? (() => {
+              const calcPro = !!(localState?.isPro || proGranted);
+              if (!calcChipSeenRef.current) {
+                calcChipSeenRef.current = true;
+                trackGrowthEvent('pro_nudge_view', { spot: 'calc_trend', is_pro: calcPro ? 1 : 0 });
+              }
+              return (
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  onPress={() => {
+                    trackGrowthEvent('pro_nudge_tap', { spot: 'calc_trend', is_pro: calcPro ? 1 : 0 });
+                    if (calcPro) navigation.navigate('ValueChanges');
+                    else setCalcWallOpen(true);
+                  }}
+                  style={[styles.calcTrendChip, { backgroundColor: isDarkMode ? '#1e293b' : '#fff7e6' }]}
+                >
+                  <Icon name="trending-up" size={15} color="#F59E0B" />
+                  <Text style={[styles.calcTrendText, { color: isDarkMode ? '#f8fafc' : '#7c4a03' }]} numberOfLines={1}>
+                    {t('pro_nudge.calc_chip')}
+                  </Text>
+                  {!calcPro ? <Text style={styles.calcTrendPro}>PRO</Text> : null}
+                  <Icon name="chevron-forward" size={14} color={isDarkMode ? '#64748b' : '#b45309'} />
+                </TouchableOpacity>
+              );
+            })() : null}
+            {calcWallOpen ? (
+              <SubscriptionScreen
+                visible
+                track="Calculator"
+                trigger="calc_trend"
+                onClose={() => {
+                  setCalcWallOpen(false);
+                  if (localState?.isPro || proGranted) navigation.navigate('ValueChanges');
+                }}
+              />
+            ) : null}
             {counter ? renderCounterSend() : (
             <View style={styles.createtrade}>
               <TouchableOpacity style={styles.createtradeButton} onPress={() => handleCreateTradePress('create')}>
@@ -1786,6 +1835,16 @@ const HomeScreen = ({ selectedTheme, hideBanner = false }) => {
 
 const getStyles = (isDarkMode) =>
   StyleSheet.create({
+    calcTrendChip: {
+      flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 6,
+      marginTop: 8, paddingVertical: 7, paddingHorizontal: 12, borderRadius: 18,
+      borderWidth: 1, borderColor: '#F59E0B55', maxWidth: '94%',
+    },
+    calcTrendText: { fontSize: 12.5, fontWeight: '700', flexShrink: 1 },
+    calcTrendPro: {
+      fontSize: 10, fontWeight: '900', color: '#ffffff', backgroundColor: '#F59E0B',
+      paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6, overflow: 'hidden',
+    },
     flexOne: { flex: 1 },
     container: {
       flex: 1,

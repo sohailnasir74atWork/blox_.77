@@ -1787,6 +1787,7 @@
         "signin_cosmetics": "Connecte-toi pour accéder à tes cosmétiques",
         "action_friends": "Amis",
         "signin_friends": "Connecte-toi pour voir tes amis",
+        "find_players": "Trouver des joueurs",
         "action_mods": "Modérateurs",
         "good_morning": "Bonjour",
         "good_afternoon": "Bon après-midi",
@@ -1900,6 +1901,7 @@
         "wish_count_other": "🎂 {{count}} messages",
         "wished": "Envoyé",
         "wish": "Souhaiter",
+        "chat": "Discuter",
         "tomorrow": "Demain",
         "in_days_one": "Dans {{count}} jour",
         "in_days_other": "Dans {{count}} jours",
@@ -3637,5 +3639,13 @@
         "keep_editing": "Continuer",
         "error_title": "Oups",
         "save_failed": "Impossible d’enregistrer la modification. Ta photo d’origine est conservée."
+    },
+    "pro_nudge": {
+        "go_pro": "Passer Pro",
+        "ad_close_title": "Marre des pubs ?",
+        "ad_close_body": "Pro supprime toutes les pubs.",
+        "trade_title": "Plus d'offres ?",
+        "trade_body": "Pro place ton échange en haut pendant 12 heures.",
+        "calc_chip": "Lesquels de ces fruits prennent de la valeur ?"
     }
 }

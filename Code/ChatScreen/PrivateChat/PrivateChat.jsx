@@ -38,6 +38,7 @@ import {
 import { incrementAndCheckBadge, REVIEW_BADGE_THRESHOLDS } from '../GroupChat/badgeUtils';
 import { addXP, XP_ACTIONS } from '../../Engagement/xpUtils';
 import ProfileBottomDrawer from '../GroupChat/BottomDrawer';
+import BannerAdComponent from '../../Ads/bannerAds';
 import {
   sendPrivateChatMeta,
   resetUnreadCount as sbResetUnreadCount,
@@ -136,7 +137,7 @@ const mergeIncoming = (prev, incoming) => {
   return sorted.length > MAX_LIVE ? sorted.slice(0, MAX_LIVE) : sorted;
 };
 
-const PrivateChatScreen = ({ route, bannedUsers, isDrawerVisible, setIsDrawerVisible }) => {
+const PrivateChatScreen = ({ route, bannedUsers, isDrawerVisible, setIsDrawerVisible, showBanner = false }) => {
   const { selectedUser: initialSelectedUser, selectedTheme, item } = route.params || {};
   const [currentSelectedUser, setCurrentSelectedUser] = useState(initialSelectedUser);
 
@@ -1225,10 +1226,14 @@ const PrivateChatScreen = ({ route, bannedUsers, isDrawerVisible, setIsDrawerVis
               />
             )}
 
-            {/* No ad slot here. AdMob's "Ads in private communications"
-                policy prohibits ads on screens whose primary focus is a
-                direct message; a banner in this thread is what put the app
-                under restricted ad serving. Do not reintroduce it. */}
+            {/* Ad slot: only when the screen is opened from the root stack
+                (PrivateChatRoot: Status, Birthdays, Leaderboard, Mods…), via
+                showBanner below. Owner decision 2026-12-03 ("Add banner
+                anyway"), made knowing that AdMob's "Ads in private
+                communications" policy prohibits ads on screens whose primary
+                focus is a direct message, and that a DM banner put the app
+                under restricted ad serving on 2026-07-29. The Chat-tab and
+                Trades DM routes stay ad-free. */}
 
             {isChatUnavailable && (
               <View style={styles.chatUnavailableBanner}>
@@ -1264,6 +1269,8 @@ const PrivateChatScreen = ({ route, bannedUsers, isDrawerVisible, setIsDrawerVis
                 setSelectedFruits={setSelectedFruits}
               />
             )}
+            {/* Plain banner like the group chat (renders nothing for ad-free users). */}
+            {showBanner && <BannerAdComponent />}
             <PetModal
               fromChat={true}
               visible={petModalVisible}

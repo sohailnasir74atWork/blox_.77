@@ -1,10 +1,12 @@
 // Remote switch for Android collapsible banners (Code/Ads/collapsibleSwitch.js).
-// Each test loads a fresh copy of the module with its own fake RTDB + MMKV.
+// Since 2026-12-03 the value comes from the CDN settings file
+// (Code/Helper/appConfig.js) instead of a session-long RTDB listener.
+// Each test loads a fresh copy of the module with its own fake config + MMKV.
 
-function load({ cached, apps = 1 } = {}) {
+function load({ cached, config = null, firstRead } = {}) {
   const store = new Map();
-  if (cached !== undefined) store.set('collapsibleBannersEnabled', cached);
-  const rtdb = { onValue: null, onError: null, path: null };
+  if (cached !== undefined) store.set('collapsibleBannersV2', cached);
+  const cfg = { onChange: null, readCalls: [] };
   jest.resetModules();
   jest.doMock('react-native-mmkv', () => ({
     createMMKV: () => ({
@@ -12,61 +14,54 @@ function load({ cached, apps = 1 } = {}) {
       set: (k, v) => store.set(k, v),
     }),
   }));
-  jest.doMock('@react-native-firebase/app', () => ({
-    getApps: () => new Array(apps).fill({}),
-    getApp: () => ({}),
-  }));
-  jest.doMock('@react-native-firebase/database', () => ({
-    getDatabase: () => ({}),
-    ref: (_db, path) => {
-      rtdb.path = path;
-      return path;
-    },
-    onValue: (_ref, onValue, onError) => {
-      rtdb.onValue = onValue;
-      rtdb.onError = onError;
-      return () => {};
-    },
+  jest.doMock('../Code/Helper/appConfig', () => ({
+    getAppConfig: () => config,
+    onAppConfig: (fn) => { cfg.onChange = fn; return () => {}; },
+    readSetting: (path) => { cfg.readCalls.push(path); return Promise.resolve(firstRead); },
   }));
   const mod = require('../Code/Ads/collapsibleSwitch');
-  return { mod, rtdb, store };
+  return { mod, cfg, store };
 }
 
-const snap = (v) => ({ val: () => v });
+const flush = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
 
 describe('collapsibleSwitch', () => {
-  it('is OFF before the RTDB value arrives on a first launch', () => {
-    const { mod, rtdb } = load();
+  it('is OFF on a first launch until the settings file says otherwise', () => {
+    const { mod } = load();
     expect(mod.collapsibleBannersEnabled()).toBe(false);
-    expect(rtdb.path).toBe('collapsible_banners_enabled');
   });
 
   it('turns ON only for an explicit true', () => {
-    const { mod, rtdb, store } = load();
+    const { mod, cfg, store } = load({ config: { v: 1 } });
     for (const v of [null, false, 'true', 1, {}]) {
-      rtdb.onValue(snap(v));
+      cfg.onChange({ collapsible_banners_v2: v });
       expect(mod.collapsibleBannersEnabled()).toBe(false);
     }
-    rtdb.onValue(snap(true));
+    cfg.onChange({ collapsible_banners_v2: true });
     expect(mod.collapsibleBannersEnabled()).toBe(true);
-    expect(store.get('collapsibleBannersEnabled')).toBe(true);
+    expect(store.get('collapsibleBannersV2')).toBe(true);
   });
 
-  it('uses the cached value before this session reads RTDB', () => {
+  it('uses the cached value before this session has read anything', () => {
     const { mod } = load({ cached: true });
     expect(mod.collapsibleBannersEnabled()).toBe(true);
   });
 
-  it('turns OFF when the read is denied', () => {
-    const { mod, rtdb, store } = load({ cached: true });
-    rtdb.onError(new Error('permission-denied'));
-    expect(mod.collapsibleBannersEnabled()).toBe(false);
-    expect(store.get('collapsibleBannersEnabled')).toBe(false);
+  it('applies the cached settings file at once', () => {
+    const { mod } = load({ config: { v: 1, collapsible_banners_v2: true } });
+    expect(mod.collapsibleBannersEnabled()).toBe(true);
   });
 
-  it('stays OFF and retries later when Firebase is not ready yet', () => {
-    const { mod, rtdb } = load({ apps: 0 });
+  it('first launch with no settings file: one read (CDN, else RTDB)', async () => {
+    const { mod, cfg } = load({ firstRead: true });
+    expect(cfg.readCalls).toEqual(['collapsible_banners_v2']);
+    await flush();
+    expect(mod.collapsibleBannersEnabled()).toBe(true);
+  });
+
+  it('a switch-off in a later settings file turns it off', () => {
+    const { mod, cfg } = load({ config: { v: 1, collapsible_banners_v2: true } });
+    cfg.onChange({ v: 1, collapsible_banners_v2: false });
     expect(mod.collapsibleBannersEnabled()).toBe(false);
-    expect(rtdb.onValue).toBeNull();
   });
 });

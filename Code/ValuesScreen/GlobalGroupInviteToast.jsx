@@ -1,7 +1,7 @@
 // GlobalGroupInviteToast.jsx - Global toast notification for group and game invitations
 import React, { useState, useEffect, useRef } from 'react';
 import { useGlobalState } from '../GlobelStats';
-import { collection, query, where, getDocs, doc, deleteDoc, onSnapshot } from '@react-native-firebase/firestore';
+import { collection, query, where, getDocs, doc, deleteDoc, onSnapshot, limit } from '@react-native-firebase/firestore';
 import { showInfoMessage } from '../Helper/MessageHelper';
 import GroupInviteToast from './GroupInviteToast';
 import { AppState } from 'react-native';
@@ -194,10 +194,15 @@ const GlobalGroupInviteToast = () => {
     let fallbackInterval = null;
     let listenerFailed = false;
 
+    // limit(20) (2026-12-03, Firebase cost cut): the listener is re-attached on
+    // every return to the foreground and each attach re-reads every matching
+    // doc; the toast shows one invite at a time and expired ones are deleted
+    // as they are seen, so 20 always covers the live ones.
     const invitationsQuery = query(
       collection(firestoreDB, 'group_invitations'),
       where('invitedUserId', '==', user.id),
-      where('status', '==', 'pending')
+      where('status', '==', 'pending'),
+      limit(20)
     );
 
     // Same handler as before; fed with snapshot.docs from the listener or the poll.

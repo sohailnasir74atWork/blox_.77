@@ -36,6 +36,14 @@ const NotificationHandler = lazy(() => import('./Code/Firebase/FrontendNotificat
 // 👥 Lazy load Global Group Invite Toast for group invitations
 const GlobalGroupInviteToast = lazy(() => import('./Code/ValuesScreen/GlobalGroupInviteToast'));
 
+// In-the-moment Pro offers (Code/Helper/proNudge.js), owner 2026-12-03.
+const ProNudgeBar = lazy(() => import('./Code/Ads/ProNudgeBar'));
+// Install source, first-time actions, where players leave (Code/Helper/insights.js,
+// owner 2026-12-03). Started after launch so it never slows the first screen.
+setTimeout(() => {
+  try { require('./Code/Helper/insights').initInsights(); } catch (_) {}
+}, 3000);
+
 // ✅ Create a messaging instance (default Firebase app)
 const messaging = getMessaging();
 
@@ -58,6 +66,9 @@ const STATUS_BAR_HEIGHT = Platform.OS === 'android' ? StatusBar.currentHeight ||
 setBackgroundMessageHandler(messaging, async remoteMessage => {
   try {
     if (!remoteMessage) return;
+    // Silent flag-refresh signal (2026-12-03): nothing to show. The next
+    // launch / foreground reads the flags anyway.
+    if (remoteMessage?.data?.type === 'refresh_flags') return;
 
     const { data } = remoteMessage || {};
     const senderId = data?.senderId || data?.sender_id || null;
@@ -131,6 +142,7 @@ const App = React.memo(() => (
             <Suspense fallback={null}>
               <NotificationHandler />
               <GlobalGroupInviteToast />
+              <ProNudgeBar />
             </Suspense>
           </GlobalStateProvider>
         </LocalStateProvider>

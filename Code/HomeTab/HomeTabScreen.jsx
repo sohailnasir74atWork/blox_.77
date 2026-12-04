@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { setAppLanguage } from '../../i18n';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { doc, getDoc } from '@react-native-firebase/firestore';
-import { ref as dbRef, onValue } from '@react-native-firebase/database';
+import { ref as dbRef, get as dbGet } from '@react-native-firebase/database';
 import { getServerTime, getServerTimeQuick } from '../Helper/serverTime';
 
 import { getStarStatus } from '../Engagement/starUtils';
@@ -179,24 +179,26 @@ const HomeTabScreen = ({ selectedTheme }) => {
     }, [user?.id, appdatabase])
   );
 
-  // Live XP listener
-  useEffect(() => {
-    if (!user?.id || !appdatabase) return;
-
-    const xpRef = dbRef(appdatabase, `users/${user.id}/xp`);
-
-    const unsubscribe = onValue(xpRef, (snap) => {
-      if (snap.exists()) {
-        const data = snap.val();
-        setUserXP({
-          total: data.total || 0,
-          level: data.level || 1,
-        });
-      }
-    });
-
-    return () => unsubscribe();
-  }, [user?.id, appdatabase]);
+  // XP: read when Home is shown (at most once a minute) instead of a
+  // session-long RTDB listener (2026-12-03, Firebase cost cut). XP only
+  // changes after a game, and the player comes back to Home to see it.
+  const xpReadAtRef = useRef({ uid: null, at: 0 });
+  useFocusEffect(
+    useCallback(() => {
+      if (!user?.id || !appdatabase) return;
+      const last = xpReadAtRef.current;
+      if (last.uid === user.id && Date.now() - last.at < 60000) return;
+      xpReadAtRef.current = { uid: user.id, at: Date.now() };
+      dbGet(dbRef(appdatabase, `users/${user.id}/xp`))
+        .then((snap) => {
+          if (snap.exists()) {
+            const data = snap.val();
+            setUserXP({ total: data.total || 0, level: data.level || 1 });
+          }
+        })
+        .catch(() => {});
+    }, [user?.id, appdatabase])
+  );
 
   // Star badge pulse animation
   useEffect(() => {
@@ -355,6 +357,15 @@ const HomeTabScreen = ({ selectedTheme }) => {
             </View>
             {/* Settings */}
             <View style={styles.heroRightGroup}>
+              {/* Find players (2026-12-03): one-tap entry to the existing
+                  More ▸ Friends ▸ Discover search; no new reads until the
+                  player submits a search. */}
+              <TouchableOpacity
+                accessibilityRole="button" accessibilityLabel={t('home_tab.find_players', { defaultValue: 'Find players' })}
+                onPress={() => requireSignIn(() => navigation.navigate('SocialDashboardScreen', { initialTab: 'search' }), t('home_tab.signin_friends', { defaultValue: 'Sign in to see friends' }))}
+                style={styles.heroSearchBtn}>
+                <FontAwesome name="magnifying-glass" size={20} color="#fff" />
+              </TouchableOpacity>
               <TouchableOpacity
                 accessibilityRole="button" accessibilityLabel={t('home.home_tab_screen.choose_language_a11y')}
                 onPress={() => setShowLangPicker(true)}
@@ -955,6 +966,7 @@ const styles = StyleSheet.create({
     color: '#FFF',
     letterSpacing: -0.3,
   },
+  heroSearchBtn: { padding: 10, minWidth: 44, minHeight: 44, justifyContent: 'center', alignItems: 'center' },
   heroRightGroup: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -1,5 +1,7 @@
 // NotifierDrawer.js
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+let notifierFlags = null;
+try { const { createMMKV } = require('react-native-mmkv'); notifierFlags = createMMKV({ id: 'notifier-flags' }); } catch (_) {}
 import { View, Text, TouchableOpacity, FlatList, Image, StyleSheet, ScrollView, Modal, ToastAndroid, Platform, Alert } from 'react-native';
 import { ref, onValue, remove, set, update, get } from '@react-native-firebase/database';
 import { useGlobalState } from '../GlobelStats';
@@ -88,7 +90,12 @@ const NotifierDrawer = () => {
 
       // ✅ OPTIMIZED: Create reverse index for existing items (backward compatibility)
       // This ensures old items without index get indexed automatically (runs once per load)
-      if (Object.keys(buyData).length > 0) {
+      // 2026-12-03 (Firebase cost cut): the index backfill only repairs items
+      // saved by very old builds — run it once per player per install, not on
+      // every update of the list (it made one RTDB read per saved item).
+      const backfillKey = `notifierIndexed:buy:${user.id}`;
+      if (Object.keys(buyData).length > 0 && !notifierFlags?.getBoolean(backfillKey)) {
+        try { notifierFlags?.set(backfillKey, true); } catch (_) {}
         const indexUpdates = {};
         let hasUpdates = false;
 
@@ -125,7 +132,12 @@ const NotifierDrawer = () => {
       setSavedItems(prev => ({ ...prev, sale: saleData }));
 
       // ✅ OPTIMIZED: Create reverse index for existing items (backward compatibility)
-      if (Object.keys(saleData).length > 0) {
+      // 2026-12-03 (Firebase cost cut): the index backfill only repairs items
+      // saved by very old builds — run it once per player per install, not on
+      // every update of the list (it made one RTDB read per saved item).
+      const backfillKey = `notifierIndexed:sale:${user.id}`;
+      if (Object.keys(saleData).length > 0 && !notifierFlags?.getBoolean(backfillKey)) {
+        try { notifierFlags?.set(backfillKey, true); } catch (_) {}
         const indexUpdates = {};
         let hasUpdates = false;
 

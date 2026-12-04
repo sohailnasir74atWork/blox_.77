@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import { memoGet, memoDoc, memoCount, invalidateProfile } from '../../Helper/profileReadCache';
 import {
   Modal,
   View,
@@ -222,7 +223,7 @@ const ProfileBottomDrawer = ({
     setUserOS(null);
     if (!isVisible || !canSeePlatform || !selectedUserId || !appdatabase) return;
     let alive = true;
-    get(ref(appdatabase, `users/${selectedUserId}/OS`))
+    memoGet(appdatabase, `users/${selectedUserId}/OS`)
       .then((snap) => { if (alive && snap.exists()) setUserOS(snap.val()); })
       .catch(() => {});
     return () => { alive = false; };
@@ -329,10 +330,10 @@ const ProfileBottomDrawer = ({
             getRoles(selectedUserId),
             getCosmetics(selectedUserId),
             !selectedUser?.flage
-              ? get(ref(appdatabase, `users/${selectedUserId}/flage`)).catch(() => null)
+              ? memoGet(appdatabase, `users/${selectedUserId}/flage`).catch(() => null)
               : Promise.resolve(null),
             !selectedUser?.lastGameWinAt
-              ? get(ref(appdatabase, `users/${selectedUserId}/lastGameWinAt`)).catch(() => null)
+              ? memoGet(appdatabase, `users/${selectedUserId}/lastGameWinAt`).catch(() => null)
               : Promise.resolve(null),
           ]);
 
@@ -407,7 +408,7 @@ const ProfileBottomDrawer = ({
         }
 
         const snapshots = await Promise.all(
-          fieldsToFetch.map(({ path }) => get(ref(appdatabase, path)).catch(() => null))
+          fieldsToFetch.map(({ path }) => memoGet(appdatabase, path).catch(() => null))
         );
 
         if (!isMounted) return;
@@ -911,10 +912,10 @@ const ProfileBottomDrawer = ({
     const fetchBadgesAndXP = async () => {
       try {
         const [badgesSnap, xp, createdSnap, nameSnap] = await Promise.all([
-          get(ref(appdatabase, `users/${selectedUserId}/badges`)),
+          memoGet(appdatabase, `users/${selectedUserId}/badges`),
           getUserXP(appdatabase, selectedUserId),
-          get(ref(appdatabase, `users/${selectedUserId}/createdAt`)),
-          get(ref(appdatabase, `users/${selectedUserId}/displayName`)),
+          memoGet(appdatabase, `users/${selectedUserId}/createdAt`),
+          memoGet(appdatabase, `users/${selectedUserId}/displayName`),
         ]);
 
         if (!isMounted) return;
@@ -939,6 +940,7 @@ const ProfileBottomDrawer = ({
           // writing it for a deleted account recreated a ghost users/{uid}.
           const now = Date.now();
           set(ref(appdatabase, `users/${selectedUserId}/createdAt`), now).catch(() => {});
+          invalidateProfile(selectedUserId);
           setUserCreatedAtMs(now);
           setCreatedAtText(formatCreatedAt(now));
         }
@@ -1034,6 +1036,7 @@ const ProfileBottomDrawer = ({
         `tradeStats/${uid}`,      // trade win/loss stats
         `reward/${uid}`,          // reward center data
       ];
+      invalidateProfile(uid);
       for (const path of rtdbPaths) {
         try { await remove(ref(appdatabase, path)); }
         catch (e) { errors.push(`RTDB ${path}: ${e.message}`); }
@@ -1172,6 +1175,7 @@ const ProfileBottomDrawer = ({
         setIsFollowing(false);
         setFollowersCount(prev => Math.max(0, prev - 1));
         clearFollowingCache(user.id); // Trades / Posts "Following" filter must refetch
+        invalidateProfile(selectedUserId);
         triggerHapticFeedback('impactLight');
         onFollowChange?.(selectedUserId, false);
       } else {
@@ -1183,6 +1187,7 @@ const ProfileBottomDrawer = ({
         setIsFollowing(true);
         setFollowersCount(prev => prev + 1);
         clearFollowingCache(user.id); // Trades / Posts "Following" filter must refetch
+        invalidateProfile(selectedUserId);
         triggerHapticFeedback('notificationSuccess');
         onFollowChange?.(selectedUserId, true);
         // Influencer badge: award the followed user once they reach 200+ followers.
@@ -1358,11 +1363,11 @@ const ProfileBottomDrawer = ({
         // source of truth used for the signed-in user's own profile
         // (HomeScreen / Setting read user_ratings_summary the same way).
         const [summarySnap, createdSnap, rewardPointsSnap, reviewDocSnap, countSnapshot] = await Promise.all([
-          getDoc(doc(firestoreDB, 'user_ratings_summary', selectedUserId)),
-          get(ref(appdatabase, `users/${selectedUserId}/createdAt`)),
-          get(ref(appdatabase, `users/${selectedUserId}/rewardPoints`)),
-          getDoc(doc(firestoreDB, 'reviews', selectedUserId)), // bio + pets (one read, shared below)
-          getCountFromServer(query(collection(firestoreDB, 'following'), where('followingId', '==', selectedUserId))).catch(() => null),
+          memoDoc(firestoreDB, 'user_ratings_summary', selectedUserId),
+          memoGet(appdatabase, `users/${selectedUserId}/createdAt`),
+          memoGet(appdatabase, `users/${selectedUserId}/rewardPoints`),
+          memoDoc(firestoreDB, 'reviews', selectedUserId), // bio + pets (one read, shared below)
+          memoCount(`followers:${selectedUserId}`, query(collection(firestoreDB, 'following'), where('followingId', '==', selectedUserId))).catch(() => null),
         ]);
 
         if (!isMounted) return;
@@ -1425,7 +1430,7 @@ const ProfileBottomDrawer = ({
 
         // ✅ Load game wins (Firestore game_stats)
         if (firestoreDB && selectedUserId) {
-          const statsDoc = await getDoc(doc(firestoreDB, 'game_stats', selectedUserId));
+          const statsDoc = await memoDoc(firestoreDB, 'game_stats', selectedUserId);
           if (statsDoc.exists()) {
             const stats = statsDoc.data() || {};
             setGameWins(stats.fruitGameWins || 0); // ✅ Changed from petGameWins to fruitGameWins

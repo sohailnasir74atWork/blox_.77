@@ -13,8 +13,7 @@
 // once when a banner mounts: a change never re-requests a banner that is
 // already on screen (no loaded impression is thrown away) and applies to the
 // next banner that mounts.
-import { getApp, getApps } from '@react-native-firebase/app';
-import { getDatabase, ref, onValue } from '@react-native-firebase/database';
+import { getAppConfig, onAppConfig, readSetting } from '../Helper/appConfig';
 
 const K_ENABLED = 'collapsibleBannersV2';
 
@@ -36,18 +35,18 @@ const setEnabled = (on) => {
   try { storage?.set(K_ENABLED, on); } catch (_) {}
 };
 
-// One tiny leaf listener for the whole session.
+// Read from the CDN settings file (Helper/appConfig.js, 2026-12-03) instead of
+// keeping an RTDB listener open for the whole session — the listener kept a
+// billed RTDB connection alive from the first JS line, even when signed out.
+// A change in the RTDB console reaches phones within ~5 minutes.
 const subscribe = () => {
   if (subscribed) return;
-  try {
-    if (!getApps().length) return;
-    onValue(
-      ref(getDatabase(getApp()), 'collapsible_banners_v2'),
-      (snap) => setEnabled(snap.val() === true),
-      () => setEnabled(false),
-    );
-    subscribed = true;
-  } catch (_) {}
+  subscribed = true;
+  const cfg = getAppConfig();
+  if (cfg && Object.prototype.hasOwnProperty.call(cfg, 'collapsible_banners_v2')) { const v = cfg['collapsible_banners_v2']; setEnabled(v === true); }
+  onAppConfig((next) => { const v = next?.['collapsible_banners_v2']; setEnabled(v === true); });
+  // First launch with no cached file: one read (CDN, else RTDB once).
+  if (!cfg) readSetting('collapsible_banners_v2').then((v) => { if (v !== undefined) { setEnabled(v === true); } }).catch(() => {});
 };
 
 subscribe();

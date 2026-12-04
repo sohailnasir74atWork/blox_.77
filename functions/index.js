@@ -184,3 +184,10 @@ exports.raidLeaderboard = raid.raidLeaderboard;
 
 // New-poll push to every device (2026-11-27, as Adopt Me / MM2; polls live in Supabase).
 exports.notifyNewPoll = require('./notifyNewPoll').notifyNewPoll;
+
+// Non-secret launch settings → Bunny CDN config/app.json (2026-12-03, Firebase cost cut).
+Object.assign(exports, (({ _internals, ...fns }) => fns)(require('./publishAppConfig')));
+// Silent "re-read your ban / Pro / staff flags" push on change (2026-12-03, Firebase cost cut).
+Object.assign(exports, (({ _internals, ...fns }) => fns)(require('./notifyFlagChange')));
+// Daily moderator report (2026-12-03): who closed each complaint / appeal.
+exports.stampReportResolution = require('./modReportLog').stampReportResolution;

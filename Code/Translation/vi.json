@@ -1784,6 +1784,7 @@
     "signin_cosmetics": "Đăng nhập để xem vật phẩm trang trí",
     "action_friends": "Bạn bè",
     "signin_friends": "Đăng nhập để xem bạn bè",
+    "find_players": "Tìm người chơi",
     "action_mods": "Kiểm duyệt viên",
     "good_morning": "Chào buổi sáng",
     "good_afternoon": "Chào buổi chiều",
@@ -1897,6 +1898,7 @@
     "wish_count_other": "🎂 {{count}} lời chúc",
     "wished": "Đã gửi",
     "wish": "Chúc",
+    "chat": "Nhắn tin",
     "tomorrow": "Ngày mai",
     "in_days_one": "Còn {{count}} ngày",
     "in_days_other": "Còn {{count}} ngày",
@@ -3633,5 +3635,13 @@
     "keep_editing": "Tiếp tục sửa",
     "error_title": "Ối",
     "save_failed": "Không lưu được chỉnh sửa. Ảnh gốc vẫn được giữ."
+  },
+  "pro_nudge": {
+    "go_pro": "Lên Pro",
+    "ad_close_title": "Chán quảng cáo rồi?",
+    "ad_close_body": "Pro gỡ mọi quảng cáo.",
+    "trade_title": "Muốn nhiều lời mời hơn?",
+    "trade_body": "Pro đưa giao dịch của bạn lên đầu trong 12 giờ.",
+    "calc_chip": "Trái nào trong số này đang tăng giá?"
   }
 }

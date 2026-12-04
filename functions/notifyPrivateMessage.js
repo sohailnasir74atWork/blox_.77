@@ -63,6 +63,38 @@ function validateWebhookOrSend(req, res) {
   return record;
 }
 
+// Cost fix 2026-12-01 (Ops/revenue/LOG.md): this function runs ~150K times a
+// day and used to make 6 RTDB reads per DM. 89% of DMs reach a recipient who
+// got another DM in the previous 10 minutes, so the values that rarely change
+// (push token, chat-off switch, language) are kept per instance for 10 min.
+// activeChats is always read fresh; presence only when activeChats says the
+// recipient is on this very chat; only the chat-off switch for this message's
+// door is read. Stale cost: a chat-off switch takes up to 10 min to apply to
+// pushes. A missing token is never cached, and a token that fails is re-read
+// fresh before anything is removed (see the catch below).
+const SLOW_TTL_MS = 10 * 60 * 1000;
+const SLOW_MAX = 20000;
+const slowCache = new Map(); // key -> { v, at }
+
+async function cached(key, load, { keep = () => true, now = Date.now() } = {}) {
+  const hit = slowCache.get(key);
+  if (hit && now - hit.at < SLOW_TTL_MS) return hit.v;
+  const v = await load();
+  if (keep(v)) {
+    slowCache.delete(key);
+    slowCache.set(key, { v, at: now });
+    if (slowCache.size > SLOW_MAX) slowCache.delete(slowCache.keys().next().value);
+  } else {
+    slowCache.delete(key);
+  }
+  return v;
+}
+
+const readVal = (path) => admin.database().ref(path).once('value').then((s) => s.val());
+const tokenOk = (t) => typeof t === 'string' && t.length > 0;
+const isDeadToken = (err) => !!err && (err.code === 'messaging/invalid-registration-token'
+  || err.code === 'messaging/registration-token-not-registered');
+
 // Body: the chat text as typed (never translated), else a fixed preview in the
 // recipient's language (_pushTexts.js; 'en' = the old English strings).
 function previewFor(r, lang = 'en') {
@@ -104,27 +136,19 @@ exports.notifyPrivateMessage = functions
     // legacy CF early-returns.
 
     try {
-      // Parallel: RTDB reads (presence + fcmToken) and Supabase lookup
-      // (muted + receiver_name in one query).
+      // Parallel: activeChats (fresh), the cached slow values, and the
+      // Supabase lookup (muted + receiver_name in one query).
       const supabase = getSupabaseAdmin();
-      const [activeChatSnap, presenceSnap, fcmTokenSnap, chatOffSnap, chatMetaResult, lang] = await Promise.all([
-        admin.database().ref(`/activeChats/${recipientId}`).once('value'),
-        // Presence is foreground-only (true only while the app is open on
-        // screen). activeChats is cleared on screen blur or RTDB disconnect,
-        // NOT when the app goes to the background, so on its own it kept
-        // suppressing pushes after the user left the app from inside a DM.
-        admin.database().ref(`/presence/${recipientId}`).once('value'),
-        admin.database().ref(`/users/${recipientId}/fcmToken`).once('value'),
-        // Chat-availability switches. Which one applies depends on the door the
-        // message came through (`origin` on the row). Old app versions don't set
-        // origin — treat those as 'general', the door almost all of them use.
-        admin.database().ref(`/users/${recipientId}/chatOffTrade`).once('value')
-          .then(async (t) => ({
-            trade: t.val() === true,
-            general: (await admin.database()
-              .ref(`/users/${recipientId}/chatOffGeneral`).once('value')).val() === true,
-          }))
-          .catch(() => ({ trade: false, general: false })),
+      // Chat-availability switch. Which one applies depends on the door the
+      // message came through (`origin` on the row). Old app versions don't set
+      // origin — treat those as 'general', the door almost all of them use.
+      const isTradeOrigin = String(record.origin || 'general') === 'trade';
+      const offField = isTradeOrigin ? 'chatOffTrade' : 'chatOffGeneral';
+      const [activeChatId, fcmTokenCached, chatOff, chatMetaResult, lang] = await Promise.all([
+        readVal(`/activeChats/${recipientId}`),
+        cached(`t|${recipientId}`, () => readVal(`/users/${recipientId}/fcmToken`), { keep: tokenOk }),
+        cached(`${offField}|${recipientId}`,
+          () => readVal(`/users/${recipientId}/${offField}`).then((v) => v === true).catch(() => false)),
         supabase
           .from('chat_meta_data')
           .select('muted, receiver_name')
@@ -132,13 +156,17 @@ exports.notifyPrivateMessage = functions
           .eq('partner_uid', senderId)
           .maybeSingle(),
         // Recipient's app language for the fixed wording (never throws → 'en').
-        langOf(recipientId),
+        cached(`l|${recipientId}`, () => langOf(recipientId)),
       ]);
 
       // Active-chat suppression: recipient is viewing this exact chat,
-      // they'll see the message inline.
-      const activeChatId = activeChatSnap.val();
-      if (activeChatId && String(activeChatId) === String(record.chat_id) && presenceSnap.val() === true) {
+      // they'll see the message inline. Presence is foreground-only (true only
+      // while the app is open on screen). activeChats is cleared on screen blur
+      // or RTDB disconnect, NOT when the app goes to the background, so on its
+      // own it kept suppressing pushes after the user left the app from inside
+      // a DM. Presence is only needed (and only read) when activeChats matches.
+      if (activeChatId && String(activeChatId) === String(record.chat_id)
+          && (await readVal(`/presence/${recipientId}`)) === true) {
         console.log('[notifyPrivateMessage] skip: on this chat (foreground)');
         res.status(200).send('Skipped: recipient on this chat');
         return;
@@ -152,16 +180,14 @@ exports.notifyPrivateMessage = functions
       // Recipient has switched this door off — don't disturb them. Note this
       // only suppresses the push; rejecting the message itself happens in the
       // Supabase insert path (see supabase/chat_availability.sql).
-      const chatOff = chatOffSnap || { trade: false, general: false };
-      const isTradeOrigin = String(record.origin || 'general') === 'trade';
-      if (isTradeOrigin ? chatOff.trade : chatOff.general) {
+      if (chatOff === true) {
         console.log('[notifyPrivateMessage] skip: chat type off');
         res.status(200).send('Skipped: recipient unavailable for this chat type');
         return;
       }
 
-      const fcmToken = fcmTokenSnap.val();
-      if (!fcmToken || typeof fcmToken !== 'string') {
+      const fcmToken = fcmTokenCached;
+      if (!tokenOk(fcmToken)) {
         console.log('[notifyPrivateMessage] skip: no fcmToken');
         res.status(200).send('Skipped: no fcmToken');
         return;
@@ -174,8 +200,8 @@ exports.notifyPrivateMessage = functions
       // Android's ~50-per-app limit new ones were silently not shown.
       const collapseId = String(record.chat_id || senderId).slice(0, 64);
 
-      await admin.messaging().send({
-        token: fcmToken,
+      const message = (token) => ({
+        token,
         notification: {
           title: senderName,
           body: previewFor(record, lang),
@@ -199,20 +225,32 @@ exports.notifyPrivateMessage = functions
         },
       });
 
+      try {
+        await admin.messaging().send(message(fcmToken));
+      } catch (err) {
+        if (!isDeadToken(err)) throw err;
+        // The token may only be stale in this instance's cache: drop it, read
+        // the live one, and retry once if the app has saved a new token.
+        slowCache.delete(`t|${recipientId}`);
+        const fresh = await readVal(`/users/${recipientId}/fcmToken`);
+        if (!tokenOk(fresh) || fresh === fcmToken) {
+          // Clean up dead tokens so the CF doesn't retry pointlessly next time.
+          if (fresh === fcmToken) {
+            try { await admin.database().ref(`/users/${recipientId}/fcmToken`).remove(); } catch {}
+          }
+          throw err;
+        }
+        await admin.messaging().send(message(fresh));
+        slowCache.set(`t|${recipientId}`, { v: fresh, at: Date.now() });
+      }
+
       console.log('[notifyPrivateMessage] sent');
       res.status(200).send('OK');
     } catch (err) {
       console.error('[notifyNewMessage] error:', err);
-      // Clean up dead tokens so the CF doesn't retry pointlessly next time.
-      if (err && (err.code === 'messaging/invalid-registration-token'
-              || err.code === 'messaging/registration-token-not-registered')) {
-        try {
-          await admin.database().ref(`/users/${recipientId}/fcmToken`).remove();
-        } catch {}
-      }
       res.status(500).send('Error');
     }
   });
 
 // Exposed for tests (not a deployed function: index.js only picks notifyPrivateMessage).
-exports._internals = { previewFor };
+exports._internals = { previewFor, cached, slowCache, SLOW_TTL_MS };

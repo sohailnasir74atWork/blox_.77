@@ -1924,6 +1924,7 @@
     "signin_cosmetics": "سجّل الدخول للوصول إلى عناصر مظهرك",
     "action_friends": "الأصدقاء",
     "signin_friends": "سجّل الدخول لرؤية أصدقائك",
+    "find_players": "ابحث عن لاعبين",
     "action_mods": "المشرفون",
     "good_morning": "صباح الخير",
     "good_afternoon": "طاب يومك",
@@ -2041,6 +2042,7 @@
     "wish_count_other": "🎂 {{count}} تهنئة",
     "wished": "تم الإرسال",
     "wish": "هنّئ",
+    "chat": "دردشة",
     "tomorrow": "غدًا",
     "in_days_zero": "اليوم",
     "in_days_one": "غدًا",
@@ -3950,5 +3952,13 @@
     "keep_editing": "متابعة التعديل",
     "error_title": "عذرًا",
     "save_failed": "تعذّر حفظ التعديل. تم الاحتفاظ بالصورة الأصلية."
+  },
+  "pro_nudge": {
+    "go_pro": "اشترك في Pro",
+    "ad_close_title": "تعبت من الإعلانات؟",
+    "ad_close_body": "Pro يزيل كل الإعلانات.",
+    "trade_title": "تريد عروضًا أكثر؟",
+    "trade_body": "Pro يضع تبادلك في الأعلى لمدة 12 ساعة.",
+    "calc_chip": "أي من هذه الفواكه قيمتها ترتفع؟"
   }
 }

@@ -89,6 +89,7 @@ const PrivateChatRootWrapper = (props) => {
         isDrawerVisible={isDrawerVisible}
         setIsDrawerVisible={setIsDrawerVisible}
         noTabBar={true}
+        showBanner
       />
     </View>
   );

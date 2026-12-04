@@ -14,6 +14,15 @@ import { ref, set, get, serverTimestamp } from '@react-native-firebase/database'
 // Cached offset (serverTime − Date.now()) from the last probe
 let _probeOffset = 0;
 let _lastProbeAt = 0;
+let _monoAtProbe = null;
+const MONO_REUSE_MS = 30 * 60 * 1000;
+const CLOCK_JUMP_MS = 60 * 1000;
+const monoNow = () => {
+  try {
+    const p = global.performance;
+    return p && typeof p.now === 'function' ? p.now() : null;
+  } catch (_) { return null; }
+};
 
 /**
  * Get authoritative server time via a write-then-read probe.
@@ -27,10 +36,24 @@ let _lastProbeAt = 0;
 export const getServerTime = async (db, uid, forceProbe = false) => {
   if (!db) return new Date();
 
-  // Use cached offset if fresh enough (< 30 s) and not forced
+  // Reuse the last probe while it is provably still right (2026-12-03, was a
+  // flat 30 s): count elapsed time on the monotonic clock, which the user
+  // cannot change. If the wall clock moved differently from it (clock changed,
+  // or the phone slept), or 30 min passed, probe again. This keeps the
+  // anti-cheat guarantee while quick app switches no longer cost an RTDB
+  // write + read each (each probe kept/opened a billed RTDB connection).
   const now = Date.now();
-  if (!forceProbe && _lastProbeAt && (now - _lastProbeAt) < 30000) {
-    return new Date(now + _probeOffset);
+  if (!forceProbe && _lastProbeAt) {
+    const mono = monoNow();
+    if (mono !== null && _monoAtProbe !== null) {
+      const monoElapsed = mono - _monoAtProbe;
+      const wallElapsed = now - _lastProbeAt;
+      if (monoElapsed >= 0 && monoElapsed < MONO_REUSE_MS && Math.abs(wallElapsed - monoElapsed) < CLOCK_JUMP_MS) {
+        return new Date(_lastProbeAt + _probeOffset + monoElapsed);
+      }
+    } else if ((now - _lastProbeAt) < 30000) {
+      return new Date(now + _probeOffset);
+    }
   }
 
   // Probe: write serverTimestamp(), read back the server-generated value.
@@ -50,6 +73,7 @@ export const getServerTime = async (db, uid, forceProbe = false) => {
       if (ts && typeof ts === 'number') {
         _probeOffset = ts - Date.now();
         _lastProbeAt = Date.now();
+        _monoAtProbe = monoNow();
         return new Date(ts);
       }
       return null;

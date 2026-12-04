@@ -25,12 +25,13 @@ const PLAYERS = [
   })),
 ];
 
+// uid = the sender (get_my_birthday carries it from supabase/066).
 const RECEIVED = [
-  { name: 'KitsuneHunter', avatar: null, template: 'hbd' },
-  { name: 'DragonTalonFan', avatar: null, template: 'party' },
-  { name: 'BuddhaGrinder', avatar: null, template: 'pets' },
-  { name: 'dough_master22', avatar: null, template: 'cake' },
-  { name: 'Sea_Beast_King', avatar: null, template: 'hbd' },
+  { uid: 'm1', name: 'KitsuneHunter', avatar: null, template: 'hbd' },
+  { uid: 'm2', name: 'DragonTalonFan', avatar: null, template: 'party' },
+  { uid: 'm7', name: 'BuddhaGrinder', avatar: null, template: 'pets' },
+  { uid: 'm3', name: 'dough_master22', avatar: null, template: 'cake' },
+  { uid: 'm6', name: 'Sea_Beast_King', avatar: null, template: 'hbd' },
 ];
 
 const monthDayIn = (days) => {

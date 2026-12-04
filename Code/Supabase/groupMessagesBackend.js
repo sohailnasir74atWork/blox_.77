@@ -20,6 +20,7 @@
 // hasRecentGameWin + isCreator).
 
 import { supabase } from './client';
+import { openResilientChannel } from './resilientChannel';
 import { uuidv4 } from './uuid';
 import { reportChatMessage } from './messageReports';
 import {
@@ -211,10 +212,10 @@ export function subscribeToGroupMessages(groupId, { onInsert, onUpdate, onDelete
   if (!groupId) return () => {};
 
   let cancelled = false;
-  const topic = `group:${groupId}:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  const topic = () => `group:${groupId}:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
-  const channel = supabase
-    .channel(topic)
+  // Rejoins by itself when Realtime drops the subscription (resilientChannel.js).
+  const close = openResilientChannel({ topic, label: 'groupMessages', onStatus, bind: (ch) => ch
     .on(
       'postgres_changes',
       { event: 'INSERT', schema: 'public', table: 'group_messages', filter: `group_id=eq.${groupId}` },
@@ -233,12 +234,11 @@ export function subscribeToGroupMessages(groupId, { onInsert, onUpdate, onDelete
         const id = payload.old?.id;
         if (id) onDelete?.(id);
       },
-    )
-    .subscribe((status, err) => onStatus?.(status, err));
+    ) });
 
   return () => {
     cancelled = true;
-    try { supabase.removeChannel(channel); } catch {}
+    close();
   };
 }
 

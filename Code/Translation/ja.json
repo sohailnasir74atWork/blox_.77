@@ -1783,6 +1783,7 @@
     "signin_cosmetics": "デコアイテムを使うにはログインしてください",
     "action_friends": "フレンド",
     "signin_friends": "フレンドを見るにはログインしてください",
+    "find_players": "プレイヤーを探す",
     "action_mods": "モデレーター",
     "good_morning": "おはようございます",
     "good_afternoon": "こんにちは",
@@ -1896,6 +1897,7 @@
     "wish_count_other": "🎂 お祝い{{count}}件",
     "wished": "お祝い済み",
     "wish": "お祝いする",
+    "chat": "チャット",
     "tomorrow": "明日",
     "in_days_one": "あと{{count}}日",
     "in_days_other": "あと{{count}}日",
@@ -3632,5 +3634,13 @@
     "keep_editing": "編集を続ける",
     "error_title": "おっと",
     "save_failed": "編集を保存できませんでした。元の写真はそのままです。"
+  },
+  "pro_nudge": {
+    "go_pro": "Proにする",
+    "ad_close_title": "広告にうんざり？",
+    "ad_close_body": "Proならすべての広告が消えます。",
+    "trade_title": "もっとオファーが欲しい？",
+    "trade_body": "Proならトレードが12時間トップに表示されます。",
+    "calc_chip": "この中で値上がりしているフルーツは？"
   }
 }

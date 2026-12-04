@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
+import { invalidateTradesFeed } from '../Trades/feedCache';
 import {
   View,
   Text,
@@ -1973,6 +1974,7 @@ export default function SettingsScreen({ selectedTheme }) {
               setDeletingTradeId(tradeId);
               const actualTradeId = tradeId.startsWith("featured-") ? tradeId.replace("featured-", "") : tradeId;
               await deleteDoc(doc(firestoreDB, "trades_new_upgrade", actualTradeId));
+              invalidateTradesFeed();
 
               if (isFeatured) {
                 const currentFeaturedData = localState.featuredCount || { count: 0, time: null };

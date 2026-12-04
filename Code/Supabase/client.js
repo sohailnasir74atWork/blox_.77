@@ -14,6 +14,7 @@ import { AppState } from 'react-native';
 import { createClient } from '@supabase/supabase-js';
 import { getAuth, getIdToken, onAuthStateChanged } from '@react-native-firebase/auth';
 import config from '../Helper/Environment';
+import { getAppConfig, onAppConfig } from '../Helper/appConfig';
 
 // Resolves the first time Firebase has determined auth state. On
 // cold-start, RN Firebase fires onAuthStateChanged TWICE: once
@@ -121,9 +122,28 @@ onAuthStateChanged(getAuth(), (u) => {
   else _roleClaimCheckedFor = null;
 });
 
-export const supabase = createClient(
-  config.supabaseUrl,
-  config.supabasePublishableKey,
+// -------------------------------------------------------------------
+// Server switch: Supabase cloud or our self-hosted server (2026-12-03)
+// -------------------------------------------------------------------
+// Remote setting `supabase_server` ("cloud" | "self") in RTDB, delivered via
+// the CDN settings file (Helper/appConfig.js, re-checked on launch, on
+// foreground and every 5 min while open). ONLY these two built-in servers can
+// be chosen — the setting carries no address, so it can never send the app
+// (and its Firebase tokens) anywhere else. Anything else / missing = cloud.
+//
+// `supabase` stays the one object the whole app imports; it forwards to the
+// client of the current server. A switch while the app is open builds the new
+// client, moves every chat channel to it (resilientChannel.js → screens
+// back-fill on SUBSCRIBED) and closes the old one.
+const SERVERS = {
+  cloud: { url: config.supabaseUrl, key: config.supabasePublishableKey },
+  self: { url: config.supabaseSelfUrl, key: config.supabaseSelfPublishableKey },
+};
+const pickServer = (cfg) => (cfg?.supabase_server === 'self' && SERVERS.self.url && SERVERS.self.key ? 'self' : 'cloud');
+
+const makeClient = (server) => createClient(
+  SERVERS[server].url,
+  SERVERS[server].key,
   {
     auth: {
       autoRefreshToken: false,
@@ -150,6 +170,38 @@ export const supabase = createClient(
     },
   },
 );
+
+let currentServer = pickServer(getAppConfig());
+let currentClient = makeClient(currentServer);
+const switchListeners = new Set();
+
+// Proxy so every existing `supabase.from/rpc/channel/realtime/storage/...`
+// call reaches the current server's client.
+export const supabase = new Proxy({}, {
+  get(_t, prop) {
+    const v = currentClient[prop];
+    return typeof v === 'function' ? v.bind(currentClient) : v;
+  },
+});
+
+export const getSupabaseServer = () => currentServer;
+export const onServerSwitch = (fn) => { switchListeners.add(fn); return () => switchListeners.delete(fn); };
+
+function switchServer(next) {
+  if (next === currentServer) return;
+  const old = currentClient;
+  currentServer = next;
+  currentClient = makeClient(next);
+  console.warn(`[supabase] switched to ${next} server`);
+  switchListeners.forEach((fn) => { try { fn(next); } catch (_) {} });
+  // Close the old server's connections after the new ones are on their way.
+  setTimeout(() => {
+    try { old.removeAllChannels(); } catch (_) {}
+    try { old.realtime.disconnect(); } catch (_) {}
+  }, 0);
+}
+
+onAppConfig((cfg) => switchServer(pickServer(cfg)));
 
 // -------------------------------------------------------------------
 // Background disconnect / foreground reconnect

@@ -74,6 +74,8 @@ import {
 } from '@react-native-firebase/firestore';
 import { trackGrowthEvent } from '../Helper/growthAnalytics';
 
+import { FIRST_PAGE_TTL_MS, firstPageCache, invalidateTradesFeed } from './feedCache';
+
 // Initialize dayjs plugins
 dayjs.extend(relativeTime);
 const iconMap = {
@@ -480,6 +482,7 @@ const TradeList = ({ route }) => {
               const tradeId = item.id.startsWith("featured-") ? item.id.replace("featured-", "") : item.id;
 
               await deleteDoc(doc(firestoreDB, "trades_new_upgrade", tradeId));
+              invalidateTradesFeed();
 
 
               if (item.isFeatured) {
@@ -515,6 +518,7 @@ const TradeList = ({ route }) => {
     const nextTraded = !item.traded;
     const apply = async () => {
       try {
+        invalidateTradesFeed(); // boost/edit must show on the next load
         await updateDoc(doc(firestoreDB, 'trades_new_upgrade', tradeId), {
           traded: nextTraded,
           tradedAt: nextTraded ? serverTimestamp() : null,
@@ -994,14 +998,29 @@ const TradeList = ({ route }) => {
     rerunSearchRef.current?.();
   }, [searchPermOnly, searchOnlyThis]);
 
-  const fetchInitialTrades = useCallback(async () => {
+  const fetchInitialTrades = useCallback(async ({ force = false } = {}) => {
+    // ✅ Get status filters (win, lose, fair) and map to status values (w, l, f)
+    const statusFilters = selectedFilters.filter(f => ['win', 'lose', 'fair'].includes(f));
+    const statusValues = statusFilters.length > 0
+      ? statusFilters.map(f => ({ win: 'w', lose: 'l', fair: 'f' }[f]))
+      : null;
+
+    // 2026-12-03 (Firebase cost cut): reuse the first page for FIRST_PAGE_TTL_MS
+    // when the tab re-mounts or a filter is toggled back — that re-read 30 docs
+    // each time. Pull-to-refresh and the player's own post/delete pass force.
+    const cacheKey = statusValues ? statusValues.slice().sort().join(',') : 'all';
+    const hit = firstPageCache.get(cacheKey);
+    if (!force && hit && Date.now() - hit.at < FIRST_PAGE_TTL_MS) {
+      setRemainingFeaturedTrades(hit.featured);
+      setTrades(hit.merged);
+      setLastDoc(hit.lastDoc);
+      setHasMore(hit.hasMore);
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     try {
-      // ✅ Get status filters (win, lose, fair) and map to status values (w, l, f)
-      const statusFilters = selectedFilters.filter(f => ['win', 'lose', 'fair'].includes(f));
-      const statusValues = statusFilters.length > 0
-        ? statusFilters.map(f => ({ win: 'w', lose: 'l', fair: 'f' }[f]))
-        : null;
 
       // ✅ OPTIMIZED: Fetch featured and normal trades in parallel (faster loading)
       const now = Timestamp.now();
@@ -1089,18 +1108,21 @@ const TradeList = ({ route }) => {
       setTrades(uniqueMergedTrades);
 
       // ✅ OPTIMIZED: Set lastDoc only if we have normal trades (critical for pagination)
+      let pageLastDoc = null;
+      let pageHasMore;
       if (normalTradesQuerySnap.docs.length > 0) {
-        const lastDocSnapshot = normalTradesQuerySnap.docs[normalTradesQuerySnap.docs.length - 1];
-        setLastDoc(lastDocSnapshot);
-        const initialHasMore = normalTrades.length === PAGE_SIZE;
-        setHasMore(initialHasMore);
+        pageLastDoc = normalTradesQuerySnap.docs[normalTradesQuerySnap.docs.length - 1];
+        pageHasMore = normalTrades.length === PAGE_SIZE;
       } else {
         // ✅ If no normal trades initially, check if there are more featured trades
         // If featured trades exist, we still might have more normal trades to load
-        setLastDoc(null);
-        const fallbackHasMore = featuredTrades.length > 0 || normalTrades.length > 0;
-        setHasMore(fallbackHasMore);
+        pageHasMore = featuredTrades.length > 0 || normalTrades.length > 0;
       }
+      setLastDoc(pageLastDoc);
+      setHasMore(pageHasMore);
+      firstPageCache.set(cacheKey, {
+        at: Date.now(), featured: allFeaturedTrades, merged: uniqueMergedTrades, lastDoc: pageLastDoc, hasMore: pageHasMore,
+      });
     } catch (error) {
       console.error('Error fetching initial trades:', error);
     } finally {
@@ -1425,7 +1447,7 @@ const TradeList = ({ route }) => {
     } else if (isSavedActive) {
       await fetchSavedTrades();
     } else {
-      await fetchInitialTrades();
+      await fetchInitialTrades({ force: true });
     }
     setRefreshing(false);
     setIsAtTop(true); // ✅ Reset scroll position

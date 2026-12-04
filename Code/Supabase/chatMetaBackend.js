@@ -14,6 +14,7 @@
 
 import { AppState } from 'react-native';
 import { supabase } from './client';
+import { openResilientChannel } from './resilientChannel';
 
 // Explicit column list for hot reads — avoids select('*') egress on the
 // largest chat table. Must list exactly the columns fromChatMetaRow() reads.
@@ -336,9 +337,13 @@ export function subscribeToChatMeta(ownerUid, { onUpsert, onRemove, onReady, onS
   // caller gets a post-`subscribe()` channel and `.on('postgres_changes', …)`
   // throws "cannot add postgres_changes callbacks after subscribe()".
   // The channel can be closed and reopened (pause/resume below), so it is
-  // built by a function; every open gets a fresh topic.
-  const openChannel = () => supabase
-    .channel(`chat-meta:${ownerUid}:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`)
+  // built by a function; every open gets a fresh topic. `channel` holds the
+  // close() of a self-healing channel that rejoins by itself when Realtime
+  // drops the subscription (resilientChannel.js).
+  const openChannel = () => openResilientChannel({
+    topic: () => `chat-meta:${ownerUid}:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+    label: 'chatMetaBackend',
+    bind: (ch) => ch
     // ONE binding for all events (2026-09). Each `.on('postgres_changes')`
     // is a separate server-side subscription that Realtime evaluates (RLS
     // query) on every change — three bindings tripled that work for the
@@ -364,14 +369,15 @@ export function subscribeToChatMeta(ownerUid, { onUpsert, onRemove, onReady, onS
           console.warn('[chatMetaBackend] realtime handler failed:', e?.message);
         }
       },
-    )
-    .subscribe((status, err) => {
+    ),
+    onStatus: (status, err) => {
       onStatus?.(status, err);
       if (status === 'SUBSCRIBED') {
         subscribedOnce = true;
         tryReady();
       }
-    });
+    },
+  });
 
   // Paused from the start (the Chat tab is not on screen): no channel, and
   // ready only waits for the load. resume() opens the channel later.
@@ -394,17 +400,17 @@ export function subscribeToChatMeta(ownerUid, { onUpsert, onRemove, onReady, onS
 
   const unsubscribe = () => {
     cancelled = true;
-    if (channel) { try { supabase.removeChannel(channel); } catch {} }
+    if (channel) channel();
     channel = null;
   };
-  // Close the realtime channel but keep everything else. Removing it reports
+  // Close the realtime channel but keep everything else. Closing it reports
   // CLOSED through onStatus, so the shared entry treats the next SUBSCRIBED as
   // a reconnect and delta-syncs what changed meanwhile.
   unsubscribe.pause = () => {
     if (cancelled || !channel) return;
-    const ch = channel;
+    const close = channel;
     channel = null;
-    try { supabase.removeChannel(ch); } catch {}
+    close();
   };
   unsubscribe.resume = () => {
     if (cancelled || channel) return;

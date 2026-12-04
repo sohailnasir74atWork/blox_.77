@@ -1785,6 +1785,7 @@
     "signin_cosmetics": "Sign in to access cosmetics",
     "action_friends": "Friends",
     "signin_friends": "Sign in to see friends",
+    "find_players": "Find players",
     "action_mods": "Mods",
     "good_morning": "Good Morning",
     "good_afternoon": "Good Afternoon",
@@ -1898,6 +1899,7 @@
     "wish_count_other": "🎂 {{count}} wishes",
     "wished": "Sent",
     "wish": "Wish",
+    "chat": "Chat",
     "tomorrow": "Tomorrow",
     "in_days_one": "In {{count}} day",
     "in_days_other": "In {{count}} days",
@@ -3635,5 +3637,13 @@
     "keep_editing": "Keep editing",
     "error_title": "Oops",
     "save_failed": "Could not save the edit. Your original photo is kept."
+  },
+  "pro_nudge": {
+    "go_pro": "Go Pro",
+    "ad_close_title": "Tired of ads?",
+    "ad_close_body": "Pro removes every ad.",
+    "trade_title": "Want more offers?",
+    "trade_body": "Pro puts your trade at the top for 12 hours.",
+    "calc_chip": "Which of these fruits are rising?"
   }
 }

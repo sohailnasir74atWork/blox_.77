@@ -16,6 +16,7 @@
 // senderId + text + imageUrl + fruits + replyTo + timestamp).
 
 import { supabase } from './client';
+import { openResilientChannel } from './resilientChannel';
 import { uuidv4 } from './uuid';
 import { reportChatMessage } from './messageReports';
 import {
@@ -246,10 +247,10 @@ export function subscribeToPrivateMessages(chatId, { onInsert, onUpdate, onDelet
   if (!chatId) return () => {};
 
   let cancelled = false;
-  const topic = `pvtchat:${chatId}:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  const topic = () => `pvtchat:${chatId}:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
-  const channel = supabase
-    .channel(topic)
+  // Rejoins by itself when Realtime drops the subscription (resilientChannel.js).
+  const close = openResilientChannel({ topic, label: 'privateMessages', onStatus, bind: (ch) => ch
     // ONE binding for all events, dispatched on eventType (as chat_meta and
     // group_meta have done since 2026-09): Realtime evaluates each binding
     // separately on every change, so three bindings tripled that work for
@@ -268,12 +269,11 @@ export function subscribeToPrivateMessages(chatId, { onInsert, onUpdate, onDelet
           if (id) onDelete?.(id);
         }
       },
-    )
-    .subscribe((status, err) => onStatus?.(status, err));
+    ) });
 
   return () => {
     cancelled = true;
-    try { supabase.removeChannel(channel); } catch {}
+    close();
   };
 }
 

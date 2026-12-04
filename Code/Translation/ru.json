@@ -1859,6 +1859,7 @@
     "signin_cosmetics": "Войди, чтобы открыть украшения",
     "action_friends": "Друзья",
     "signin_friends": "Войди, чтобы увидеть друзей",
+    "find_players": "Найти игроков",
     "action_mods": "Модераторы",
     "good_morning": "Доброе утро",
     "good_afternoon": "Добрый день",
@@ -1974,6 +1975,7 @@
     "wish_count_other": "🎂 {{count}} поздравления",
     "wished": "Отправлено",
     "wish": "Поздравить",
+    "chat": "Чат",
     "tomorrow": "Завтра",
     "in_days_one": "Через {{count}} день",
     "in_days_few": "Через {{count}} дня",
@@ -3805,5 +3807,13 @@
     "keep_editing": "Продолжить",
     "error_title": "Упс",
     "save_failed": "Не удалось сохранить изменения. Оригинальное фото сохранено."
+  },
+  "pro_nudge": {
+    "go_pro": "Взять Pro",
+    "ad_close_title": "Надоела реклама?",
+    "ad_close_body": "Pro убирает всю рекламу.",
+    "trade_title": "Хочешь больше предложений?",
+    "trade_body": "Pro поднимает твой обмен наверх на 12 часов.",
+    "calc_chip": "Какие из этих фруктов дорожают?"
   }
 }

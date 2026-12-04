@@ -1787,6 +1787,7 @@
     "signin_cosmetics": "Mag-sign in para ma-access ang mga kosmetiko",
     "action_friends": "Mga Kaibigan",
     "signin_friends": "Mag-sign in para makita ang mga kaibigan",
+    "find_players": "Maghanap ng mga manlalaro",
     "action_mods": "Mga Moderator",
     "good_morning": "Magandang umaga",
     "good_afternoon": "Magandang hapon",
@@ -1900,6 +1901,7 @@
     "wish_count_other": "🎂 {{count}} bati",
     "wished": "Naipadala",
     "wish": "Batiin",
+    "chat": "Chat",
     "tomorrow": "Bukas",
     "in_days_one": "Sa loob ng {{count}} araw",
     "in_days_other": "Sa loob ng {{count}} araw",
@@ -3637,5 +3639,13 @@
     "keep_editing": "Ituloy ang pag-edit",
     "error_title": "Naku",
     "save_failed": "Hindi na-save ang edit. Naitabi ang orihinal na larawan."
+  },
+  "pro_nudge": {
+    "go_pro": "Mag-Pro",
+    "ad_close_title": "Sawa ka na sa ads?",
+    "ad_close_body": "Tinatanggal ng Pro ang lahat ng ads.",
+    "trade_title": "Gusto mo ng mas maraming offer?",
+    "trade_body": "Inilalagay ng Pro ang trade mo sa itaas nang 12 oras.",
+    "calc_chip": "Alin sa mga fruit na ito ang tumataas?"
   }
 }

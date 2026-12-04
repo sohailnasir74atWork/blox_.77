@@ -9,8 +9,7 @@
 // Same pattern as collapsibleSwitch.js: one leaf listener per session, last
 // value cached in MMKV so the first tab press of the next launch already uses
 // it before this session's read returns.
-import { getApp, getApps } from '@react-native-firebase/app';
-import { getDatabase, ref, onValue } from '@react-native-firebase/database';
+import { getAppConfig, onAppConfig, readSetting } from '../Helper/appConfig';
 import { NATURAL_BREAK } from './adPolicy';
 
 const K_PER_SESSION = 'naturalBreakPerSession';
@@ -43,18 +42,18 @@ const setPerSession = (raw) => {
   } catch (_) {}
 };
 
-// One tiny leaf listener for the whole session.
+// Read from the CDN settings file (Helper/appConfig.js, 2026-12-03) instead of
+// keeping an RTDB listener open for the whole session — the listener kept a
+// billed RTDB connection alive from the first JS line, even when signed out.
+// A change in the RTDB console reaches phones within ~5 minutes.
 const subscribe = () => {
   if (subscribed) return;
-  try {
-    if (!getApps().length) return;
-    onValue(
-      ref(getDatabase(getApp()), 'natural_break_per_session'),
-      (snap) => setPerSession(snap.val()),
-      () => setPerSession(null),
-    );
-    subscribed = true;
-  } catch (_) {}
+  subscribed = true;
+  const cfg = getAppConfig();
+  if (cfg && Object.prototype.hasOwnProperty.call(cfg, 'natural_break_per_session')) { const v = cfg['natural_break_per_session']; setPerSession(v); }
+  onAppConfig((next) => { const v = next?.['natural_break_per_session']; setPerSession(v); });
+  // First launch with no cached file: one read (CDN, else RTDB once).
+  if (!cfg) readSetting('natural_break_per_session').then((v) => { if (v !== undefined) { setPerSession(v); } }).catch(() => {});
 };
 
 subscribe();

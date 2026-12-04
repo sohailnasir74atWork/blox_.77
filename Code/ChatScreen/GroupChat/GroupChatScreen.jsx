@@ -98,6 +98,8 @@ const GroupChatScreen = () => {
   // Newest message cursor { createdAt, id } — the high-water mark the refocus /
   // app-resume catch-up fetch reads from. Only ever moves forward.
   const newestCursorRef = useRef(null);
+  // Latest catchUpMessages, for the realtime rejoin path in the subscribe effect.
+  const catchUpRef = useRef(null);
   // Latched once pagination reaches the start of history, so "load more" stops
   // re-querying instead of relying on a nulled cursor.
   const reachedOldestRef = useRef(false);
@@ -537,10 +539,22 @@ const GroupChatScreen = () => {
       setMessages((prev) => prev.filter((m) => m?.id !== id));
     };
 
+    // The channel rejoins by itself when Realtime drops the subscription
+    // (resilientChannel.js): CLOSED, then SUBSCRIBED again. Back-fill what was
+    // sent in between.
+    let realtimeLost = false;
     const unsubscribe = sbSubscribeToGroupMessages(groupId, {
       onInsert: handleInsert,
       onUpdate: handleUpdate,
       onDelete: handleDelete,
+      onStatus: (status) => {
+        if (!isMounted) return;
+        if (status === 'CLOSED') realtimeLost = true;
+        else if (status === 'SUBSCRIBED' && realtimeLost) {
+          realtimeLost = false;
+          catchUpRef.current?.();
+        }
+      },
     });
 
     return () => {
@@ -597,6 +611,7 @@ const GroupChatScreen = () => {
       console.warn('Error catching up group messages:', err);
     }
   }, [groupId, isMember, loadMessages]);
+  catchUpRef.current = catchUpMessages;
 
   // Backfill when the app returns to the foreground while this screen is open.
   // (Navigation focus doesn't change on background, so useFocusEffect alone

@@ -1,4 +1,6 @@
 import {trackGrowthEvent} from './Helper/growthAnalytics';
+import { readSetting, readPrivateSetting } from './Helper/appConfig';
+import { onFlagsRefresh } from './Helper/flagRefresh';
 import { fetchCatalog, refreshCatalog, usableCatalog, withDeadline } from './Helper/catalogNetwork';
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { getApps } from '@react-native-firebase/app';
@@ -97,6 +99,10 @@ const recordUntilMs = (rec) => {
   return typeof rec?.bannedUntil === 'number' ? rec.bannedUntil : 0;
 };
 // Permanent beats timed; among timed records the latest expiry wins.
+// Phone-side cache for ban / staff-grant records (2026-12-03).
+let flagStorage = null;
+try { const { createMMKV } = require('react-native-mmkv'); flagStorage = createMMKV({ id: 'account-flags' }); } catch (_) {}
+
 const pickRecord = (records) =>
   records.reduce((best, r) => (r && (!best || recordUntilMs(r) > recordUntilMs(best)) ? r : best), null);
 const isRecordLive = (rec) => !!rec && recordUntilMs(rec) > serverNowMs();
@@ -141,17 +147,28 @@ const watchBanRecord = (db, path, getProbeUid, onState) => {
     expiryTimer = setTimeout(evaluate, Math.min(remaining, DAY_MS));
   };
 
-  const unsubscribe = onValue(
-    ref(db, path),
-    (snapshot) => {
+  // 2026-12-03: one-time read + re-read on a 'refresh_flags' push or a
+  // foreground after 10 min (Helper/flagRefresh.js) instead of a session-long
+  // listener. The last record is kept on the phone, so the screen is right at
+  // once on the next launch. A failed read keeps the last known record.
+  const cacheKey = `banRecord:${path}`;
+  try {
+    const cached = flagStorage?.getString(cacheKey);
+    if (cached) { current = JSON.parse(cached); evaluate(); }
+  } catch (_) {}
+  const load = () => get(ref(db, path))
+    .then((snapshot) => {
+      if (cancelled) return;
       current = snapshot.val() || null;
+      try {
+        if (current) flagStorage?.set(cacheKey, JSON.stringify(current));
+        else flagStorage?.remove(cacheKey);
+      } catch (_) {}
       evaluate();
-    },
-    () => {
-      current = null;
-      evaluate();
-    }
-  );
+    })
+    .catch(() => { if (!cancelled) evaluate(); });
+  load();
+  const unsubscribe = onFlagsRefresh(load);
   const appStateSub = AppState.addEventListener('change', (state) => {
     if (state === 'active') evaluate();
   });
@@ -785,15 +802,18 @@ export const GlobalStateProvider = ({ children }) => {
   useEffect(() => {
     const fetchAPIKeys = async () => {
       try {
-        const apiRef = ref(appdatabase, 'api');
-        const paywallSecondOnlyFlagRef = ref(appdatabase, 'single_offer_wall');
-        const freeRef = ref(appdatabase, 'free_translation');
-
-        const [snapshotApi, paywallSecondOnlyFlag, snapshotFree] = await Promise.all([
-          get(apiRef),
-          get(paywallSecondOnlyFlagRef),
-          get(freeRef),
+        // 2026-12-03: public flags from the CDN settings file (Helper/appConfig.js);
+        // the Translate key is private, so it stays in RTDB but is read at most
+        // once a day (cached on the phone) instead of on every launch.
+        const [apiValue, offerWallValue, freeValue] = await Promise.all([
+          readPrivateSetting('api'),
+          readSetting('single_offer_wall'),
+          readSetting('free_translation'),
         ]);
+        const snap = (v) => ({ exists: () => v !== undefined && v !== null, val: () => v });
+        const snapshotApi = snap(apiValue);
+        const paywallSecondOnlyFlag = snap(offerWallValue);
+        const snapshotFree = snap(freeValue);
 
         if (snapshotApi.exists()) {
           const value = snapshotApi.val();
@@ -957,9 +977,9 @@ export const GlobalStateProvider = ({ children }) => {
       let mirageStock = {};
 
       if (shouldFetchCalcData) {
-        const calcSnapshot = await withDeadline(() => get(ref(appdatabase, 'calcData')));
-        normalStock = calcSnapshot.exists() ? calcSnapshot.val()?.test || {} : {};
-        mirageStock = calcSnapshot.exists() ? calcSnapshot.val()?.mirage || {} : {};
+        const calcData = await withDeadline(() => readSetting('calcData', { force: refresh })); // CDN copy (2026-12-03)
+        normalStock = calcData?.test || {};
+        mirageStock = calcData?.mirage || {};
 
         updateLocalState('cachedNormalStock', JSON.stringify(normalStock));
         updateLocalState('cachedMirageStock', JSON.stringify(mirageStock));
@@ -974,9 +994,9 @@ export const GlobalStateProvider = ({ children }) => {
             : (currentLocalState.cachedMirageStock || {});
         } catch (parseErr) {
           console.error('❌ Failed to parse cached calcData:', parseErr);
-          const calcSnapshot = await withDeadline(() => get(ref(appdatabase, 'calcData')));
-          normalStock = calcSnapshot.exists() ? calcSnapshot.val()?.test || {} : {};
-          mirageStock = calcSnapshot.exists() ? calcSnapshot.val()?.mirage || {} : {};
+          const calcData = await withDeadline(() => readSetting('calcData', { force: refresh }));
+          normalStock = calcData?.test || {};
+          mirageStock = calcData?.mirage || {};
         }
       }
 
@@ -991,9 +1011,9 @@ export const GlobalStateProvider = ({ children }) => {
       let premirageStock = {};
 
       if (shouldFetchPreviousStock) {
-        const preSnapshot = await withDeadline(() => get(ref(appdatabase, 'previousStock')));
-        prenormalStock = preSnapshot.exists() ? preSnapshot.val()?.normalStock || {} : {};
-        premirageStock = preSnapshot.exists() ? preSnapshot.val()?.mirageStock || {} : {};
+        const previousStock = await withDeadline(() => readSetting('previousStock', { force: refresh })); // CDN copy (2026-12-03)
+        prenormalStock = previousStock?.normalStock || {};
+        premirageStock = previousStock?.mirageStock || {};
 
         updateLocalState('prenormalStock', JSON.stringify(prenormalStock));
         updateLocalState('premirageStock', JSON.stringify(premirageStock));
@@ -1125,11 +1145,25 @@ export const GlobalStateProvider = ({ children }) => {
       setCanGrantMod(false);
       return;
     }
-    const watch = (path, setter) => onValue(
-      ref(appdatabase, `${path}/${user.id}`),
-      (snap) => setter(!!(snap && snap.exists() && snap.val() === true)),
-      () => setter(false),
-    );
+    // 2026-12-03: one-time read + re-read on a 'refresh_flags' push (sent the
+    // moment an admin grants/revokes) or a foreground after 10 min, instead of
+    // a session-long listener. The last answer is shown at once from the phone.
+    const watch = (path, setter) => {
+      const key = `grant:${path}:${user.id}`;
+      try { if (flagStorage?.getBoolean(key) === true) setter(true); } catch (_) {}
+      let alive = true;
+      const load = () => get(ref(appdatabase, `${path}/${user.id}`))
+        .then((snap) => {
+          if (!alive) return;
+          const on = !!(snap && snap.exists() && snap.val() === true);
+          try { flagStorage?.set(key, on); } catch (_) {}
+          setter(on);
+        })
+        .catch(() => {});
+      load();
+      const off = onFlagsRefresh(load);
+      return () => { alive = false; off(); };
+    };
     const offJmd = watch('jmd_granters', setCanGrantJmd);
     const offMod = watch('mod_granters', setCanGrantMod);
     return () => { offJmd(); offMod(); };
@@ -1270,68 +1304,63 @@ export const GlobalStateProvider = ({ children }) => {
       }
     };
 
-    let running = false;
-    let pending = false;
-    let lastPresenceUpdate = 0;
-    const PRESENCE_UPDATE_THROTTLE = 30000; // ✅ OPTIMIZED: 30 seconds throttle
+    // 2026-12-03 (Firebase cost cut): write only when the value really
+    // changes, wait OFFLINE_DELAY_MS (20 s) before marking a backgrounded player
+    // offline (quick app switches no longer flip it twice), and re-arm the
+    // server-side onDisconnect after every reconnect (it used to be armed once
+    // per session, so a reconnect left no "offline on drop" rule). The old
+    // 30 s throttle could also drop a real change and leave a player shown
+    // online after leaving the app.
+    const OFFLINE_DELAY_MS = 20000; // same grace as the Supabase background disconnect (Supabase/client.js)
+    let lastWritten = null;
+    let offlineTimer = null;
+    let writing = Promise.resolve();
 
-    const updatePresence = async () => {
-      if (running) {
-        pending = true;
-        return;
-      }
+    const wanted = () => {
+      if (isUserBlocked && !isAdmin) return false;
+      if (localState?.showOnlineStatus === false) return false;
+      return isConnected && currentAppState === "active";
+    };
 
-      // ✅ OPTIMIZED: Throttle presence updates (max once per 30 seconds)
-      const now = Date.now();
-      const timeSinceLastUpdate = now - lastPresenceUpdate;
-      if (timeSinceLastUpdate < PRESENCE_UPDATE_THROTTLE && lastPresenceUpdate > 0) {
-        // Skip update if within throttle window
-        return;
-      }
-
-      running = true;
-
-      try {
-        // ✅ Block online status update if user is blocked (admins are exempt)
-        if (isUserBlocked && !isAdmin) {
-          await forceOffline();
-          lastPresenceUpdate = Date.now();
-          return;
-        }
-
-        if (localState?.showOnlineStatus === false) {
-          try {
-            if (onDisconnectHandler) {
-              await onDisconnectHandler.cancel();
+    const write = (val) => {
+      writing = writing.then(async () => {
+        if (lastWritten === val) return;
+        try {
+          if (val) {
+            await armOnDisconnect();
+            await set(presenceRef, true);
+          } else {
+            if (localState?.showOnlineStatus === false && onDisconnectHandler) {
+              try { await onDisconnectHandler.cancel(); } catch { }
+              armedOnDisconnect = false;
             }
-          } catch { }
-          armedOnDisconnect = false;
-          await forceOffline();
-          lastPresenceUpdate = Date.now();
-          return;
+            await set(presenceRef, false);
+          }
+          lastWritten = val;
+          setLocalOnline(val);
+        } catch (e) {
+          // offline / rules: try again on the next change
         }
+      });
+      return writing;
+    };
 
-        if (!isConnected || currentAppState !== "active") {
-          await forceOffline();
-          lastPresenceUpdate = Date.now();
-          return;
-        }
-
-        await armOnDisconnect();
-        await set(presenceRef, true);
-        setLocalOnline(true);
-        lastPresenceUpdate = Date.now(); // ✅ Update throttle timestamp
-
-      } catch (e) {
-        // console.log("updatePresence error", e);
-      } finally {
-        running = false;
-
-        // ✅ if something changed while we were running, apply latest state once more
-        if (pending) {
-          pending = false;
-          updatePresence();
-        }
+    const updatePresence = () => {
+      const val = wanted();
+      if (val) {
+        if (offlineTimer) { clearTimeout(offlineTimer); offlineTimer = null; }
+        return write(true);
+      }
+      // Going offline: at once if hidden/blocked by choice, after a short
+      // delay if the app was only backgrounded (the player may be right back).
+      const byChoice = (isUserBlocked && !isAdmin) || localState?.showOnlineStatus === false;
+      if (byChoice || !isConnected) {
+        if (offlineTimer) { clearTimeout(offlineTimer); offlineTimer = null; }
+        if (!isConnected) { lastWritten = null; armedOnDisconnect = false; setLocalOnline(false); return; }
+        return write(false);
+      }
+      if (!offlineTimer && lastWritten !== false) {
+        offlineTimer = setTimeout(() => { offlineTimer = null; if (!wanted()) write(false); }, OFFLINE_DELAY_MS);
       }
     };
 
@@ -1345,7 +1374,6 @@ export const GlobalStateProvider = ({ children }) => {
     // Listen to AppState changes
     const sub = AppState.addEventListener("change", (nextState) => {
       currentAppState = nextState;
-      // immediately offline when background/inactive
       updatePresence();
     });
 
@@ -1354,6 +1382,7 @@ export const GlobalStateProvider = ({ children }) => {
 
     return () => {
       // ✅ Cleanup: Mark user offline when component unmounts or user.id changes (logout)
+      if (offlineTimer) { clearTimeout(offlineTimer); offlineTimer = null; }
       sub.remove();
       if (typeof unsubConnected === "function") unsubConnected();
 
@@ -1383,11 +1412,9 @@ export const GlobalStateProvider = ({ children }) => {
 
         // Only fetch if expired or not cached
         if (timeElapsed > EXPIRY_LIMIT || !currentLocal.tradingServerLink) {
-          const serverRef = ref(appdatabase, 'server');
-          const snapshot = await get(serverRef);
+          const serverData = await readSetting('server'); // CDN copy (2026-12-03)
 
-          if (snapshot.exists()) {
-            const serverData = snapshot.val();
+          if (serverData) {
             const serverList = Object.entries(serverData).map(([id, value]) => ({ id, ...value }));
             const firstServer = serverList.length > 0 ? serverList[0] : null;
             const serverLink = firstServer?.link || null;

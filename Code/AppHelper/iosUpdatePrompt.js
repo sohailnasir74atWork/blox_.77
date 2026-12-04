@@ -14,8 +14,7 @@
 import { Alert, AppState, Linking } from 'react-native';
 import DeviceInfo from 'react-native-device-info';
 import i18n from 'i18next';
-import { getApp } from '@react-native-firebase/app';
-import { getDatabase, ref, get } from '@react-native-firebase/database';
+import { readSetting } from './../Helper/appConfig';
 
 const IOS_APP_ID = '6737775801';
 const IOS_STORE_DEEPLINK = `itms-apps://apps.apple.com/app/id${IOS_APP_ID}`;
@@ -90,9 +89,10 @@ const check = async () => {
   if (checking || Date.now() - lastReadAt < READ_MIN_GAP_MS) return;
   checking = true;
   try {
-    const snap = await get(ref(getDatabase(getApp()), 'ios_version'));
+    // CDN settings file (Helper/appConfig.js, 2026-12-03); RTDB only as fallback.
+    const value = await readSetting('ios_version');
     lastReadAt = Date.now();
-    const latest = String(snap.val() ?? '').trim();
+    const latest = String(value ?? '').trim();
     const current = String(DeviceInfo.getVersion() || '').trim();
     if (!VERSION_RE.test(latest) || !VERSION_RE.test(current)) return;
     if (compareVersions(latest, current) <= 0 || promptedRecently(latest)) return;

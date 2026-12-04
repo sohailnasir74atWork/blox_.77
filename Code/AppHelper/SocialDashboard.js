@@ -71,15 +71,17 @@ const UserCard = memo(({ item, isDark, isFollowing, onPress }) => (
 
 
 
-const SocialDashboard = () => {
+const SocialDashboard = ({ route } = {}) => {
     const { theme, user: currentUser, appdatabase, firestoreDB } = useGlobalState();
     const { t } = useTranslation();
     const navigation = useNavigation();
     const isDark = theme === 'dark';
     const db = useMemo(() => appdatabase || getDatabase(), [appdatabase]);
 
-    // Tabs: 'friends' or 'search'
-    const [activeTab, setActiveTab] = useState('friends');
+    // Tabs: 'friends' or 'search'. The Home "Find players" button opens
+    // straight on the search tab with the keyboard up (2026-12-03).
+    const openedForSearch = route?.params?.initialTab === 'search';
+    const [activeTab, setActiveTab] = useState(openedForSearch ? 'search' : 'friends');
 
     // ✅ Refs for preventing duplicate fetches
     const friendIdsCacheRef = useRef('');
@@ -344,33 +346,16 @@ const SocialDashboard = () => {
                     }
                 }
 
-                // Fallback: client-side contains match for symbol names
+                // Fallback: contains match on the friends already loaded on this
+                // screen (no reads). Was a 500-user RTDB read (2026-12-03 cost cut).
                 if (results.length < 10 && lower.length >= 2) {
-                    try {
-                        const broadQ = query(ref(db, 'users'), orderByChild('displayName'), limitToFirst(500));
-                        const broadSnap = await get(broadQ);
-                        if (!isMounted.current) return;
-                        if (broadSnap.exists()) {
-                            broadSnap.forEach((child) => {
-                                if (seen.size >= 50) return;
-                                const id = child.key;
-                                const u = child.val();
-                                if (!friendIdSet.has(id) || seen.has(id)) return;
-                                const name = (u.displayName || u.userName || '').toLowerCase();
-                                if (name.includes(lower)) {
-                                    seen.add(id);
-                                    results.push({
-                                        id,
-                                        displayName: u.displayName || u.userName || 'Unknown',
-                                        avatar: u.avatar || 'https://bloxfruitscalc.com/wp-content/uploads/2025/display-pic.png',
-                                        robloxUsername: u.robloxUsername,
-                                        robloxUsernameVerified: u.robloxUsernameVerified,
-                                    });
-                                }
-                            });
+                    for (const f of friendsRef.current) {
+                        if (seen.size >= 50) break;
+                        if (seen.has(f.id)) continue;
+                        if ((f.displayName || '').toLowerCase().includes(lower)) {
+                            seen.add(f.id);
+                            results.push(f);
                         }
-                    } catch (broadErr) {
-                        console.warn('Broad friend search failed:', broadErr.message);
                     }
                 }
             }
@@ -391,6 +376,9 @@ const SocialDashboard = () => {
     const handleSearch = useCallback(async () => {
         const raw = searchQuery.trim();
         if (!raw) return;
+        // Cost guard: a 1-letter name search pulls up to ~200 user records
+        // for nothing useful. IDs still go through.
+        if (raw.length < 2 && !looksLikeUserId(raw)) return;
 
         setLoadingSearch(true);
         setHasSearched(true);
@@ -459,10 +447,12 @@ const SocialDashboard = () => {
                     }
                 }
 
-                // Fallback: client-side contains match for symbol names
-                if (results.length < 10 && lower.length >= 2) {
+                // Fallback: client-side contains match for symbol names. Only
+                // when the prefix queries found nobody, and 100 records instead
+                // of 500 (2026-12-03 cost cut: this read was most of a search).
+                if (results.length === 0 && lower.length >= 2) {
                     try {
-                        const broadQ = query(ref(db, 'users'), orderByChild('displayName'), limitToFirst(500));
+                        const broadQ = query(ref(db, 'users'), orderByChild('displayName'), limitToFirst(100));
                         const broadSnap = await get(broadQ);
                         if (!isMounted.current) return;
                         if (broadSnap.exists()) {
@@ -659,6 +649,7 @@ const SocialDashboard = () => {
                             value={searchQuery}
                             onChangeText={setSearchQuery}
                             placeholder="Search users..."
+                            autoFocus={openedForSearch}
                             placeholderTextColor={isDark ? '#666' : '#999'}
                             style={[styles.searchInput, { backgroundColor: isDark ? '#1C1C1E' : '#FFF', color: isDark ? '#FFF' : '#000' }]}
                             returnKeyType="search"

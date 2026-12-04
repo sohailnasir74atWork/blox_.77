@@ -19,6 +19,7 @@
 // pattern this is modeled after.
 
 import { supabase } from './client';
+import { openResilientChannel } from './resilientChannel';
 import { uuidv4 } from './uuid';
 import { reportChatMessage } from './messageReports';
 import { getAuth, getIdToken } from '@react-native-firebase/auth';
@@ -229,10 +230,10 @@ export function subscribeToMessages(roomId, { onInsert, onDelete, onUpdate, onSt
   if (!roomId) return () => {};
 
   let cancelled = false;
-  const topic = `pubchat:${roomId}:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  const topic = () => `pubchat:${roomId}:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
-  const channel = supabase
-    .channel(topic)
+  // Rejoins by itself when Realtime drops the subscription (resilientChannel.js).
+  const close = openResilientChannel({ topic, label: 'chatBackend', onStatus, bind: (ch) => ch
     // ONE binding for all events (2026-09): three bindings = three server-side
     // subscriptions evaluated per change; same deliveries, 3× the DB work.
     .on(
@@ -252,12 +253,11 @@ export function subscribeToMessages(roomId, { onInsert, onDelete, onUpdate, onSt
           console.warn('[chatBackend] realtime handler failed:', e?.message);
         }
       },
-    )
-    .subscribe((status, err) => onStatus?.(status, err));
+    ) });
 
   return () => {
     cancelled = true;
-    try { supabase.removeChannel(channel); } catch {}
+    close();
   };
 }
 
@@ -268,10 +268,9 @@ export function subscribeToPinned(roomId, { onUpsert, onRemove, onStatus } = {})
   if (!roomId) return () => {};
 
   let cancelled = false;
-  const topic = `pubchat-pin:${roomId}:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  const topic = () => `pubchat-pin:${roomId}:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
-  const channel = supabase
-    .channel(topic)
+  const close = openResilientChannel({ topic, label: 'chatBackend:pinned', onStatus, bind: (ch) => ch
     .on(
       'postgres_changes',
       { event: '*', schema: 'public', table: 'pinned_messages', filter: `room_id=eq.${roomId}` },
@@ -288,12 +287,11 @@ export function subscribeToPinned(roomId, { onUpsert, onRemove, onStatus } = {})
           console.warn('[chatBackend] pinned realtime handler failed:', e?.message);
         }
       },
-    )
-    .subscribe((status, err) => onStatus?.(status, err));
+    ) });
 
   return () => {
     cancelled = true;
-    try { supabase.removeChannel(channel); } catch {}
+    close();
   };
 }
 

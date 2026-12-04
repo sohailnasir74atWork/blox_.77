@@ -11,6 +11,7 @@
 //     unreadCount, muted, joinedAt, lastReadAt }
 
 import { supabase } from './client';
+import { openResilientChannel } from './resilientChannel';
 import { getAuth } from '@react-native-firebase/auth';
 
 // supabase/034: direct group_meta_data writes are limited to the caller's OWN
@@ -330,10 +331,14 @@ export function subscribeToGroupMeta(userId, { onUpsert, onRemove, onReady, onSt
   };
 
   // Built by a function so the channel can be closed and reopened (pause /
-  // resume below, setGroupMetaLive); every open gets a fresh topic.
+  // resume below, setGroupMetaLive); every open gets a fresh topic. `channel`
+  // holds the close() of a self-healing channel that rejoins by itself when
+  // Realtime drops the subscription (resilientChannel.js).
   let channel = null;
-  const openChannel = () => supabase
-    .channel(`group-meta:${userId}:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`)
+  const openChannel = () => openResilientChannel({
+    topic: () => `group-meta:${userId}:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+    label: 'groupMetaBackend',
+    bind: (ch) => ch
     // ONE binding for all events (2026-09) — see chatMetaBackend for why.
     .on(
       'postgres_changes',
@@ -356,8 +361,8 @@ export function subscribeToGroupMeta(userId, { onUpsert, onRemove, onReady, onSt
           console.warn('[groupMetaBackend] realtime handler failed:', e?.message);
         }
       },
-    )
-    .subscribe((status, err) => {
+    ),
+    onStatus: (status, err) => {
       onStatus?.(status, err);
       if (status === 'SUBSCRIBED') {
         // SUBSCRIBED after a non-SUBSCRIBED status = reconnect. A first
@@ -366,7 +371,8 @@ export function subscribeToGroupMeta(userId, { onUpsert, onRemove, onReady, onSt
         if (prevStatus ? prevStatus !== 'SUBSCRIBED' : initialDone) runGapFill();
       }
       prevStatus = status;
-    });
+    },
+  });
 
   // Not live while the Chat tab is off screen (see setGroupMetaLive).
   if (_groupMetaLive) channel = openChannel();
@@ -389,9 +395,9 @@ export function subscribeToGroupMeta(userId, { onUpsert, onRemove, onReady, onSt
     // reports CLOSED, so the next SUBSCRIBED gap-fills what came meanwhile.
     pause: () => {
       if (cancelled || !channel) return;
-      const ch = channel;
+      const close = channel;
       channel = null;
-      try { supabase.removeChannel(ch); } catch {}
+      close();
     },
     resume: () => {
       if (cancelled || channel) return;
@@ -403,7 +409,7 @@ export function subscribeToGroupMeta(userId, { onUpsert, onRemove, onReady, onSt
   return () => {
     cancelled = true;
     _groupMetaSubs.delete(sub);
-    if (channel) { try { supabase.removeChannel(channel); } catch {} }
+    if (channel) channel();
     channel = null;
   };
 }

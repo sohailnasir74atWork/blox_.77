@@ -1,6 +1,7 @@
 // Code/Firebase/FrontendNotificationHandling.js
 
 import { useEffect, useRef } from 'react';
+import { isFlagRefreshMessage, requestFlagsRefresh } from '../Helper/flagRefresh';
 import { Platform } from 'react-native';
 import {
   getMessaging,
@@ -212,6 +213,8 @@ const NotificationHandler = () => {
 
     // ✅ Foreground listener (modular)
     const unsubscribeForeground = onMessage(messaging, (remoteMessage) => {
+      // Silent "re-read your ban / Pro / staff flags" signal (2026-12-03).
+      if (isFlagRefreshMessage(remoteMessage)) { requestFlagsRefresh('push'); return; }
       displayQueue = displayQueue
         .then(() => processNotification(remoteMessage))
         .catch(() => {});

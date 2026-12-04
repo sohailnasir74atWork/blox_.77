@@ -6,7 +6,7 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import config from '../../Helper/Environment';
 import { useTranslation } from 'react-i18next';
 import { Menu, MenuOption, MenuOptions, MenuTrigger } from 'react-native-popup-menu';
-import { collection, query, where, getDocs, getCountFromServer } from '@react-native-firebase/firestore';
+import { collection, query, where, getDocs, getCountFromServer, limit } from '@react-native-firebase/firestore';
 import SlowModeSheet from './SlowModeSheet';
 import { getActivePublicRoom } from '../../Supabase/chatSlowMode';
 import { getCurrentUserOwner } from '../../Helper/ownerFlag';
@@ -83,10 +83,12 @@ const CommunityChatHeader = ({
         return;
       }
 
+      // limit(20) (2026-12-03, Firebase cost cut): the badge only needs a count.
       const invitationsQuery = query(
         collection(firestoreDB, 'group_invitations'),
         where('invitedUserId', '==', user.id),
-        where('status', '==', 'pending')
+        where('status', '==', 'pending'),
+        limit(20)
       );
 
       getDocs(invitationsQuery)

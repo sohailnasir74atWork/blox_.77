@@ -255,7 +255,9 @@ const ReportsTab = ({ isDark, onViewUser, onSanctionUser, onViewChat }) => {
       if (r.source === 'user_reports' || r.source === 'user_reports_restricted') {
         await updateDoc(doc(getFirestore(), r.source, r.id), { status: 'reviewed', reviewedBy: me, reviewedAt: serverTimestamp() });
       } else if (r.source === 'chat_reports' || r.source === 'chat_reports_restricted') {
-        await updateDoc(doc(getFirestore(), r.source, r.id), { status: 'reviewed' });
+        // reviewedBy/reviewedAt: who closed it and when (daily mod report);
+        // firestore.rules already allows exactly these three fields.
+        await updateDoc(doc(getFirestore(), r.source, r.id), { status: 'reviewed', reviewedBy: me, reviewedAt: serverTimestamp() });
       } else if (r.source === 'tradeReports') {
         await update(ref(getDatabase(), `tradeReports/${r.id}`), { status: 'reviewed', reviewedBy: me, reviewedAt: Date.now() });
       } else if (r.source === 'message') {

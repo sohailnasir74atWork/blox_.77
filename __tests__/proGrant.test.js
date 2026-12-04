@@ -1,11 +1,14 @@
 // Admin-given Pro (Code/Helper/proGrant.js). Each test loads a fresh copy of
 // the module with its own fake MMKV, Firebase Auth and RTDB.
+// Since 2026-12-03 the grant is a one-time read, re-read on a 'refresh_flags'
+// push (Helper/flagRefresh.js); serverSays() changes the server value and
+// sends that refresh, like notifyFlagChange does.
 
 const DAY = 24 * 60 * 60 * 1000;
 
 function load({ seed = {}, uid = null } = {}) {
   const store = new Map(Object.entries(seed));
-  const fb = { uid, authCb: null, valueCbs: new Map(), writes: [] };
+  const fb = { uid, authCb: null, values: new Map(), writes: [] };
   jest.resetModules();
   jest.doMock('react-native-mmkv', () => ({
     createMMKV: () => ({
@@ -22,62 +25,66 @@ function load({ seed = {}, uid = null } = {}) {
   jest.doMock('@react-native-firebase/database', () => ({
     getDatabase: () => ({}),
     ref: (_db, path) => path,
-    onValue: (path, cb) => {
-      fb.valueCbs.set(path, cb);
-      return () => fb.valueCbs.delete(path);
-    },
+    get: (path) => Promise.resolve({ val: () => (fb.values.has(path) ? fb.values.get(path) : null) }),
+    onValue: () => () => {},
     set: (path, val) => { fb.writes.push(['set', path, val]); return Promise.resolve(); },
     remove: (path) => { fb.writes.push(['remove', path]); return Promise.resolve(); },
   }));
   const mod = require('../Code/Helper/proGrant');
-  const serverSays = (u, val) => fb.valueCbs.get(`pro_grants/${u}`)({ val: () => val });
+  const { requestFlagsRefresh } = require('../Code/Helper/flagRefresh');
+  const flush = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); }; // works under fake timers too
+  const serverSays = async (u, val) => {
+    fb.values.set(`pro_grants/${u}`, val);
+    requestFlagsRefresh('test');
+    await flush(); await flush();
+  };
   return { ...mod, store, fb, serverSays };
 }
 
 afterEach(() => jest.useRealTimers());
 
-test('no grant: not Pro', () => {
+test('no grant: not Pro', async () => {
   const m = load({ uid: 'u1' });
   m.startProGrants();
-  m.serverSays('u1', null);
+  await m.serverSays('u1', null);
   expect(m.isProGrantActive()).toBe(false);
 });
 
-test('a running grant turns Pro on and notifies', () => {
+test('a running grant turns Pro on and notifies', async () => {
   const m = load({ uid: 'u1' });
   const seen = jest.fn();
   m.onProGrantChange(seen);
   m.startProGrants();
   seen.mockClear();
-  m.serverSays('u1', { until: Date.now() + 7 * DAY, at: Date.now() });
+  await m.serverSays('u1', { until: Date.now() + 7 * DAY, at: Date.now() });
   expect(m.isProGrantActive()).toBe(true);
   expect(seen).toHaveBeenCalled();
 });
 
-test('an ended grant is not Pro', () => {
+test('an ended grant is not Pro', async () => {
   const m = load({ uid: 'u1' });
   m.startProGrants();
-  m.serverSays('u1', { until: Date.now() - 1000, at: Date.now() - DAY });
+  await m.serverSays('u1', { until: Date.now() - 1000, at: Date.now() - DAY });
   expect(m.isProGrantActive()).toBe(false);
 });
 
-test('removing the grant takes Pro away', () => {
+test('removing the grant takes Pro away', async () => {
   const m = load({ uid: 'u1' });
   m.startProGrants();
-  m.serverSays('u1', { until: Date.now() + DAY, at: Date.now() });
-  m.serverSays('u1', null);
+  await m.serverSays('u1', { until: Date.now() + DAY, at: Date.now() });
+  await m.serverSays('u1', null);
   expect(m.isProGrantActive()).toBe(false);
 });
 
-test('cached grant holds on a cold start before RTDB answers', () => {
+test('cached grant holds on a cold start before RTDB answers', async () => {
   const m = load({ seed: { lastUid: 'u1', until_u1: Date.now() + DAY } });
   expect(m.isProGrantActive()).toBe(true);
 });
 
-test('sign-out drops Pro; another account on the phone does not get it', () => {
+test('sign-out drops Pro; another account on the phone does not get it', async () => {
   const m = load({ uid: 'u1' });
   m.startProGrants();
-  m.serverSays('u1', { until: Date.now() + DAY, at: Date.now() });
+  await m.serverSays('u1', { until: Date.now() + DAY, at: Date.now() });
   m.fb.authCb(null);
   expect(m.isProGrantActive()).toBe(false);
   m.fb.authCb({ uid: 'u2' });
@@ -86,13 +93,13 @@ test('sign-out drops Pro; another account on the phone does not get it', () => {
   expect(m.isProGrantActive()).toBe(true);
 });
 
-test('Pro ends on time while the app is open', () => {
+test('Pro ends on time while the app is open', async () => {
   jest.useFakeTimers();
   const m = load({ uid: 'u1' });
   const seen = jest.fn();
   m.onProGrantChange(seen);
   m.startProGrants();
-  m.serverSays('u1', { until: Date.now() + 60 * 1000, at: Date.now() });
+  await m.serverSays('u1', { until: Date.now() + 60 * 1000, at: Date.now() });
   expect(m.isProGrantActive()).toBe(true);
   seen.mockClear();
   jest.advanceTimersByTime(62 * 1000);

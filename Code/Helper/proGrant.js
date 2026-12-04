@@ -12,7 +12,8 @@
  */
 
 import { getAuth, onAuthStateChanged } from '@react-native-firebase/auth';
-import { getDatabase, ref, onValue, set, remove } from '@react-native-firebase/database';
+import { getDatabase, ref, onValue, set, remove, get } from '@react-native-firebase/database';
+import { onFlagsRefresh } from './flagRefresh';
 
 let storage;
 try {
@@ -65,16 +66,22 @@ const follow = (uid) => {
   if (stopValue) { stopValue(); stopValue = null; }
   currentUid = next;
   if (next) {
-    stopValue = onValue(
-      ref(getDatabase(), `pro_grants/${next}`),
-      (snap) => {
+    // 2026-12-03: one-time read + re-read on a 'refresh_flags' push (sent the
+    // moment a grant is given/revoked) or a foreground after 10 min
+    // (Helper/flagRefresh.js), instead of a session-long RTDB listener.
+    let alive = true;
+    const load = () => get(ref(getDatabase(), `pro_grants/${next}`))
+      .then((snap) => {
+        if (!alive) return;
         const until = Number(snap.val()?.until) || 0;
         if (until === getProGrantUntil(next)) return;
         storage.set(`until_${next}`, until);
         if (next === currentUid) { armExpiry(); emit(); }
-      },
-      () => { /* rules not deployed yet / offline: keep the last known grant */ },
-    );
+      })
+      .catch(() => { /* rules not deployed yet / offline: keep the last known grant */ });
+    load();
+    const off = onFlagsRefresh(load);
+    stopValue = () => { alive = false; off(); };
   }
   armExpiry();
   emit();

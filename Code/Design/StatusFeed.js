@@ -33,6 +33,7 @@ import {
   addDoc, serverTimestamp, Timestamp, doc, updateDoc, arrayUnion, arrayRemove, deleteDoc,
 } from '@react-native-firebase/firestore';
 import { launchImageLibrary } from 'react-native-image-picker';
+import { logModAction } from '../Helper/modSanction';
 import { safeCompressImage } from '../Helper/safeCompressImage';
 import { usePhotoEditor, EditPhotoButton } from '../Helper/PhotoEditor';
 import { uploadImage, UPLOAD_KIND } from '../Helper/imageUpload';
@@ -822,7 +823,9 @@ const StatusFeed = ({ user, firestoreDB, appdatabase, isDarkMode, onRequireSignI
   }, [user, firestoreDB, appdatabase, caption, selectedImage, uploadToBunny, localState.isPro, isPollMode, pollOptions, selectedThemeId, currentUserEmail, getModGate, afterCreatorClosed]);
 
   // ── Delete status ──
-  const handleDeleteStatus = useCallback(async (statusId) => {
+  // ownerUid: the status author. Staff removing someone else's status is
+  // written to the moderation log (daily mod report, 2026-12-03).
+  const handleDeleteStatus = useCallback(async (statusId, ownerUid = null) => {
     if (!firestoreDB || !statusId) return;
     Alert.alert(i18next.t('feed.status_feed.delete_title'), i18next.t('feed.status_feed.delete_confirm'), [
       { text: i18next.t('common.cancel'), style: 'cancel' },
@@ -831,6 +834,7 @@ const StatusFeed = ({ user, firestoreDB, appdatabase, isDarkMode, onRequireSignI
         onPress: async () => {
           try {
             await deleteDoc(doc(firestoreDB, 'statuses', statusId));
+            if (ownerUid && ownerUid !== user?.id) logModAction('post_delete', ownerUid, { kind: 'status', statusId });
             setViewingStatus(null);
             setStatuses(prev => {
               const updated = prev.map(g => ({
@@ -1514,7 +1518,7 @@ const StatusFeed = ({ user, firestoreDB, appdatabase, isDarkMode, onRequireSignI
                       <Text style={[styles.deleteText, { color: '#3B82F6' }]}>{t('feed.status_feed.new')}</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
-                      onPress={() => { stopStoryTimer(); handleDeleteStatus(currentStatus.id); }}
+                      onPress={() => { stopStoryTimer(); handleDeleteStatus(currentStatus.id, currentStatus.userId); }}
                       style={styles.deleteBtn}
                     >
                       <FontAwesome name="trash" size={12} color="#EF4444" />
@@ -1527,7 +1531,7 @@ const StatusFeed = ({ user, firestoreDB, appdatabase, isDarkMode, onRequireSignI
               {!isMyStatus && isAdminOrMod && (
                 <View style={{ alignItems: 'flex-end', marginTop: 6 }}>
                   <TouchableOpacity
-                    onPress={() => { stopStoryTimer(); handleDeleteStatus(currentStatus.id); }}
+                    onPress={() => { stopStoryTimer(); handleDeleteStatus(currentStatus.id, currentStatus.userId); }}
                     style={[styles.deleteBtn, { backgroundColor: '#FEE2E230' }]}
                   >
                     <FontAwesome name="shield" size={10} color="#F59E0B" solid />
@@ -1558,7 +1562,7 @@ const StatusFeed = ({ user, firestoreDB, appdatabase, isDarkMode, onRequireSignI
                       {/* Admins and Mods already have Mod Delete just above. */}
                       {!isAdminOrMod && (
                         <TouchableOpacity
-                          onPress={() => { stopStoryTimer(); handleDeleteStatus(currentStatus.id); }}
+                          onPress={() => { stopStoryTimer(); handleDeleteStatus(currentStatus.id, currentStatus.userId); }}
                           style={styles.deleteBtn}
                         >
                           <FontAwesome name="trash" size={12} color="#EF4444" />

@@ -80,6 +80,12 @@ const config = {
   // by Cloud Functions only. See SUPABASE_MIGRATION.md for full setup.
   supabaseUrl: 'https://jaimyhmanefvrijvjzxl.supabase.co',
   supabasePublishableKey: 'sb_publishable_lyvHMrAaua8qO2caLBdejA_jKv48Fng',
+  // Self-hosted Supabase (netcup, 2026-12-03). Used only when the remote
+  // switch `supabase_server` is "self" (Code/Supabase/client.js). Both
+  // servers are built in on purpose: the switch can only choose between
+  // these two, never send the app to any other address.
+  supabaseSelfUrl: 'https://sb.bloxfruitscalc.com',
+  supabaseSelfPublishableKey: 'sb_publishable_d5TG5icGjA6-uNFdLxtfBC_Tlvce06q',
 
   // ── Unified Dark Mode Palette (Slate-based) ─────────────────────────────────
   darkColors: {
