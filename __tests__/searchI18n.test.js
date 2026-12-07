@@ -120,20 +120,21 @@ describe('telemetry', () => {
     tele.reportSearchResults('values', 'drago', 0);
     tele.reportSearchResults('values', 'dragonn', 0);
     jest.advanceTimersByTime(1300);
-    expect(events).toEqual([['search_miss', {term: 'dragonn', screen: 'values', lang: 'en'}]]);
+    expect(events).toEqual([['search_miss', expect.objectContaining({term: 'dragonn', screen: 'values', lang: 'en', script: 'latin'})]]);
     tele.reportSearchPick('values', 'West Dragon', 'dragon', 'suggestion');
-    expect(events[1]).toEqual(['search_pick', {term: 'dragonn', item: 'West Dragon', via: 'suggestion', screen: 'values', lang: 'en'}]);
+    expect(events[1]).toEqual(['search_pick', expect.objectContaining({term: 'dragonn', item: 'West Dragon', via: 'suggestion', screen: 'values', lang: 'en'})]);
   });
 
   test('found straight away through a local name: the alias is confirmed', () => {
     tele.reportSearchPick('calculator', 'Kitsune', 'кицунэ');
-    expect(events).toEqual([['search_pick', {term: 'кицунэ', item: 'Kitsune', via: 'words', screen: 'calculator', lang: 'en'}]]);
+    expect(events).toEqual([['search_pick', expect.objectContaining({term: 'кицунэ', item: 'Kitsune', via: 'words', screen: 'calculator', lang: 'en'})]]);
   });
 
-  test('results found: nothing sent; unsafe term: nothing sent', () => {
+  test('results found: only a search_hit, without the term; unsafe term: nothing sent', () => {
     tele.reportSearchResults('values', 'dragon', 5);
     tele.reportSearchResults('calculator', 'call 0300 1234', 0);
     jest.advanceTimersByTime(1300);
-    expect(events).toEqual([]);
+    expect(events).toEqual([['search_hit', expect.objectContaining({screen: 'values', script: 'latin'})]]);
+    expect(events[0][1].term).toBeUndefined();
   });
 });
