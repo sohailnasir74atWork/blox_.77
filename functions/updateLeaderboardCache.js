@@ -24,15 +24,19 @@
  * set_last_activity() heartbeat, since 2026-07-05) is older than 30 days, or
  * missing, are left off. This also drops deleted accounts ("Anonymous"). If
  * the lookup fails the filter is skipped, so the board never blanks.
- * The lookup goes to whichever Supabase SUPABASE_URL points at (self-hosted
- * since 2026-12-09); builds older than the server switch still heartbeat to
- * cloud, so their players only drop off after 30 days with no new build.
+ * Activity is read from BOTH Supabase servers and the newer value wins:
+ * SUPABASE_URL (self-hosted since 2026-12-09, where switch builds 4.0.58+ /
+ * 9.3+ heartbeat) and SUPABASE_CLOUD_URL (the old cloud project, where older
+ * builds still heartbeat; secrets copied from SUPABASE_URL/KEY v1 2026-12-10).
+ * Either lookup may fail on its own (e.g. once cloud is shut down); only if
+ * both fail is the filter skipped.
  * The top50 document keeps its original shape so every app build renders it.
  */
 
 const functions = require("firebase-functions/v1");
 const admin = require('firebase-admin');
 const { isScamHold, isScamWatch } = require('./reviewSignals');
+const { createClient } = require('@supabase/supabase-js');
 const { getSupabaseAdmin } = require('./_supabaseAdmin');
 const { INACTIVE_DAYS, dropInactive } = require('./_leaderboardSelect');
 
@@ -70,10 +74,22 @@ async function loadCandidates() {
   };
 }
 
-/** uid -> last_activity_ms for the given uids, or null when the lookup fails. */
-async function loadLastActivity(uids) {
+let _cloudClient = null;
+/** Service-role client for the old cloud Supabase, or null when its secrets are absent. */
+function getCloudSupabase() {
+  if (_cloudClient) return _cloudClient;
+  const url = (process.env.SUPABASE_CLOUD_URL || '').trim();
+  const key = (process.env.SUPABASE_CLOUD_SERVICE_ROLE_KEY || '').trim();
+  if (!url || !key) return null;
+  _cloudClient = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+  return _cloudClient;
+}
+
+/** uid -> last_activity_ms from one Supabase server, or null when that lookup fails. */
+async function loadLastActivityFrom(label, getClient, uids) {
   try {
-    const supabase = getSupabaseAdmin();
+    const supabase = getClient();
+    if (!supabase) throw new Error('not configured');
     const map = new Map();
     for (let i = 0; i < uids.length; i += ACTIVITY_CHUNK) {
       const chunk = uids.slice(i, i + ACTIVITY_CHUNK);
@@ -86,9 +102,31 @@ async function loadLastActivity(uids) {
     }
     return map;
   } catch (error) {
-    console.error('[Leaderboard] activity lookup failed, not filtering:', error?.message || error);
+    console.error(`[Leaderboard] ${label} activity lookup failed:`, error?.message || error);
     return null;
   }
+}
+
+/** Newest activity per uid across self-hosted + cloud; null only if both fail. */
+async function loadLastActivity(uids) {
+  const [self, cloud] = await Promise.all([
+    loadLastActivityFrom('self-hosted', getSupabaseAdmin, uids),
+    loadLastActivityFrom('cloud', getCloudSupabase, uids),
+  ]);
+  if (!self && !cloud) {
+    console.error('[Leaderboard] no activity source answered, not filtering');
+    return null;
+  }
+  const merged = new Map();
+  for (const m of [self, cloud]) {
+    if (!m) continue;
+    m.forEach((v, uid) => {
+      const ms = Number(v) || 0;
+      if (ms > (merged.get(uid) || 0)) merged.set(uid, ms);
+    });
+  }
+  console.log(`[Leaderboard] activity sources: self-hosted ${self ? 'ok' : 'FAILED'}, cloud ${cloud ? 'ok' : 'FAILED'}`);
+  return merged;
 }
 
 async function buildLeaderboard() {
@@ -185,7 +223,7 @@ async function buildLeaderboard() {
 }
 
 exports.updateLeaderboardCache = functions
-  .runWith({ secrets: ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'], memory: '256MB', timeoutSeconds: 120 })
+  .runWith({ secrets: ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_CLOUD_URL', 'SUPABASE_CLOUD_SERVICE_ROLE_KEY'], memory: '256MB', timeoutSeconds: 120 })
   .pubsub
   .schedule('0 0 * * *') // Run daily at 12:00 AM UTC
   .timeZone('UTC')
