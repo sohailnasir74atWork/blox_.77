@@ -18,12 +18,23 @@
  * user_ratings_summary (the profile rating; server-kept since 2026-10-19).
  *
  * Ranking: most reviews first, average rating breaks ties; average >= 3.7.
+ *
+ * Inactive filter (owner decision 2026-12-10): of the best CANDIDATE_POOL,
+ * players whose Supabase user_identity_base.last_activity_ms (the app's
+ * set_last_activity() heartbeat, since 2026-07-05) is older than 30 days, or
+ * missing, are left off. This also drops deleted accounts ("Anonymous"). If
+ * the lookup fails the filter is skipped, so the board never blanks.
+ * The lookup goes to whichever Supabase SUPABASE_URL points at (self-hosted
+ * since 2026-12-09); builds older than the server switch still heartbeat to
+ * cloud, so their players only drop off after 30 days with no new build.
  * The top50 document keeps its original shape so every app build renders it.
  */
 
 const functions = require("firebase-functions/v1");
 const admin = require('firebase-admin');
 const { isScamHold, isScamWatch } = require('./reviewSignals');
+const { getSupabaseAdmin } = require('./_supabaseAdmin');
+const { INACTIVE_DAYS, dropInactive } = require('./_leaderboardSelect');
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -34,6 +45,8 @@ const MIN_RATING_THRESHOLD = 3.7;
 const TOP_USERS_LIMIT = 50;
 const CANDIDATE_LIMIT = 300;          // top verified counts read per run
 const MIN_VERIFIED_DOCS = 1000;       // below this the backfill hasn't run yet
+const CANDIDATE_POOL = 200;          // best-ranked users checked for activity
+const ACTIVITY_CHUNK = 100;          // uids per Supabase .in() query
 const DEFAULT_AVATAR = 'https://bloxfruitscalc.com/wp-content/uploads/2025/display-pic.png';
 
 async function loadCandidates() {
@@ -55,6 +68,27 @@ async function loadCandidates() {
     source: 'legacy',
     users: snap.docs.map((d) => ({ userId: d.id, ...d.data() })),
   };
+}
+
+/** uid -> last_activity_ms for the given uids, or null when the lookup fails. */
+async function loadLastActivity(uids) {
+  try {
+    const supabase = getSupabaseAdmin();
+    const map = new Map();
+    for (let i = 0; i < uids.length; i += ACTIVITY_CHUNK) {
+      const chunk = uids.slice(i, i + ACTIVITY_CHUNK);
+      const { data, error } = await supabase
+        .from('user_identity_base')
+        .select('uid, last_activity_ms')
+        .in('uid', chunk);
+      if (error) throw error;
+      (data || []).forEach((r) => map.set(r.uid, r.last_activity_ms));
+    }
+    return map;
+  } catch (error) {
+    console.error('[Leaderboard] activity lookup failed, not filtering:', error?.message || error);
+    return null;
+  }
 }
 
 async function buildLeaderboard() {
@@ -88,7 +122,20 @@ async function buildLeaderboard() {
 
   eligible.sort((a, b) =>
     b.ratingCount !== a.ratingCount ? b.ratingCount - a.ratingCount : b.averageRating - a.averageRating);
-  const topUsers = eligible.slice(0, TOP_USERS_LIMIT);
+  const pool = eligible.slice(0, CANDIDATE_POOL);
+  const activity = await loadLastActivity(pool.map((u) => u.userId));
+  const { kept, hidden, filtered } = activity
+    ? dropInactive(pool, (u) => activity.get(u.userId), Date.now())
+    : { kept: pool, hidden: [], filtered: false };
+  const topUsers = kept.slice(0, TOP_USERS_LIMIT);
+  if (topUsers.length === 0) {
+    console.log('[Leaderboard] Nothing left after filtering — leaving the existing cache in place.');
+    return { success: false, source, userCount: 0, reason: 'empty-after-filter' };
+  }
+
+  // Count only the hidden players who would otherwise rank above the last shown one.
+  const lastIdx = pool.indexOf(topUsers[topUsers.length - 1]);
+  const hiddenAbove = hidden.filter((h) => pool.indexOf(h) < lastIdx).length;
 
   const rtdb = admin.database();
   const withDetails = await Promise.all(topUsers.map(async (user, i) => {
@@ -119,6 +166,8 @@ async function buildLeaderboard() {
     version: source === 'verified' ? '2.0-verified' : '1.0',
     minRatingThreshold: MIN_RATING_THRESHOLD,
     totalUsers: withDetails.length,
+    inactiveDays: filtered ? INACTIVE_DAYS : null,
+    hiddenInactive: hiddenAbove,
   }, { merge: false });
 
   await db.collection('leaderboard_cache').doc('holds').set({
@@ -128,15 +177,15 @@ async function buildLeaderboard() {
     source,
   }, { merge: false });
 
-  console.log(`✅ [Leaderboard] ${source}: ${withDetails.length} ranked, ${holds.length} held, ${watch.length} on watch`);
+  console.log(`✅ [Leaderboard] ${source}: ${withDetails.length} ranked, ${holds.length} held, ${watch.length} on watch; activity filter ${filtered ? 'on' : 'OFF'}, ${hiddenAbove} inactive hidden`);
   withDetails.slice(0, 3).forEach((u, i) => {
     console.log(`   ${i + 1}. ${u.displayName} - ${u.ratingCount} reviews, ${u.averageRating.toFixed(2)} rating`);
   });
-  return { success: true, source, userCount: withDetails.length, held: holds.length };
+  return { success: true, source, userCount: withDetails.length, held: holds.length, hiddenInactive: hiddenAbove, filtered };
 }
 
 exports.updateLeaderboardCache = functions
-  .runWith({ memory: '256MB', timeoutSeconds: 120 })
+  .runWith({ secrets: ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'], memory: '256MB', timeoutSeconds: 120 })
   .pubsub
   .schedule('0 0 * * *') // Run daily at 12:00 AM UTC
   .timeZone('UTC')
