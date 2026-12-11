@@ -10,6 +10,7 @@
 // approved the flow on the MM2 build on 2026-11-10; this is the same screen
 // with this app's fruits, colour and wording.
 import { trackGrowthEvent } from '../Helper/growthAnalytics';
+import { wallTestGroup } from '../Helper/wallTest';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, StatusBar, Image,
@@ -57,16 +58,35 @@ const OnboardingScreen = ({ onFinish, selectedTheme }) => {
   useEffect(() => {
     trackGrowthEvent('onboarding_step', { step: screenIndex + 1, signed_in: user?.id ? 1 : 0 });
   }, [screenIndex]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Android first-open paywall test (Helper/wallTest.js, 2026-12-11): the
+  // 'no_wall' half finishes onboarding after step 2 instead of opening the
+  // offer wall. The ref keeps delayed callers on the current answer.
+  const [skipWall, setSkipWall] = useState(false);
+  const skipWallRef = useRef(false);
+  useEffect(() => {
+    let live = true;
+    wallTestGroup().then((g) => {
+      if (!live) return;
+      skipWallRef.current = g === 'no_wall';
+      setSkipWall(skipWallRef.current);
+    });
+    return () => { live = false; };
+  }, []);
   const finish = () => {
     trackGrowthEvent('onboarding_complete', { signed_in: user?.id ? 1 : 0 });
     onFinish();
+  };
+
+  const toOffer = () => {
+    if (skipWallRef.current) finish();
+    else setScreenIndex(2);
   };
 
   const handleNext = () => {
     if (screenIndex === 0) {
       setScreenIndex(1);
     } else if (screenIndex === 1) {
-      user?.id ? setScreenIndex(2) : setOpenSignin(true);
+      user?.id ? toOffer() : setOpenSignin(true);
     } else {
       finish();
     }
@@ -76,7 +96,7 @@ const OnboardingScreen = ({ onFinish, selectedTheme }) => {
   // or guest) → offer wall → home. The wall's own close button calls onFinish.
   const handleGuest = () => {
     trackGrowthEvent('onboarding_guest_continue');
-    setScreenIndex(2);
+    toOffer();
   };
 
   // The sheet closes for a sign-in and for a plain dismiss alike. Either way
@@ -125,7 +145,7 @@ const OnboardingScreen = ({ onFinish, selectedTheme }) => {
         <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
 
         <View style={[s.page, { paddingTop: insets.top + s.pagePad.top, paddingBottom: Math.max(insets.bottom, 10) + s.pagePad.bottom }]}>
-          <ProgressBar step={screenIndex + 1} total={STEPS} u={u} isDark={isDarkMode} />
+          <ProgressBar step={screenIndex + 1} total={skipWall ? 2 : STEPS} u={u} isDark={isDarkMode} />
 
           <Animated.View style={[s.body, slide]}>
             <View style={s.head}>

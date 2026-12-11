@@ -90,6 +90,9 @@ async function cached(key, load, { keep = () => true, now = Date.now() } = {}) {
   return v;
 }
 
+const UNREAD_CAP = 3;
+const overUnreadCap = (n) => Number(n) > UNREAD_CAP;
+
 const readVal = (path) => admin.database().ref(path).once('value').then((s) => s.val());
 const tokenOk = (t) => typeof t === 'string' && t.length > 0;
 const isDeadToken = (err) => !!err && (err.code === 'messaging/invalid-registration-token'
@@ -151,7 +154,7 @@ exports.notifyPrivateMessage = functions
           () => readVal(`/users/${recipientId}/${offField}`).then((v) => v === true).catch(() => false)),
         supabase
           .from('chat_meta_data')
-          .select('muted, receiver_name')
+          .select('muted, receiver_name, unread_count')
           .eq('owner_uid', recipientId)
           .eq('partner_uid', senderId)
           .maybeSingle(),
@@ -174,6 +177,17 @@ exports.notifyPrivateMessage = functions
       if (chatMetaResult?.data?.muted === true) {
         console.log('[notifyPrivateMessage] skip: muted');
         res.status(200).send('Skipped: muted');
+        return;
+      }
+
+      // Unread cap (2026-12-11, same rule as group pushes since 12-03): a
+      // player with more than 3 unread messages in this chat has already been
+      // told; more pushes only get swiped away. Opening the chat resets
+      // unread_count to 0, so the next message pushes again. The row is
+      // already read above, so this costs nothing extra.
+      if (overUnreadCap(chatMetaResult?.data?.unread_count)) {
+        console.log('[notifyPrivateMessage] skip: over the unread cap');
+        res.status(200).send('Skipped: over the unread cap');
         return;
       }
 
@@ -253,4 +267,4 @@ exports.notifyPrivateMessage = functions
   });
 
 // Exposed for tests (not a deployed function: index.js only picks notifyPrivateMessage).
-exports._internals = { previewFor, cached, slowCache, SLOW_TTL_MS };
+exports._internals = { previewFor, cached, slowCache, SLOW_TTL_MS, overUnreadCap, UNREAD_CAP };
