@@ -28,9 +28,13 @@ import BannerAdComponent from '../Ads/bannerAds';
 import { handleadoptme, handleMM2 } from '../SettingScreen/settinghelper';
 import GlobalGroupInviteToast from './GlobalGroupInviteToast';
 import MyValueChangesCard from './MyValueChangesCard';
+import FruitDetailModal from './FruitDetailModal';
+import { trackGrowthEvent } from '../Helper/growthAnalytics';
 
 const ValueScreen = ({ selectedTheme, fromChat, selectedFruits, setSelectedFruits, onRequestClose, fromSetting, ownedPets, setOwnedPets, wishlistPets, setWishlistPets, owned }) => {
   const [searchText, setSearchText] = useState('');
+  // Item detail screen (2026-12-11): { item, imageUrl } while open.
+  const [detailTarget, setDetailTarget] = useState(null);
   // A tapped "Did you mean" chip refills the (uncontrolled) search box by
   // remounting it with that name.
   const [searchSeed, setSearchSeed] = useState({ key: 0, text: '' });
@@ -410,9 +414,23 @@ const ValueScreen = ({ selectedTheme, fromChat, selectedFruits, setSelectedFruit
   };
 
 
+  // Browse mode: "View details" / a tap on the card opens the item detail screen.
+  const isBrowse = !fromChat && !fromSetting;
+  const openDetails = (item) => {
+    if (searchText) reportSearchPick(searchScreen, item.name, searchText);
+    trackGrowthEvent('item_detail_open', { source: 'values' });
+    setDetailTarget({ item, imageUrl: `https://bloxfruitscalc.com/wp-content/uploads/2024/09/${formatName(item.name)}_Icon.webp` });
+  };
+  const renderDetailsButton = (item) => (
+    <TouchableOpacity style={styles.detailsBtn} onPress={() => openDetails(item)} activeOpacity={0.85} accessibilityRole="button">
+      <Text style={styles.detailsBtnText}>{t('values.detail.view_details')}</Text>
+      <Icon name="chevron-forward" size={15} color={isDarkMode ? '#c9c2ff' : config.colors.primary} />
+    </TouchableOpacity>
+  );
+
   // ── Alternate item renderer (non-Noman) ──
   const renderItemAlt = React.useCallback(({ item }) => (
-    <View style={styles.altCard} disabled={!fromChat && !fromSetting}>
+    <TouchableOpacity style={styles.altCard} disabled={!isBrowse} onPress={() => openDetails(item)} activeOpacity={0.9}>
       {/* Top row: icon, name, rarity */}
       <View style={styles.altCardTop}>
         <Image resizeMethod="resize"
@@ -471,6 +489,7 @@ const ValueScreen = ({ selectedTheme, fromChat, selectedFruits, setSelectedFruit
           <Text style={styles.altTypeLabel}>{t('values.value_screen.best_for_label')} <Text style={styles.altTypeValue}>{item.bestUsedFor || t('values.value_screen.na')}</Text></Text>
         </View>
       )}
+      {isBrowse && renderDetailsButton(item)}
 
       {/* Chat/Setting select buttons */}
       {(fromChat || fromSetting) && (
@@ -483,11 +502,11 @@ const ValueScreen = ({ selectedTheme, fromChat, selectedFruits, setSelectedFruit
           </TouchableOpacity>
         </View>
       )}
-    </View>
+    </TouchableOpacity>
   ));
 
   const renderItem = React.useCallback(({ item }) => (
-    <View style={styles.itemContainer} disabled={!fromChat && !fromSetting}>
+    <TouchableOpacity style={styles.itemContainer} disabled={!isBrowse} onPress={() => openDetails(item)} activeOpacity={0.9}>
       <View style={styles.headerContainer}>
         <View style={styles.imageContainer}>
           <Image resizeMethod="resize"
@@ -576,6 +595,7 @@ const ValueScreen = ({ selectedTheme, fromChat, selectedFruits, setSelectedFruit
 
 
       </View>}
+      {isBrowse && renderDetailsButton(item)}
       {(fromChat || fromSetting) && <View style={styles.headerContainer}>
         <TouchableOpacity style={[styles.pointsBox, { backgroundColor: config.colors.hasBlockGreen }]} onPress={() => handlePress(item, 'n')}>
           <Text style={{ fontWeight: 'bold', alignSelf: 'center' }}>{t('values.value_screen.select_normal')}</Text>
@@ -591,7 +611,7 @@ const ValueScreen = ({ selectedTheme, fromChat, selectedFruits, setSelectedFruit
 
       <View style={styles.devider}></View>
 
-    </View>
+    </TouchableOpacity>
   ));
 
 
@@ -788,6 +808,13 @@ const ValueScreen = ({ selectedTheme, fromChat, selectedFruits, setSelectedFruit
           }
 
         </View>
+        <FruitDetailModal
+          visible={!!detailTarget}
+          item={detailTarget?.item}
+          imageUrl={detailTarget?.imageUrl}
+          isDarkMode={isDarkMode}
+          onClose={() => setDetailTarget(null)}
+        />
       </GestureHandlerRootView>
       {/* {(!localState.isPro && !proGranted) && <BannerAdComponent/>} */}
 
@@ -918,6 +945,24 @@ export const getStyles = (isDarkMode) =>
       width: '100%',
       marginBottom: 3
 
+    },
+    detailsBtn: {
+      alignSelf: 'stretch',
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 4,
+      marginTop: 10,
+      paddingVertical: 8,
+      borderRadius: 8,
+      borderWidth: 1.5,
+      borderColor: isDarkMode ? '#8b7ff0' : config.colors.primary,
+      backgroundColor: isDarkMode ? 'rgba(106,90,205,0.15)' : '#fff',
+    },
+    detailsBtnText: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: isDarkMode ? '#c9c2ff' : config.colors.primary,
     },
     devider: {
       width: '100%',
