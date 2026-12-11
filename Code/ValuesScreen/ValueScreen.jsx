@@ -1,5 +1,6 @@
 import useValueSearchTelemetry from '../Helper/useValueSearchTelemetry';
-import {matchesItemName, useAliasVersion} from '../Helper/itemSearch';
+import {matchesItemName, useAliasVersion, correctQuery, tabFallbackOn, useSearchConfigVersion} from '../Helper/itemSearch';
+import SearchCorrection from '../Helper/SearchCorrection';
 import {reportSearchResults, reportSearchPick} from '../Helper/searchTelemetry';
 import SearchEmptyState from '../Helper/SearchEmptyState';
 import CatalogStatus from '../Helper/CatalogStatus';
@@ -236,25 +237,48 @@ const ValueScreen = ({ selectedTheme, fromChat, selectedFruits, setSelectedFruit
   // Remote alias lists (Spanish/Arabic/Portuguese names) can arrive after the
   // first render; re-filter when they do.
   const aliasVersion = useAliasVersion();
+  const searchCfgVersion = useSearchConfigVersion();
+  const catalogNames = useMemo(
+    () => valuesData.map((it) => it?.name).filter(Boolean),
+    [valuesData],
+  );
+  // Auto-correct ("lighting" -> Lightning) only when nothing matches at all (CDN config).
+  const valFix = useMemo(
+    () => correctQuery(searchText, catalogNames),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [searchText, catalogNames, aliasVersion, searchCfgVersion],
+  );
+  const [valAllTabs, setValAllTabs] = useState(false);
   useEffect(() => {
     if (!Array.isArray(valuesData) || valuesData.length === 0) {
       setFilteredData([]);
+      setValAllTabs(false);
       return;
     }
 
-    const filtered = valuesData.filter((item) => {
+    const pass = (anyFilter) => valuesData.filter((item) => {
       if (!item?.name) return false;
 
       const itemType =
         item?.rarity == 'gamepass' ? 'GAME PASS' : item?.rarity?.toUpperCase();
       return (
-        matchesItemName(item.name, searchText) &&
-        (selectedFilter === 'All' || itemType === selectedFilter)
+        matchesItemName(item.name, valFix.q) &&
+        (anyFilter || selectedFilter === 'All' || itemType === selectedFilter)
       );
     });
+    let filtered = pass(false);
+    // Nothing under the chosen filter but the item exists elsewhere: show it
+    // (config tabs.fallback).
+    let allTabs = false;
+    if (!filtered.length && selectedFilter !== 'All' && valFix.q.trim() && tabFallbackOn()) {
+      filtered = pass(true);
+      allTabs = filtered.length > 0;
+    }
 
     setFilteredData(filtered);
-  }, [aliasVersion, valuesData, searchText, selectedFilter]);
+    setValAllTabs(allTabs);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aliasVersion, searchCfgVersion, valuesData, valFix.q, selectedFilter]);
 
   useValueSearchTelemetry(searchText, filteredData.length, valuesData.length);
 
@@ -296,12 +320,8 @@ const ValueScreen = ({ selectedTheme, fromChat, selectedFruits, setSelectedFruit
   const showingMine = fromChat && chatSource === 'mine';
   useEffect(() => {
     if (showingMine || !valuesData.length) return;
-    reportSearchResults(searchScreen, searchText, filteredData.length);
-  }, [searchText, filteredData.length, valuesData.length, searchScreen, showingMine]);
-  const catalogNames = useMemo(
-    () => valuesData.map((it) => it?.name).filter(Boolean),
-    [valuesData],
-  );
+    reportSearchResults(searchScreen, searchText, filteredData.length, valFix.to);
+  }, [searchText, filteredData.length, valuesData.length, searchScreen, showingMine, valFix.to]);
   // const EditFruitModal = () => (
   //   <Modal visible={isModalVisible} transparent={true} animationType="slide">
   //     <View style={styles.modalContainer}>
@@ -733,6 +753,9 @@ const ValueScreen = ({ selectedTheme, fromChat, selectedFruits, setSelectedFruit
 
 
 
+          {!showingMine && displayedData.length > 0 && (valFix.to || valAllTabs) ? (
+            <SearchCorrection to={valFix.to} allTabs={valAllTabs} isDarkMode={isDarkMode} />
+          ) : null}
           {displayedData.length > 0 ? (
             <>
               <FlatList

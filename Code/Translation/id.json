@@ -3,6 +3,8 @@
     "no_match_title": "Tidak ada hasil untuk “{{q}}”",
     "english_hint": "Nama item di sini dalam bahasa Inggris. Coba nama Inggrisnya, atau pilih salah satu di bawah.",
     "did_you_mean": "Mungkin maksudmu",
+    "showing_for": "Menampilkan hasil untuk “{{q}}”",
+    "all_tabs": "Tidak ada di tab ini, jadi semua tab ditampilkan",
     "popular": "Populer"
   },
   "market": {

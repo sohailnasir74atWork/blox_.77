@@ -3,6 +3,8 @@
     "no_match_title": "Walang tugma para sa “{{q}}”",
     "english_hint": "Nasa English ang mga pangalan ng item dito. Subukan ang English na pangalan, o pumili ng isa sa ibaba.",
     "did_you_mean": "Ito ba ang ibig mong sabihin",
+    "showing_for": "Ipinapakita ang resulta para sa “{{q}}”",
+    "all_tabs": "Wala sa tab na ito, kaya ipinapakita ang lahat ng tab",
     "popular": "Sikat"
   },
   "market": {

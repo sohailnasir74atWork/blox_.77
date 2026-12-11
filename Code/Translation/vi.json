@@ -3,6 +3,8 @@
     "no_match_title": "Không tìm thấy “{{q}}”",
     "english_hint": "Tên vật phẩm ở đây bằng tiếng Anh. Hãy thử tên tiếng Anh hoặc chọn một mục bên dưới.",
     "did_you_mean": "Có phải bạn muốn tìm",
+    "showing_for": "Đang hiện kết quả cho “{{q}}”",
+    "all_tabs": "Tab này không có, nên hiện tất cả các tab",
     "popular": "Phổ biến"
   },
   "market": {

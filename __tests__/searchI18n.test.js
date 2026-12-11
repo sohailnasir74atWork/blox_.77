@@ -116,12 +116,12 @@ describe('telemetry', () => {
 
   beforeEach(() => { events.length = 0; });
 
-  test('a miss is sent once after typing stops, then a pick names the item', () => {
+  test('typing collapses to one miss after the pause, then a chip pick names the typed term', () => {
     tele.reportSearchResults('values', 'drago', 0);
     tele.reportSearchResults('values', 'dragonn', 0);
-    jest.advanceTimersByTime(1300);
+    jest.advanceTimersByTime(2600);
     expect(events).toEqual([['search_miss', {term: 'dragonn', screen: 'values', lang: 'en'}]]);
-    tele.reportSearchPick('values', 'West Dragon', 'dragon', 'suggestion');
+    tele.reportSearchPick('values', 'West Dragon', 'dragonn', 'suggestion');
     expect(events[1]).toEqual(['search_pick', {term: 'dragonn', item: 'West Dragon', via: 'suggestion', screen: 'values', lang: 'en'}]);
   });
 
@@ -133,7 +133,28 @@ describe('telemetry', () => {
   test('results found: nothing sent; unsafe term: nothing sent', () => {
     tele.reportSearchResults('values', 'dragon', 5);
     tele.reportSearchResults('calculator', 'call 0300 1234', 0);
-    jest.advanceTimersByTime(1300);
+    jest.advanceTimersByTime(2600);
     expect(events).toEqual([]);
+  });
+});
+
+describe('search v2: auto-correct and remote switches', () => {
+  const item = require('../Code/Helper/itemSearch');
+  test('auto-correct only when nothing matches; all-tabs fallback on by default', () => {
+    core.setAliasLists([]);
+    expect(item.correctQuery('qqqqqq', ['Harvester']).to).toBe(null);
+    expect(item.correctQuery('harvester', ['Harvester']).to).toBe(null);
+    expect(item.correctQuery('harvesterr', ['Harvester']).to).toBe('Harvester');
+    expect(item.tabFallbackOn()).toBe(true);
+  });
+  test('a pick from auto-corrected results is sent as via auto', () => {
+    jest.useFakeTimers();
+    const events = [];
+    jest.resetModules();
+    jest.doMock('../Code/Helper/growthAnalytics', () => ({trackGrowthEvent: (e, p) => events.push([e, p])}));
+    const tele = require('../Code/Helper/searchTelemetry');
+    tele.reportSearchResults('calculator', 'harvesterr', 1, 'Harvester');
+    tele.reportSearchPick('calculator', 'Harvester', 'harvesterr');
+    expect(events).toEqual([['search_pick', {term: 'harvesterr', item: 'Harvester', via: 'auto', screen: 'calculator', lang: 'en'}]]);
   });
 });
