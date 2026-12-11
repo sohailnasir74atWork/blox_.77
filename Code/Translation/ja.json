@@ -3685,5 +3685,31 @@
     "trade_title": "もっとオファーが欲しい？",
     "trade_body": "Proならトレードが12時間トップに表示されます。",
     "calc_chip": "この中で値上がりしているフルーツは？"
+  },
+  "advisor": {
+    "title": "何と交換できる？",
+    "entry_sub": "フルーツの交換先をチェック",
+    "pick_items": "交換に出すフルーツをタップ",
+    "no_items": "持ち物が空です。下でフルーツを検索してください。",
+    "search_placeholder": "ほかのフルーツを追加（例：Kitsune）",
+    "your_offer": "あなたの提示",
+    "empty": "フルーツを1つ以上選ぶと交換先が出ます。",
+    "swap_one": "1つのフルーツと交換",
+    "swap_two": "または2つのフルーツ",
+    "none_single": "近い価値のフルーツはありません。",
+    "none_combo": "近い価値の2つ組はありません。",
+    "note": "このアプリの価値に基づきます。価値は変わるので、交換前に両方を確認しよう。",
+    "demand": "需要 {{value}}/10",
+    "verdict_win": "得",
+    "verdict_fair": "公平",
+    "verdict_loss": "少し損",
+    "add_goal": "目標に追加",
+    "in_goals": "マイ目標に追加済み",
+    "goal_added": "マイ目標に追加しました",
+    "goal_added_hint": "持ち物 ▸ 目標で確認できます。",
+    "goal_failed": "目標を保存できませんでした。もう一度お試しください。",
+    "sign_in_goals": "ログインして目標を保存しよう。",
+    "calc_button": "これで何と交換できる？",
+    "item_button": "このフルーツで何と交換できる？"
   }
 }

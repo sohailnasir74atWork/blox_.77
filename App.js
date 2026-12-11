@@ -395,6 +395,19 @@ function App() {
               component={MyStuffScreenWrapper}
             />
 
+            {/* "What can I get?" trade advisor (2026-12-11, port of MM2's).
+                Params { entry, items }. Code/TradeAdvisor; lazily required. */}
+            <Stack.Screen
+              name="TradeAdvisor"
+              options={{
+                title: t('advisor.title', { defaultValue: 'What can I get?' }),
+                headerStyle: { backgroundColor: selectedTheme.colors.background },
+                headerTintColor: selectedTheme.colors.text,
+                headerTitleStyle: { fontWeight: 'bold' },
+              }}
+              getComponent={() => require('./Code/TradeAdvisor/TradeAdvisorScreen').default}
+            />
+
             <Stack.Screen
               name="CosmeticsScreen"
               options={{ headerShown: false, animation: 'fade' }}

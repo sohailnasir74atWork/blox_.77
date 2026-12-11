@@ -3686,5 +3686,31 @@
     "trade_title": "Muốn nhiều lời mời hơn?",
     "trade_body": "Pro đưa giao dịch của bạn lên đầu trong 12 giờ.",
     "calc_chip": "Trái nào trong số này đang tăng giá?"
+  },
+  "advisor": {
+    "title": "Mình đổi được gì?",
+    "entry_sub": "Xem trái ác quỷ của bạn đổi được gì",
+    "pick_items": "Chạm vào trái bạn muốn đổi",
+    "no_items": "Danh sách Đồ của tôi đang trống. Tìm trái ở bên dưới.",
+    "search_placeholder": "Thêm trái khác, vd. Kitsune",
+    "your_offer": "Bạn đưa",
+    "empty": "Chọn ít nhất một trái để xem bạn đổi được gì.",
+    "swap_one": "Đổi lấy một trái",
+    "swap_two": "Hoặc hai trái",
+    "none_single": "Không có trái nào giá trị gần bằng.",
+    "none_combo": "Không có cặp trái nào giá trị gần bằng.",
+    "note": "Theo giá trị trong ứng dụng này. Giá trị thay đổi, hãy kiểm tra cả hai bên trước khi đổi.",
+    "demand": "Nhu cầu {{value}}/10",
+    "verdict_win": "Lời",
+    "verdict_fair": "Công bằng",
+    "verdict_loss": "Lỗ một chút",
+    "add_goal": "Thêm vào mục tiêu",
+    "in_goals": "Trong Mục tiêu",
+    "goal_added": "Đã thêm vào Mục tiêu",
+    "goal_added_hint": "Xem trong Đồ của tôi ▸ Mục tiêu.",
+    "goal_failed": "Không lưu được mục tiêu. Thử lại nhé.",
+    "sign_in_goals": "Đăng nhập để lưu mục tiêu.",
+    "calc_button": "Mình đổi được gì với những trái này?",
+    "item_button": "Mình đổi được gì với trái này?"
   }
 }

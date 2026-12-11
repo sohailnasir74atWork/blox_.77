@@ -3690,5 +3690,31 @@
         "trade_title": "Plus d'offres ?",
         "trade_body": "Pro place ton échange en haut pendant 12 heures.",
         "calc_chip": "Lesquels de ces fruits prennent de la valeur ?"
+    },
+    "advisor": {
+        "title": "Que puis-je obtenir ?",
+        "entry_sub": "Vois contre quoi échanger tes fruits",
+        "pick_items": "Touche les fruits que tu échangerais",
+        "no_items": "Ta liste Mes objets est vide. Cherche un fruit ci-dessous.",
+        "search_placeholder": "Ajoute un autre fruit, ex. Kitsune",
+        "your_offer": "Ton offre",
+        "empty": "Choisis au moins un fruit pour voir ce que tu peux obtenir.",
+        "swap_one": "Échanger contre un fruit",
+        "swap_two": "Ou deux fruits",
+        "none_single": "Aucun fruit n’a une valeur proche.",
+        "none_combo": "Aucune paire de fruits n’a une valeur proche.",
+        "note": "Selon les valeurs de cette appli. Les valeurs changent, vérifie les deux côtés avant d’échanger.",
+        "demand": "Demande {{value}}/10",
+        "verdict_win": "Gagnant",
+        "verdict_fair": "Équitable",
+        "verdict_loss": "Petite perte",
+        "add_goal": "Ajouter aux objectifs",
+        "in_goals": "Dans Mes objectifs",
+        "goal_added": "Ajouté à Mes objectifs",
+        "goal_added_hint": "Retrouve-le dans Mes objets ▸ Objectifs.",
+        "goal_failed": "Impossible d’enregistrer cet objectif. Réessaie.",
+        "sign_in_goals": "Connecte-toi pour enregistrer des objectifs.",
+        "calc_button": "Que puis-je obtenir pour ça ?",
+        "item_button": "Que puis-je obtenir pour ce fruit ?"
     }
 }

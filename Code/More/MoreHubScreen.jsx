@@ -147,6 +147,21 @@ const MoreHubScreen = ({ navigation, showBack = true }) => {
     <View style={[styles.flex1, { backgroundColor: c.bg }]}>
       <ThemeHeader title={t('more_hub.title')} showBack={showBack} />
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        {/* "What can I get?" trade advisor (2026-12-11, port of MM2's first
+            More card). Slim, so Stock still leads on the first screen. */}
+        <TouchableOpacity
+          style={[styles.advisor, isDarkMode ? styles.advisorDark : styles.advisorLight]}
+          onPress={() => { triggerHapticFeedback('impactLight'); navigation.navigate('TradeAdvisor', { entry: 'more' }); }}
+          activeOpacity={0.85}
+          accessibilityRole="button"
+        >
+          <View style={styles.advisorIcon}><Icon name="sparkles" size={18} color="#fff" /></View>
+          <View style={styles.flexText}>
+            <Text style={[styles.advisorTitle, { color: c.text }]} numberOfLines={1}>{t('advisor.title', { defaultValue: 'What can I get?' })}</Text>
+            <Text style={[styles.advisorSub, isDarkMode ? styles.advisorInkDark : styles.advisorInkLight]} numberOfLines={1}>{t('advisor.entry_sub', { defaultValue: 'See what your fruits can trade for' })}</Text>
+          </View>
+          <Icon name="chevron-forward" size={16} color={isDarkMode ? '#FBBF24' : '#B45309'} />
+        </TouchableOpacity>
         <HeroCard
           tone="stock"
           title={t('tabs.stock', { defaultValue: 'Stock' })}
@@ -196,6 +211,15 @@ const MoreHubScreen = ({ navigation, showBack = true }) => {
 
 const styles = StyleSheet.create({
   flex1: { flex: 1 },
+  flexText: { flex: 1, minWidth: 0 },
+  advisor: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, borderWidth: 1, marginBottom: 12 },
+  advisorLight: { backgroundColor: '#FFF7E6', borderColor: '#FDE3B0' },
+  advisorDark: { backgroundColor: 'rgba(245,158,11,0.14)', borderColor: 'rgba(245,158,11,0.3)' },
+  advisorInkLight: { color: '#B45309' },
+  advisorInkDark: { color: '#FBBF24' },
+  advisorIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F59E0B', alignItems: 'center', justifyContent: 'center' },
+  advisorTitle: { fontSize: 15, fontWeight: '800' },
+  advisorSub: { fontSize: 12, fontWeight: '600', marginTop: 2 },
   scrollContent: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 24 },
   groupTitle: { fontSize: 12, fontWeight: '800', letterSpacing: 0.8, textTransform: 'uppercase', marginTop: 8, marginBottom: 8, marginLeft: 4 },
   gridRow: { flexDirection: 'row', gap: 10, marginBottom: 10 },

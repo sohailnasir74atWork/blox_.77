@@ -1693,6 +1693,24 @@ const HomeScreen = ({ selectedTheme, hideBanner = false }) => {
               </TouchableOpacity>
             </View>
             )}
+            {/* "What can I get for these?" — the trade advisor, opened with
+                the player's own side picked (2026-12-11, port of MM2's). */}
+            {!counter && hasItems.some(Boolean) && (
+              <TouchableOpacity
+                style={styles.advisorButton}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                onPress={() => navigation.navigate('TradeAdvisor', {
+                  entry: 'calculator',
+                  items: hasItems.filter(Boolean).map((it) => ({ name: it.Name, type: it.Type === 'p' ? 'p' : 'n' })),
+                })}
+              >
+                <Icon name="sparkles-outline" size={14} color={config.colors.primary} style={styles.advisorButtonIcon} />
+                <Text style={styles.advisorButtonText} numberOfLines={1}>
+                  {t('advisor.calc_button', { defaultValue: 'What can I get for these?' })}
+                </Text>
+              </TouchableOpacity>
+            )}
           </ScrollView>
           <Modal
             visible={isDrawerVisible}
@@ -2143,6 +2161,20 @@ const getStyles = (isDarkMode) =>
       fontSize: 15,
       fontWeight: '700',
     },
+    advisorButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginTop: 8,
+      marginHorizontal: 16,
+      paddingVertical: 10,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: config.colors.primary + '55',
+      backgroundColor: config.colors.primary + (isDarkMode ? '22' : '12'),
+    },
+    advisorButtonIcon: { marginRight: 6 },
+    advisorButtonText: { color: isDarkMode ? '#c9c2ff' : config.colors.primary, fontSize: 13, fontWeight: '700' },
     createtrade: {
       alignSelf: 'stretch',
       justifyContent: 'center',

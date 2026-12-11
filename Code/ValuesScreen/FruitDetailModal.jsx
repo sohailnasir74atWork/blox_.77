@@ -15,7 +15,7 @@
  * Same idea as adoptme-jan7 Code/ValuesScreen/ValueHistoryModal.jsx.
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useContext, useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -30,6 +30,7 @@ import {
 import Icon from 'react-native-vector-icons/Ionicons';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { NavigationContext } from '@react-navigation/native';
 import { getThemeColors } from '../Helper/themeColors';
 import config from '../Helper/Environment';
 import BannerAdComponent from '../Ads/bannerAds';
@@ -76,6 +77,9 @@ const FruitDetailModal = ({ visible, item, imageUrl, isDarkMode, onClose }) => {
   const insets = useSafeAreaInsets();
   const c = getThemeColors(isDarkMode);
   const styles = useMemo(() => getStyles(c, isDarkMode), [c, isDarkMode]);
+  // Context, not useNavigation(): no throw if this is ever rendered outside a
+  // navigator (the trade-advisor button is just hidden then).
+  const navigation = useContext(NavigationContext);
 
   const [guide, setGuide] = useState(null);
   const [hist, setHist] = useState({ status: 'loading', normal: [], perm: [] });
@@ -141,6 +145,8 @@ const FruitDetailModal = ({ visible, item, imageUrl, isDarkMode, onClose }) => {
   const demandV = isPerm ? item.permDemand : item.demand;
   const otherV = isPerm ? money(item.value) : money(item.permValue);
   const na = t('values.value_screen.na');
+  // Lighter purple on dark, as the Values "View details" button.
+  const advisorInk = isDarkMode && !isPerm ? '#c9c2ff' : accent;
 
   const renderChart = () => {
     if (hist.status === 'loading') {
@@ -251,6 +257,24 @@ const FruitDetailModal = ({ visible, item, imageUrl, isDarkMode, onClose }) => {
               <KV label={t('values.detail.demand')} value={demandV || na} styles={styles} />
               <KV label={t(isPerm ? 'values.detail.value' : 'values.detail.perm_value')} value={otherV || na} styles={styles} />
             </View>
+            {/* The trade advisor, opened with this fruit (the Normal or
+                Permanent tab that is showing) picked (2026-12-11, MM2 port). */}
+            {!!navigation && (
+              <TouchableOpacity
+                style={[styles.advisorBtn, { borderColor: accent + '55', backgroundColor: accent + '14' }]}
+                activeOpacity={0.85}
+                accessibilityRole="button"
+                onPress={() => {
+                  onClose?.();
+                  navigation.navigate('TradeAdvisor', { entry: 'item_sheet', items: [{ name: item.name, type: isPerm ? 'p' : 'n' }] });
+                }}
+              >
+                <Icon name="sparkles-outline" size={15} color={advisorInk} />
+                <Text style={[styles.advisorText, { color: advisorInk }]} numberOfLines={1}>
+                  {t('advisor.item_button', { defaultValue: 'What can I get for this?' })}
+                </Text>
+              </TouchableOpacity>
+            )}
           </View>
 
           {factRows.length > 0 && (
@@ -446,6 +470,8 @@ const getStyles = (c, isDark) =>
     rangeText: { fontSize: 12, fontWeight: '700', color: c.textSecondary },
     rangeTextOn: { color: '#fff' },
     kvRow: { flexDirection: 'row', gap: 6, marginTop: 10 },
+    advisorBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12, paddingVertical: 11, borderRadius: 12, borderWidth: 1 },
+    advisorText: { fontSize: 13, fontWeight: '700' },
     kv: { flex: 1, backgroundColor: isDark ? 'rgba(106,90,205,0.22)' : '#e7e4fb', borderRadius: 9, paddingVertical: 7, paddingHorizontal: 4, alignItems: 'center' },
     kvLabel: { fontSize: 10.5, fontWeight: '700', color: isDark ? '#b9b0f5' : '#554aa8' },
     kvValue: { fontSize: 13, fontWeight: '800', color: c.text, marginTop: 2 },

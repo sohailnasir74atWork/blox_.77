@@ -3693,5 +3693,31 @@
     "trade_title": "Quer mais ofertas?",
     "trade_body": "O Pro coloca sua troca no topo por 12 horas.",
     "calc_chip": "Quais destas frutas estão subindo?"
+  },
+  "advisor": {
+    "title": "O que posso conseguir?",
+    "entry_sub": "Veja pelo que suas frutas podem ser trocadas",
+    "pick_items": "Toque nas frutas que você trocaria",
+    "no_items": "Sua lista Meus itens está vazia. Procure uma fruta abaixo.",
+    "search_placeholder": "Adicione outra fruta, ex. Kitsune",
+    "your_offer": "Sua oferta",
+    "empty": "Escolha pelo menos uma fruta para ver o que pode conseguir.",
+    "swap_one": "Trocar por uma fruta",
+    "swap_two": "Ou duas frutas",
+    "none_single": "Nenhuma fruta tem valor parecido.",
+    "none_combo": "Nenhuma dupla de frutas tem valor parecido.",
+    "note": "Com base nos valores deste app. Os valores mudam, confira os dois lados antes de trocar.",
+    "demand": "Demanda {{value}}/10",
+    "verdict_win": "Ganha",
+    "verdict_fair": "Justo",
+    "verdict_loss": "Perde um pouco",
+    "add_goal": "Adicionar aos objetivos",
+    "in_goals": "Nos Meus objetivos",
+    "goal_added": "Adicionado aos Meus objetivos",
+    "goal_added_hint": "Veja em Meus itens ▸ Objetivos.",
+    "goal_failed": "Não foi possível salvar o objetivo. Tente de novo.",
+    "sign_in_goals": "Entre na conta para salvar objetivos.",
+    "calc_button": "O que consigo por estas?",
+    "item_button": "O que consigo por esta fruta?"
   }
 }

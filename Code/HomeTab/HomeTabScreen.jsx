@@ -436,6 +436,25 @@ const HomeTabScreen = ({ selectedTheme }) => {
             </View>
           </TouchableOpacity>
 
+          {/* ── What can I get? ── the trade advisor (2026-12-11, port of
+              MM2's Home card under My Stuff). No sign-in needed: search works
+              without My Stuff. */}
+          <TouchableOpacity
+            onPress={() => navigation.navigate('TradeAdvisor', { entry: 'home_card' })}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            style={[styles.stuffWorthCard, styles.advisorCard]}
+          >
+            <View style={styles.stuffWorthHeader}>
+              <View style={[styles.stuffWorthTitleRow, styles.advisorTitleRow]}>
+                <FontAwesome name="wand-magic-sparkles" size={14} color="#FFC107" />
+                <Text style={styles.stuffWorthTitle} numberOfLines={1}>{t('advisor.title', { defaultValue: 'What can I get?' })}</Text>
+                <Text style={styles.advisorSub} numberOfLines={1}>{t('advisor.entry_sub', { defaultValue: 'See what your fruits can trade for' })}</Text>
+              </View>
+              <FontAwesome name="chevron-right" size={10} color="rgba(255,255,255,0.5)" />
+            </View>
+          </TouchableOpacity>
+
         </LinearGradient>
 
         {/* Page content with background */}
@@ -1058,6 +1077,22 @@ const styles = StyleSheet.create({
     color: '#FFC107',
     fontSize: 13,
     fontWeight: '800',
+  },
+  // Trade advisor card: the My Stuff card's look, a little closer to it.
+  advisorCard: {
+    marginTop: 8,
+    backgroundColor: 'rgba(0,0,0,0.15)',
+  },
+  advisorTitleRow: {
+    flex: 1,
+    minWidth: 0,
+    marginRight: 8,
+  },
+  advisorSub: {
+    flexShrink: 1,
+    color: 'rgba(255,255,255,0.7)',
+    fontSize: 11.5,
+    fontWeight: '500',
   },
 
   // Quick Actions

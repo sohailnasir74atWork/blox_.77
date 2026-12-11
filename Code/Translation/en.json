@@ -3688,5 +3688,31 @@
     "trade_title": "Want more offers?",
     "trade_body": "Pro puts your trade at the top for 12 hours.",
     "calc_chip": "Which of these fruits are rising?"
+  },
+  "advisor": {
+    "title": "What can I get?",
+    "entry_sub": "See what your fruits can trade for",
+    "pick_items": "Tap the fruits you would trade",
+    "no_items": "Your My Stuff list is empty. Search for a fruit below.",
+    "search_placeholder": "Add another fruit, e.g. Kitsune",
+    "your_offer": "Your offer",
+    "empty": "Pick at least one fruit to see what you can get.",
+    "swap_one": "Swap for one fruit",
+    "swap_two": "Or two fruits",
+    "none_single": "No single fruit is close in value.",
+    "none_combo": "No two-fruit swap is close in value.",
+    "note": "Based on the values in this app. Values change, so check both sides before you trade.",
+    "demand": "Demand {{value}}/10",
+    "verdict_win": "Win",
+    "verdict_fair": "Fair",
+    "verdict_loss": "Small loss",
+    "add_goal": "Add to goals",
+    "in_goals": "In My Goals",
+    "goal_added": "Added to My Goals",
+    "goal_added_hint": "See it in My Stuff ▸ Goals.",
+    "goal_failed": "Could not save that goal. Try again.",
+    "sign_in_goals": "Sign in to save goals.",
+    "calc_button": "What can I get for these?",
+    "item_button": "What can I get for this?"
   }
 }

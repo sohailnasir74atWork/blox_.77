@@ -3690,5 +3690,31 @@
     "trade_title": "Gusto mo ng mas maraming offer?",
     "trade_body": "Inilalagay ng Pro ang trade mo sa itaas nang 12 oras.",
     "calc_chip": "Alin sa mga fruit na ito ang tumataas?"
+  },
+  "advisor": {
+    "title": "Ano ang makukuha ko?",
+    "entry_sub": "Tingnan kung saan maipapalit ang mga prutas mo",
+    "pick_items": "I-tap ang mga prutas na ipapalit mo",
+    "no_items": "Walang laman ang Mga Gamit Ko. Maghanap ng prutas sa ibaba.",
+    "search_placeholder": "Magdagdag ng prutas, hal. Kitsune",
+    "your_offer": "Alok mo",
+    "empty": "Pumili ng kahit isang prutas para makita ang makukuha mo.",
+    "swap_one": "Ipalit sa isang prutas",
+    "swap_two": "O dalawang prutas",
+    "none_single": "Walang isang prutas na malapit ang halaga.",
+    "none_combo": "Walang dalawang prutas na malapit ang halaga.",
+    "note": "Batay sa mga halaga sa app na ito. Nagbabago ang halaga, kaya tingnan ang dalawang panig bago mag-trade.",
+    "demand": "Demand {{value}}/10",
+    "verdict_win": "Panalo",
+    "verdict_fair": "Patas",
+    "verdict_loss": "Konting lugi",
+    "add_goal": "Idagdag sa layunin",
+    "in_goals": "Nasa Mga Layunin Ko",
+    "goal_added": "Naidagdag sa Mga Layunin Ko",
+    "goal_added_hint": "Makikita ito sa Mga Gamit Ko ▸ Mga layunin.",
+    "goal_failed": "Hindi na-save ang layunin. Subukan ulit.",
+    "sign_in_goals": "Mag-sign in para mag-save ng layunin.",
+    "calc_button": "Ano ang makukuha ko sa mga ito?",
+    "item_button": "Ano ang makukuha ko sa prutas na ito?"
   }
 }

@@ -3690,5 +3690,31 @@
     "trade_title": "Mehr Angebote?",
     "trade_body": "Pro setzt deinen Trade 12 Stunden lang nach oben.",
     "calc_chip": "Welche dieser Früchte steigen im Wert?"
+  },
+  "advisor": {
+    "title": "Was kann ich bekommen?",
+    "entry_sub": "Sieh, wogegen du deine Früchte tauschen kannst",
+    "pick_items": "Tippe auf die Früchte, die du tauschen würdest",
+    "no_items": "Deine Meine-Sachen-Liste ist leer. Suche unten nach einer Frucht.",
+    "search_placeholder": "Weitere Frucht hinzufügen, z. B. Kitsune",
+    "your_offer": "Dein Angebot",
+    "empty": "Wähle mindestens eine Frucht, um zu sehen, was du bekommen kannst.",
+    "swap_one": "Gegen eine Frucht tauschen",
+    "swap_two": "Oder zwei Früchte",
+    "none_single": "Keine einzelne Frucht hat einen ähnlichen Wert.",
+    "none_combo": "Kein Frucht-Paar hat einen ähnlichen Wert.",
+    "note": "Basierend auf den Werten in dieser App. Werte ändern sich, prüfe beide Seiten vor dem Tausch.",
+    "demand": "Nachfrage {{value}}/10",
+    "verdict_win": "Gewinn",
+    "verdict_fair": "Fair",
+    "verdict_loss": "Kleiner Verlust",
+    "add_goal": "Zu Zielen hinzufügen",
+    "in_goals": "In Meinen Zielen",
+    "goal_added": "Zu Meinen Zielen hinzugefügt",
+    "goal_added_hint": "Du findest es unter Meine Sachen ▸ Ziele.",
+    "goal_failed": "Ziel konnte nicht gespeichert werden. Versuch es nochmal.",
+    "sign_in_goals": "Melde dich an, um Ziele zu speichern.",
+    "calc_button": "Was bekomme ich dafür?",
+    "item_button": "Was bekomme ich für diese Frucht?"
   }
 }

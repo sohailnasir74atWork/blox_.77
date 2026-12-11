@@ -3686,5 +3686,31 @@
     "trade_title": "Mau lebih banyak tawaran?",
     "trade_body": "Pro menaruh trade-mu di paling atas selama 12 jam.",
     "calc_chip": "Buah mana saja yang nilainya naik?"
+  },
+  "advisor": {
+    "title": "Apa yang bisa kudapat?",
+    "entry_sub": "Lihat buah kamu bisa ditukar dengan apa",
+    "pick_items": "Ketuk buah yang mau kamu tukar",
+    "no_items": "Daftar Barangku kosong. Cari buah di bawah.",
+    "search_placeholder": "Tambah buah lain, mis. Kitsune",
+    "your_offer": "Tawaranmu",
+    "empty": "Pilih minimal satu buah untuk melihat yang bisa kamu dapat.",
+    "swap_one": "Tukar dengan satu buah",
+    "swap_two": "Atau dua buah",
+    "none_single": "Tidak ada buah dengan nilai yang mirip.",
+    "none_combo": "Tidak ada pasangan buah dengan nilai yang mirip.",
+    "note": "Berdasarkan nilai di aplikasi ini. Nilai bisa berubah, cek kedua sisi sebelum trade.",
+    "demand": "Permintaan {{value}}/10",
+    "verdict_win": "Untung",
+    "verdict_fair": "Adil",
+    "verdict_loss": "Rugi sedikit",
+    "add_goal": "Tambah ke target",
+    "in_goals": "Di Target Saya",
+    "goal_added": "Ditambahkan ke Target Saya",
+    "goal_added_hint": "Lihat di Barangku ▸ Target.",
+    "goal_failed": "Target tidak bisa disimpan. Coba lagi.",
+    "sign_in_goals": "Masuk untuk menyimpan target.",
+    "calc_button": "Apa yang bisa kudapat untuk ini?",
+    "item_button": "Apa yang bisa kudapat untuk buah ini?"
   }
 }

@@ -3693,5 +3693,31 @@
     "trade_title": "¿Quieres más ofertas?",
     "trade_body": "Pro pone tu intercambio arriba durante 12 horas.",
     "calc_chip": "¿Cuáles de estas frutas están subiendo?"
+  },
+  "advisor": {
+    "title": "¿Qué puedo conseguir?",
+    "entry_sub": "Mira por qué puedes cambiar tus frutas",
+    "pick_items": "Toca las frutas que cambiarías",
+    "no_items": "Tu lista de Mis cosas está vacía. Busca una fruta abajo.",
+    "search_placeholder": "Añade otra fruta, p. ej. Kitsune",
+    "your_offer": "Tu oferta",
+    "empty": "Elige al menos una fruta para ver qué puedes conseguir.",
+    "swap_one": "Cambiar por una fruta",
+    "swap_two": "O dos frutas",
+    "none_single": "Ninguna fruta tiene un valor parecido.",
+    "none_combo": "Ningún par de frutas tiene un valor parecido.",
+    "note": "Según los valores de esta app. Los valores cambian, revisa ambos lados antes de cambiar.",
+    "demand": "Demanda {{value}}/10",
+    "verdict_win": "Ganas",
+    "verdict_fair": "Justo",
+    "verdict_loss": "Pierdes un poco",
+    "add_goal": "Añadir a metas",
+    "in_goals": "En Mis metas",
+    "goal_added": "Añadido a Mis metas",
+    "goal_added_hint": "Míralo en Mis cosas ▸ Metas.",
+    "goal_failed": "No se pudo guardar la meta. Inténtalo de nuevo.",
+    "sign_in_goals": "Inicia sesión para guardar metas.",
+    "calc_button": "¿Qué puedo conseguir por estas?",
+    "item_button": "¿Qué puedo conseguir por esta fruta?"
   }
 }
