@@ -3,6 +3,8 @@
     "no_match_title": "Nenhum resultado para “{{q}}”",
     "english_hint": "Os nomes dos itens estão em inglês. Tente o nome em inglês ou escolha um abaixo.",
     "did_you_mean": "Você quis dizer",
+    "showing_for": "Mostrando resultados para “{{q}}”",
+    "all_tabs": "Nada nesta aba, então mostramos todas as abas",
     "popular": "Populares"
   },
   "market": {

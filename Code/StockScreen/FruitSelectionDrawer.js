@@ -17,7 +17,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import config from '../Helper/Environment';
 import { useGlobalState } from '../GlobelStats';
 import { useTranslation } from 'react-i18next';
-import { isMatch, useAliasVersion } from '../Helper/itemSearch';
+import { isMatch, useAliasVersion, correctQuery, useSearchConfigVersion } from '../Helper/itemSearch';
+import SearchCorrection from '../Helper/SearchCorrection';
 import { reportSearchResults, reportSearchPick } from '../Helper/searchTelemetry';
 import SearchEmptyState from '../Helper/SearchEmptyState';
 
@@ -51,17 +52,24 @@ const FruitSelectionDrawer = ({ visible, onClose, onSelect, data, selectedTheme 
 
   // Re-filter when remote alias lists (Spanish/Arabic/Portuguese names) arrive.
   const aliasVersion = useAliasVersion();
-  const filteredData = useMemo(
-    () => data.filter((item) => isMatch(item.name, searchText)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- aliasVersion: re-filter when alias lists arrive
-    [aliasVersion, data, searchText],
-  );
+  const searchCfgVersion = useSearchConfigVersion();
   const catalogNames = useMemo(() => data.map((item) => item?.name).filter(Boolean), [data]);
+  // Auto-correct ("budha" -> Buddha) only when nothing matches at all (CDN config).
+  const fix = useMemo(
+    () => correctQuery(searchText, catalogNames),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [searchText, catalogNames, aliasVersion, searchCfgVersion],
+  );
+  const filteredData = useMemo(
+    () => data.filter((item) => isMatch(item.name, fix.q)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- aliasVersion: re-filter when alias lists arrive
+    [aliasVersion, data, fix.q],
+  );
   // Missed searches feed the alias lists (searchTelemetry.js).
   useEffect(() => {
     if (!visible || !data.length) return;
-    reportSearchResults('stock_alert', searchText, filteredData.length);
-  }, [visible, data.length, searchText, filteredData.length]);
+    reportSearchResults('stock_alert', searchText, filteredData.length, fix.to);
+  }, [visible, data.length, searchText, filteredData.length, fix.to]);
 
   return (
     <Modal visible={visible} animationType="slide" transparent>
@@ -93,6 +101,7 @@ const FruitSelectionDrawer = ({ visible, onClose, onSelect, data, selectedTheme 
           </TouchableOpacity>
         </View>
 
+        {fix.to && filteredData.length > 0 ? <SearchCorrection to={fix.to} isDarkMode={isDarkMode} /> : null}
         {/* Fruit Grid */}
         <FlatList
           showsVerticalScrollIndicator={false}

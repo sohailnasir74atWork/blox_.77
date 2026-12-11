@@ -116,13 +116,13 @@ describe('telemetry', () => {
 
   beforeEach(() => { events.length = 0; });
 
-  test('a miss is sent once after typing stops, then a pick names the item', () => {
+  test('typing collapses to one miss after the pause, then a chip pick names the typed term', () => {
     tele.reportSearchResults('values', 'drago', 0);
     tele.reportSearchResults('values', 'dragonn', 0);
-    jest.advanceTimersByTime(1300);
-    expect(events).toEqual([['search_miss', expect.objectContaining({term: 'dragonn', screen: 'values', lang: 'en', script: 'latin'})]]);
-    tele.reportSearchPick('values', 'West Dragon', 'dragon', 'suggestion');
-    expect(events[1]).toEqual(['search_pick', expect.objectContaining({term: 'dragonn', item: 'West Dragon', via: 'suggestion', screen: 'values', lang: 'en'})]);
+    jest.advanceTimersByTime(2600);
+    expect(events).toEqual([['search_miss', expect.objectContaining({term: 'dragonn', screen: 'values', lang: 'en', script: 'latin', device_lang: expect.any(String)})]]);
+    tele.reportSearchPick('values', 'West Dragon', 'dragonn', 'suggestion');
+    expect(events[1]).toEqual(['search_pick', expect.objectContaining({term: 'dragonn', item: 'West Dragon', via: 'suggestion', screen: 'values', lang: 'en', script: 'latin'})]);
   });
 
   test('found straight away through a local name: the alias is confirmed', () => {
@@ -133,8 +133,29 @@ describe('telemetry', () => {
   test('results found: only a search_hit, without the term; unsafe term: nothing sent', () => {
     tele.reportSearchResults('values', 'dragon', 5);
     tele.reportSearchResults('calculator', 'call 0300 1234', 0);
-    jest.advanceTimersByTime(1300);
+    jest.advanceTimersByTime(2600);
     expect(events).toEqual([['search_hit', expect.objectContaining({screen: 'values', script: 'latin'})]]);
     expect(events[0][1].term).toBeUndefined();
+  });
+});
+
+describe('search v2: auto-correct and remote switches', () => {
+  const item = require('../Code/Helper/itemSearch');
+  test('auto-correct only when nothing matches; all-tabs fallback on by default', () => {
+    core.setAliasLists([]);
+    expect(item.correctQuery('qqqqqq', ['Harvester']).to).toBe(null);
+    expect(item.correctQuery('harvester', ['Harvester']).to).toBe(null);
+    expect(item.correctQuery('harvesterr', ['Harvester']).to).toBe('Harvester');
+    expect(item.tabFallbackOn()).toBe(true);
+  });
+  test('a pick from auto-corrected results is sent as via auto', () => {
+    jest.useFakeTimers();
+    const events = [];
+    jest.resetModules();
+    jest.doMock('../Code/Helper/growthAnalytics', () => ({trackGrowthEvent: (e, p) => events.push([e, p])}));
+    const tele = require('../Code/Helper/searchTelemetry');
+    tele.reportSearchResults('calculator', 'harvesterr', 1, 'Harvester');
+    tele.reportSearchPick('calculator', 'Harvester', 'harvesterr');
+    expect(events.find(e => e[0] === 'search_pick')).toEqual(['search_pick', expect.objectContaining({term: 'harvesterr', item: 'Harvester', via: 'auto', screen: 'calculator', lang: 'en'})]);
   });
 });

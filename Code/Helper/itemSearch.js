@@ -6,7 +6,7 @@
 // which items a search shows.
 import {useEffect, useState} from 'react';
 import * as core from './searchCore';
-import {initSearchRemote, subscribeSearchLists} from './searchRemote';
+import {getSearchConfig, initSearchRemote, subscribeSearchConfig, subscribeSearchLists} from './searchRemote';
 
 // Built-in Russian aliases, kept as the offline fallback.
 // Whole English names / words -> Russian. Remote lists add to these.
@@ -79,6 +79,9 @@ subscribeSearchLists(lists => {
   remoteLists = lists;
   apply();
 });
+// Typo-matching numbers come from the CDN config too (config.tune).
+core.setTuning(getSearchConfig()?.tune);
+subscribeSearchConfig(cfg => core.setTuning(cfg?.tune));
 // Not under jest: tests must not reach the CDN.
 if (!(typeof process !== 'undefined' && process.env && process.env.JEST_WORKER_ID)) initSearchRemote();
 
@@ -103,5 +106,31 @@ export const getAliasVersion = core.getAliasVersion;
 export function useAliasVersion() {
   const [v, setV] = useState(core.getAliasVersion());
   useEffect(() => subscribeSearchLists(() => setV(core.getAliasVersion())), []);
+  return v;
+}
+
+// Auto-correct: when nothing matches and one item word is clearly meant
+// ("lighting" -> Lightning), search with that instead. Returns {q, from, to};
+// `to` is null when the query is kept. Off when config fuzzy.auto is false.
+export function correctQuery(query, names) {
+  const cfg = getSearchConfig() || {};
+  const on = cfg.fuzzy?.enabled !== false && cfg.fuzzy?.auto !== false;
+  try {
+    const r = core.correctQuery(prep(query), names, {enabled: on});
+    return r.to ? r : {q: String(query || ''), from: String(query || ''), to: null};
+  } catch (_) {
+    const q = String(query || '');
+    return {q, from: q, to: null};
+  }
+}
+
+// Calculator: when the selected tab has nothing for the search, show matches
+// from every tab (config tabs.fallback, default on).
+export const tabFallbackOn = () => getSearchConfig()?.tabs?.fallback !== false;
+
+// Re-render when the CDN config changes (auto-correct / tuning switches).
+export function useSearchConfigVersion() {
+  const [v, setV] = useState(0);
+  useEffect(() => subscribeSearchConfig(() => setV(x => x + 1)), []);
   return v;
 }

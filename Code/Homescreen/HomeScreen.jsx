@@ -42,7 +42,8 @@ import { uuidv4 } from '../Supabase/uuid';
 import { takeScannerRequest, subscribeScannerRequest } from './calcRequests';
 import { trackGrowthEvent } from '../Helper/growthAnalytics';
 import { requestProNudge } from '../Helper/proNudge';
-import { isMatch, useAliasVersion } from '../Helper/itemSearch';
+import { isMatch, useAliasVersion, correctQuery, useSearchConfigVersion } from '../Helper/itemSearch';
+import SearchCorrection from '../Helper/SearchCorrection';
 import { reportSearchResults, reportSearchPick } from '../Helper/searchTelemetry';
 import SearchEmptyState from '../Helper/SearchEmptyState';
 
@@ -1135,11 +1136,23 @@ const HomeScreen = ({ selectedTheme, hideBanner = false }) => {
   // Remote alias lists (Spanish/Arabic/Portuguese names) can arrive after the
   // first render; re-filter when they do.
   const aliasVersion = useAliasVersion();
+  const searchCfgVersion = useSearchConfigVersion();
+  const calcCatalogNames = useMemo(
+    () => [...new Set(fruitRecords.map((it) => it?.Name).filter(Boolean))],
+    [fruitRecords],
+  );
+  // Auto-correct ("lighting" -> Lightning) only when nothing matches at all;
+  // switched and tuned from the CDN search config.
+  const calcFix = useMemo(
+    () => correctQuery(debouncedSearch, calcCatalogNames),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [debouncedSearch, calcCatalogNames, aliasVersion, searchCfgVersion],
+  );
   const filteredData = useMemo(() => {
-    const q = debouncedSearch.toLowerCase();
+    const q = calcFix.q.toLowerCase();
     return q ? fruitRecords.filter((item) => isMatch(item.Name, q)) : fruitRecords;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- aliasVersion: re-filter when alias lists arrive
-  }, [aliasVersion, fruitRecords, debouncedSearch]);
+  }, [aliasVersion, fruitRecords, calcFix.q]);
 
   // ── "My Items" picker tab ──
   // Re-price the user's saved inventory (localState.ownedFruits, shape
@@ -1197,12 +1210,8 @@ const HomeScreen = ({ selectedTheme, hideBanner = false }) => {
   // Missed searches feed the alias lists (searchTelemetry.js).
   useEffect(() => {
     if (!isDrawerVisible || !pickerShowsCatalog || !fruitRecords.length) return;
-    reportSearchResults('calculator', debouncedSearch, filteredData.length);
-  }, [isDrawerVisible, pickerShowsCatalog, debouncedSearch, filteredData.length, fruitRecords.length]);
-  const calcCatalogNames = useMemo(
-    () => [...new Set(fruitRecords.map((it) => it?.Name).filter(Boolean))],
-    [fruitRecords],
-  );
+    reportSearchResults('calculator', debouncedSearch, filteredData.length, calcFix.to);
+  }, [isDrawerVisible, pickerShowsCatalog, debouncedSearch, filteredData.length, fruitRecords.length, calcFix.to]);
 
   // Open the picker on the "My Items" tab when the user has an inventory,
   // otherwise fall back to "All".
@@ -1412,6 +1421,9 @@ const HomeScreen = ({ selectedTheme, hideBanner = false }) => {
   const renderPickerList = (variant) => (
     <>
       {renderPickerTabs()}
+      {pickerShowsCatalog && calcFix.to && filteredData.length > 0 ? (
+        <SearchCorrection to={calcFix.to} isDarkMode={isDarkMode} />
+      ) : null}
       <FlatList
         onScrollBeginDrag={Keyboard.dismiss}
         onTouchStart={Keyboard.dismiss}
