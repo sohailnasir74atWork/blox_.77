@@ -125,6 +125,9 @@ async function rtdbTests() {
   await no('guest writes U2 field', () => D.set(r(null, `users/${U2}/displayName`), 'x'));
   await no('U1 awards U2 influencer badge (follow; self-only since 2026-10-19)', () => D.set(r(U1, `users/${U2}/badges/influencer`), true));
   await no('U1 awards U2 fiveStar badge (review; self-only since 2026-10-19)', () => D.set(r(U1, `users/${U2}/badges/fiveStar`), true));
+  await no('U1 sets own robloxUsernameVerified true (2026-12-14)', () => D.update(r(U1, `users/${U1}`), { robloxUsername: 'x', robloxUserId: '1', robloxUsernameVerified: true }));
+  await ok('U1 saves own Roblox name unverified', () => D.update(r(U1, `users/${U1}`), { robloxUsername: 'x', robloxUserId: '1', robloxUsernameVerified: false }));
+  await no('U1 sets U2 robloxUsernameVerified', () => D.set(r(U1, `users/${U2}/robloxUsernameVerified`), true));
   await no('U1 removes U2 badge', () => D.set(r(U1, `users/${U2}/badges/influencer`), null));
   await ok('U1 bumps U2 reactionCount +1', () => D.set(r(U1, `users/${U2}/counters/reactionCount`), D.increment(1)));
   await ok('U1 bumps U2 reactionCount +1 again', () => D.set(r(U1, `users/${U2}/counters/reactionCount`), D.increment(1)));

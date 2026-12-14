@@ -253,10 +253,21 @@ const wBadgeOther = and(
   ),
 );
 const wBadge = or(and('auth != null', owner), wBadgeOther);
+// Roblox verified (2026-12-14): a client may never raise robloxUsernameVerified
+// to true, nor swap the name/id of an already-verified account while keeping
+// the tick. Only the server (admin SDK, Sign in with Roblox) sets it.
+const ROBLOX_VERIFIED_LOCK = or(
+  "newData.child('robloxUsernameVerified').val() !== true",
+  and(
+    "data.child('robloxUsernameVerified').val() === true",
+    "newData.child('robloxUsername').val() === data.child('robloxUsername').val()",
+    "newData.child('robloxUserId').val() === data.child('robloxUserId').val()",
+  ),
+);
 const usersWrite = and(
   'auth != null',
   or(
-    and('auth.uid === $userId', or(not('newData.exists()'), and(...FROZEN.map((f) => `newData.child('${f}').val() === data.child('${f}').val()`)))),
+    and('auth.uid === $userId', or(not('newData.exists()'), and(...FROZEN.map((f) => `newData.child('${f}').val() === data.child('${f}').val()`), ROBLOX_VERIFIED_LOCK))),
     // Admin "Delete Profile (ALL DATA)" in BottomDrawer.
     and(not('newData.exists()'), wAdmin, '$userId !== auth.uid', not(adminU('$userId'))),
   ),
