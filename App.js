@@ -33,6 +33,7 @@ import TranslationHost from './Code/ChatScreen/translation/TranslationHost';
 import useDobGate from './Code/AppHelper/useDobGate';
 import { gatherAdsConsent, openAdsGate } from './Code/Ads/init';
 import { installLeaveAppGuard } from './Code/Ads/leaveAppGuard';
+import { installRobloxSignInListener } from './Code/Helper/robloxLink';
 import MainTabs from './Code/AppHelper/MainTabs';
 import Icon from 'react-native-vector-icons/Ionicons';
 import {
@@ -147,6 +148,9 @@ function App() {
   const [modalVisibleChatinfo, setModalVisibleChatinfo] = useState(false)
   const [loading, setLoading] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
+  // Sign in with Roblox: the browser comes back via bloxvalues://roblox-login.
+  useEffect(() => installRobloxSignInListener(), []);
+
   const [showofferwall, setShowofferwall] = useState(false);
   // ATT priming pre-prompt (iOS). The resolver ref lets the async consent
   // flow await the user tapping "Continue" before Apple's system dialog fires.

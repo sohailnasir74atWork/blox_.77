@@ -42,6 +42,7 @@
       <key>CFBundleURLSchemes</key>
       <array>
         <string>com.googleusercontent.apps.409137828081-5hsdhsorirt9c2k9s3umlknjj15tvk6v</string>
+        <string>bloxvalues</string>
       </array>
     </dict>
   </array>

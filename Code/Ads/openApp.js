@@ -122,8 +122,13 @@ class AppOpenAdManager {
    * bounds how long the trip may last and still skip.
    */
   static skipNextForeground(ms = 5 * 60 * 1000) {
-    this.skipRequestedAt = Date.now();
-    this.skipTripMs = ms;
+    const now = Date.now();
+    // Two requests for the same trip (a caller's own long one, then the
+    // leave-app guard's 2-minute one wrapping Linking.openURL) keep the longer.
+    // The Roblox sign-in asks for 30 minutes and lost it to the guard's 2.
+    const pending = this.skipRequestedAt && now - this.skipRequestedAt <= LEAVE_ARM_MS;
+    this.skipTripMs = pending ? Math.max(this.skipTripMs, ms) : ms;
+    this.skipRequestedAt = now;
   }
 
   /**

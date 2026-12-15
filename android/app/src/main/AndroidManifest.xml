@@ -54,6 +54,14 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Sign in with Roblox (2026-12-14): robloxCallback sends the
+                 browser back here with a one-time code. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="bloxvalues" android:host="roblox-login" />
+            </intent-filter>
         </activity>
         <meta-data
             android:name="com.google.android.gms.auth.api.signin.v2"

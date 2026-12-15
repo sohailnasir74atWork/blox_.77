@@ -17,10 +17,10 @@ import {
   Animated,
   StyleSheet,
   BackHandler,
+  AppState,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
-import Clipboard from '@react-native-clipboard/clipboard';
 import FramedAvatar from '../ChatScreen/GroupChat/FramedAvatar';
 import ProfileBottomDrawer from '../ChatScreen/GroupChat/BottomDrawer';
 import { getMyCosmetics } from '../Helper/cosmeticsCache';
@@ -90,6 +90,8 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 // Avatars upload through the server (uploadImage); the app holds no storage key.
 import { uploadImage, UPLOAD_KIND } from '../Helper/imageUpload';
 import { isMatch } from '../Helper/itemSearch';
+import { startRobloxLink, readRobloxFields } from '../Helper/robloxLink';
+import { invalidateProfile } from '../Helper/profileReadCache';
 
 // Glossy row tiles from scripts/app-icons/make-icons.mjs (same 28 pt box the
 // padded font icons used).
@@ -189,23 +191,6 @@ const getTradeDeal = (hasTotal, wantsTotal) => {
   }
 
   return { deal, tradeRatio };
-};
-
-// Roblox bio code for this account. Derived from the uid so it never changes
-// between attempts. Consonants only: Roblox's filter can hashtag digit runs
-// and letter combos that spell words.
-const ROBLOX_CODE_LETTERS = 'BCDFGHJKLMNPQRSTVWXZ';
-const robloxVerificationCode = (uid) => {
-  let h = 2166136261;
-  for (let i = 0; i < uid.length; i++) {
-    h = Math.imul(h ^ uid.charCodeAt(i), 16777619);
-  }
-  let code = '';
-  for (let i = 0; i < 6; i++) {
-    code += ROBLOX_CODE_LETTERS[(h >>> 0) % ROBLOX_CODE_LETTERS.length];
-    h = Math.imul(h ^ (h >>> 15), 2246822507) + i;
-  }
-  return `BFV-${code}`;
 };
 
 // users.roblox.com rate-limits per IP (shared school/mobile IPs hit it fast):
@@ -875,130 +860,82 @@ export default function SettingsScreen({ selectedTheme }) {
     }
   };
 
-  // ✅ Check if verification code exists in Roblox profile description.
-  // userId comes from the lookup the caller already made — a second username
-  // lookup only spent more of Roblox's per-IP rate limit.
-  const checkVerificationCode = async (userId, code) => {
-    try {
-      // Get user profile (description is publicly accessible)
-      const profileResponse = await fetchRoblox(
-        `https://users.roblox.com/v1/users/${userId}`
-      );
-      // A 429 body has no description, which used to read as "code not found"
-      // even when the code was in the bio.
-      if (profileResponse.status === 429) {
-        return { verified: false, retry: true, error: t('settings.setting.roblox_busy') };
-      }
-      if (!profileResponse.ok) {
-        return { verified: false, retry: true, error: t('settings.setting.roblox_check_failed') };
-      }
-      const profileData = await profileResponse.json();
-
-      // Case and spaces don't matter: players retype the code by hand.
-      const description = (profileData.description || '').toUpperCase().replace(/\s+/g, '');
-      if (description.includes(code)) {
-        return { verified: true, userId };
-      } else {
-        return { verified: false, error: t('settings.setting.roblox_code_not_found') };
-      }
-    } catch (error) {
-      console.error('Error checking verification code:', error);
-      return { verified: false, retry: true, error: t('settings.setting.roblox_check_failed') };
-    }
-  };
-
-  // ✅ Handle Roblox username update with verification
-  const handleUpdateRobloxUsername = async () => {
+  // Sign in with Roblox (2026-12-14, port of Adopt Me). Roblox no longer
+  // shows bios to apps, so the old code-in-bio check could never pass. The
+  // player logs in on Roblox's own page; robloxCallback (Cloud Function)
+  // writes the verified name, and the AppState effect below re-reads it when
+  // the player comes back.
+  const robloxLinkPendingRef = useRef(false);
+  const handleLinkWithRoblox = async () => {
     if (!user?.id) {
       showErrorMessage(t('home.alert.error'), t('settings.setting.login_first'));
       return;
     }
     if (blockedByModGate('profile')) return;
+    setIsVerifyingRoblox(true);
+    const result = await startRobloxLink();
+    setIsVerifyingRoblox(false);
+    if (result.ok) {
+      robloxLinkPendingRef.current = true;
+    } else {
+      showErrorMessage(t('home.alert.error'), t('settings.setting.link_failed'));
+    }
+  };
 
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', async (next) => {
+      if (next !== 'active' || !robloxLinkPendingRef.current || !user?.id) return;
+      try {
+        const fields = await readRobloxFields(appdatabase, user.id);
+        if (!fields) return;
+        const becameVerified = fields.robloxUsernameVerified && (!user?.robloxUsernameVerified || fields.robloxUserId !== user?.robloxUserId);
+        setUser((prev) => ({ ...prev, ...fields }));
+        setRobloxUsername(fields.robloxUsername || '');
+        setRobloxUsernameVerified(fields.robloxUsernameVerified);
+        if (becameVerified) {
+          robloxLinkPendingRef.current = false;
+          invalidateProfile(user.id);
+          setShowRobloxSheet(false);
+          showSuccessMessage(t('home.alert.success'), t('settings.setting.roblox_verified_saved'));
+        }
+      } catch (_) {
+        // Offline: the record listener catches up later.
+      }
+    });
+    return () => sub.remove();
+  }, [user?.id, user?.robloxUsernameVerified, user?.robloxUserId, appdatabase, setUser, t]);
+
+  // Typed name only, saved as unverified (shown with the Unverified chip).
+  const handleSaveRobloxUnverified = async () => {
+    if (!user?.id) {
+      showErrorMessage(t('home.alert.error'), t('settings.setting.login_first'));
+      return;
+    }
+    if (blockedByModGate('profile')) return;
     const trimmedUsername = robloxUsername.trim();
     if (!trimmedUsername) {
       showErrorMessage(t('home.alert.error'), t('settings.setting.enter_roblox_username'));
       return;
     }
-
-    // First verify username exists
     setIsVerifyingRoblox(true);
     const verifyResult = await verifyRobloxUsername(trimmedUsername);
-
+    setIsVerifyingRoblox(false);
     if (!verifyResult.valid) {
-      setIsVerifyingRoblox(false);
       showErrorMessage(t('settings.setting.invalid_username'), verifyResult.error);
       return;
     }
-
-    // Same code every time for this account, so the one already in the bio
-    // still matches after a retry or after Android kills the app while the
-    // player is in Roblox.
-    const code = robloxVerificationCode(user.id);
-    setIsVerifyingRoblox(false);
-
-    // Show instructions
-    Alert.alert(
-      t('settings.setting.verify_roblox_title'),
-      t('settings.setting.verify_roblox_body', { code }),
-      [
-        { text: t('common.cancel'), style: 'cancel' },
-        {
-          text: t('settings.setting.roblox_copy_code'),
-          onPress: () => {
-            Clipboard.setString(code);
-            showSuccessMessage(t('settings.setting.roblox_code_copied_title'), t('settings.setting.roblox_code_copied', { code }));
-          },
-        },
-        {
-          text: t('settings.setting.i_added_it'),
-          onPress: async () => {
-            setIsVerifyingRoblox(true);
-            const result = await checkVerificationCode(verifyResult.userId, code);
-
-            // Roblox busy or unreachable: nothing was checked, so keep what is saved.
-            if (result.retry) {
-              setIsVerifyingRoblox(false);
-              showErrorMessage(t('home.alert.error'), result.error);
-              return;
-            }
-
-            // ✅ Save username to database regardless of verification status
-            const isVerified = result.verified;
-            // Use userId from verification result if verified, otherwise from initial username check
-            const userIdToSave = result.verified ? result.userId : (verifyResult.userId || null);
-
-            await updateLocalStateAndDatabase({
-              robloxUsername: trimmedUsername,
-              robloxUsernameVerified: isVerified,
-              robloxUserId: userIdToSave,
-            });
-
-            // ✅ Update local state
-            setRobloxUsername(trimmedUsername);
-            setRobloxUsernameVerified(isVerified);
-
-            // ✅ Update user state immediately for UI
-            setUser((prev) => ({
-              ...prev,
-              robloxUsername: trimmedUsername,
-              robloxUsernameVerified: isVerified,
-              robloxUserId: userIdToSave,
-            }));
-
-            if (isVerified) {
-              showSuccessMessage(t('home.alert.success'), t('settings.setting.roblox_verified_saved'));
-            } else {
-              showErrorMessage(t('settings.setting.username_saved'), `${result.error}\n${t('settings.setting.username_saved_unverified')}`);
-            }
-            setIsVerifyingRoblox(false);
-          },
-        },
-      ]
-    );
+    const fields = {
+      robloxUsername: trimmedUsername,
+      robloxUsernameVerified: false,
+      robloxUserId: verifyResult.userId || null,
+    };
+    await updateLocalStateAndDatabase(fields);
+    setRobloxUsername(trimmedUsername);
+    setRobloxUsernameVerified(false);
+    setUser((prev) => ({ ...prev, ...fields }));
+    setShowRobloxSheet(false);
+    showSuccessMessage(t('settings.setting.username_saved'), t('settings.setting.username_saved_unverified'));
   };
-
-
 
   const languageOptions = [
     { code: "en", label: t("settings.languages.en"), flag: "🇺🇸" },
@@ -2871,7 +2808,7 @@ export default function SettingsScreen({ selectedTheme }) {
         </ScrollView>
       )}
 
-      {/* Roblox account sheet: the username box + Verify used to sit inline. */}
+      {/* Roblox account sheet: Link with Roblox (OAuth) or save a name unverified. */}
       <Modal
         visible={showRobloxSheet}
         transparent={true}
@@ -2884,37 +2821,53 @@ export default function SettingsScreen({ selectedTheme }) {
             <View style={[styles.drawer, { backgroundColor: c.bgAlt, padding: 20, paddingBottom: Math.max(insets.bottom, 20) }]}>
               <Text style={{ fontSize: 20, fontWeight: '800', color: c.text }}>{t('settings.roblox_account')}</Text>
               <Text style={{ fontSize: 13, color: c.textSecondary, marginTop: 4 }}>{t('settings.roblox_sheet_desc')}</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16, borderWidth: 1, borderColor: c.border, borderRadius: 12, paddingHorizontal: 12, backgroundColor: c.bg }}>
-                <Icon name="game-controller-outline" size={18} color={c.textSecondary} />
-                <TextInput
-                  style={{ flex: 1, color: c.text, fontSize: 16, paddingVertical: 12, marginLeft: 8 }}
-                  placeholder={t('settings.setting.roblox_username_placeholder')}
-                  placeholderTextColor={c.textMuted}
-                  value={robloxUsername}
-                  onChangeText={setRobloxUsername}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                />
-                {robloxUsernameVerified && (
-                  <Text style={{ color: '#16a34a', fontSize: 12, fontWeight: '700' }}>{t('settings.setting.verified')}</Text>
-                )}
-              </View>
-              {robloxUsername && !robloxUsernameVerified ? (
-                <Text style={{ fontSize: 12, color: '#d97706', marginTop: 8 }}>{t('settings.setting.unverified_hint')}</Text>
+              {robloxUsernameVerified && robloxUsername ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16, padding: 12, borderRadius: 12, backgroundColor: c.bg }}>
+                  <Icon name="checkmark-circle" size={20} color="#16a34a" />
+                  <Text style={{ flexShrink: 1, color: c.text, fontSize: 16, fontWeight: '700', marginLeft: 8 }} numberOfLines={1}>@{robloxUsername}</Text>
+                  <Text style={{ color: '#16a34a', fontSize: 12, fontWeight: '700', marginLeft: 8 }}>{t('settings.setting.verified')}</Text>
+                </View>
               ) : null}
               <TouchableOpacity
-                onPress={handleUpdateRobloxUsername}
+                onPress={handleLinkWithRoblox}
                 disabled={isVerifyingRoblox}
-                style={{ backgroundColor: config.colors.primary, borderRadius: 14, paddingVertical: 14, alignItems: 'center', marginTop: 18, marginBottom: 8 }}
+                style={{ backgroundColor: config.colors.primary, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 12, alignItems: 'center', marginTop: 16 }}
               >
                 {isVerifyingRoblox ? (
                   <ActivityIndicator size="small" color="#fff" />
                 ) : (
-                  <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>
-                    {robloxUsernameVerified ? t('settings.setting.reverify') : t('settings.setting.verify')}
+                  <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700', textAlign: 'center' }}>
+                    {robloxUsernameVerified ? t('settings.setting.relink_button') : t('settings.setting.link_button')}
                   </Text>
                 )}
               </TouchableOpacity>
+              <Text style={{ fontSize: 12, color: c.textSecondary, marginTop: 8, lineHeight: 17 }}>{t('settings.setting.link_hint')}</Text>
+              {!robloxUsernameVerified ? (
+                <>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 18, borderWidth: 1, borderColor: c.border, borderRadius: 12, paddingHorizontal: 12, backgroundColor: c.bg }}>
+                    <Icon name="game-controller-outline" size={18} color={c.textSecondary} />
+                    <TextInput
+                      style={{ flex: 1, minWidth: 0, color: c.text, fontSize: 16, paddingVertical: 12, marginLeft: 8 }}
+                      placeholder={t('settings.setting.roblox_username_placeholder')}
+                      placeholderTextColor={c.textMuted}
+                      value={robloxUsername}
+                      onChangeText={setRobloxUsername}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                    />
+                  </View>
+                  {robloxUsername ? (
+                    <Text style={{ fontSize: 12, color: '#d97706', marginTop: 8 }}>{t('settings.setting.unverified_hint')}</Text>
+                  ) : null}
+                  <TouchableOpacity
+                    onPress={handleSaveRobloxUnverified}
+                    disabled={isVerifyingRoblox}
+                    style={{ paddingVertical: 12, alignItems: 'center', marginBottom: 4 }}
+                  >
+                    <Text style={{ color: c.textSecondary, fontSize: 14, fontWeight: '600', textAlign: 'center' }}>{t('settings.setting.save_unverified')}</Text>
+                  </TouchableOpacity>
+                </>
+              ) : <View style={{ height: 8 }} />}
             </View>
           </View>
         </ConditionalKeyboardWrapper>

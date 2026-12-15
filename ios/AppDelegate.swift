@@ -32,6 +32,16 @@ class AppDelegate: RCTAppDelegate {
 #endif
   }
 
+  // bloxvalues://roblox-login (Sign in with Roblox, 2026-12-14) goes to
+  // React Native's Linking so the JS side can finish the sign-in. Not an
+  // override: RCTAppDelegate does not implement this method.
+  func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey : Any] = [:]) -> Bool {
+    if url.scheme == "bloxvalues" {
+      return RCTLinkingManager.application(app, open: url, options: options)
+    }
+    return false
+  }
+
    override func customize(_ rootView: RCTRootView!) {
     super.customize(rootView)
     RNBootSplash.initWithStoryboard("BootSplash", rootView: rootView) // ⬅️ initialize the splash screen

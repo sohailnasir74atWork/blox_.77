@@ -191,3 +191,11 @@ Object.assign(exports, (({ _internals, ...fns }) => fns)(require('./publishAppCo
 Object.assign(exports, (({ _internals, ...fns }) => fns)(require('./notifyFlagChange')));
 // Daily moderator report (2026-12-03): who closed each complaint / appeal.
 exports.stampReportResolution = require('./modReportLog').stampReportResolution;
+
+// Sign in with Roblox (2026-12-14, port of Adopt Me): replaces the bio-code
+// check Roblox broke. See functions/robloxOAuth.js.
+const robloxOAuth = require('./robloxOAuth');
+exports.robloxStart = robloxOAuth.robloxStart;
+exports.robloxCallback = robloxOAuth.robloxCallback;
+exports.robloxLoginStart = robloxOAuth.robloxLoginStart;
+exports.robloxLoginRedeem = robloxOAuth.robloxLoginRedeem;

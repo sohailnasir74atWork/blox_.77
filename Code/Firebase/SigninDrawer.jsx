@@ -24,6 +24,8 @@ import { showSuccessMessage, showErrorMessage, showWarningMessage } from '../Hel
 import { requestPermission } from '../Helper/PermissionCheck';
 import { setPendingSigninChoice, clearPendingSigninChoice } from '../Helper/emailOptIn';
 import { handleOpenPrivacy, handleOpenTerms } from '../SettingScreen/settinghelper';
+import config from '../Helper/Environment';
+import { startRobloxSignIn, onRobloxSignInResult } from '../Helper/robloxLink';
 import { getApp } from '@react-native-firebase/app';
 import {
     getAuth,
@@ -373,6 +375,37 @@ const SignInDrawer = ({ visible, onClose, selectedTheme, message, screen }) => {
 
 
 
+    // Sign in with Roblox (2026-12-14, port of Adopt Me): Roblox's own login
+    // page, then back via bloxvalues://roblox-login (Helper/robloxLink.js signs in).
+    const [isLoadingRoblox, setIsLoadingRoblox] = useState(false);
+    const [showEmailForm, setShowEmailForm] = useState(false);
+    useEffect(() => { if (!visible) { setShowEmailForm(false); setIsLoadingRoblox(false); } }, [visible]);
+    useEffect(() => onRobloxSignInResult((r) => {
+        setIsLoadingRoblox(false);
+        if (r.ok) {
+            showSuccessMessage(t("signin.alert_welcome_back"), t("signin.success_signin"));
+            setTimeout(() => onClose?.(), 200);
+            requestPermission().catch(() => {});
+        } else {
+            clearPendingSigninChoice();
+            showErrorMessage(t("home.alert.error"), t("signin.roblox_failed"));
+        }
+    }), [t, onClose]);
+    const handleRobloxSignIn = useCallback(async () => {
+        triggerHapticFeedback('impactLight');
+        setPendingSigninChoice(emailUpdatesRef.current);
+        setIsLoadingRoblox(true);
+        const r = await startRobloxSignIn();
+        if (!r.ok) {
+            setIsLoadingRoblox(false);
+            clearPendingSigninChoice();
+            showErrorMessage(t("home.alert.error"), t("signin.roblox_failed"));
+        } else {
+            // Waiting for the browser; a long wait (player closed the tab) frees the button.
+            setTimeout(() => setIsLoadingRoblox(false), 60000);
+        }
+    }, [t, triggerHapticFeedback]);
+
     const handleGoogleSignIn = useCallback(async () => {
         triggerHapticFeedback('impactLight');
         setPendingSigninChoice(emailUpdatesRef.current);
@@ -448,155 +481,215 @@ const SignInDrawer = ({ visible, onClose, selectedTheme, message, screen }) => {
                         <Text style={[styles.title, { color: selectedTheme.colors.text }]}>
                             {isRegisterMode ? t("signin.title_register") : isForgotPasswordMode ? t('app.signin_drawer.forget_password') : t("signin.title_signin")}
                         </Text>
-                        <View>
+                        {message ? (
                             <Text style={[styles.text, { color: selectedTheme.colors.text }]}>
                                 {message}
                             </Text>
-                        </View>
-                        {/* <TextInput
-  style={[styles.input, { color: selectedTheme.colors.text }]}
-  placeholder="Roblox Username"
-  value={robloxUsername}
-  onChangeText={setRobloxUsername}
-  autoCapitalize="none"
-  placeholderTextColor={selectedTheme.colors.text}
-/> */}
+                        ) : null}
 
-                        {/* {Platform.OS !== 'ios' && (
-  <>
-    <TextInput
-      style={[
-        styles.input,
-        {
-          color: selectedTheme.colors.text,
-          marginBottom: robloxUsernameError ? 0 : 15,
-          borderColor: robloxUsernameError ? 'red' : 'grey',
-        },
-      ]}
-      placeholder="Roblox Username *"
-      value={robloxUsernamelocal}
-      onChangeText={(text) => {
-        setRobloxUsernamelocal(text);
-        if (robloxUsernameError) {
-          setRobloxUsernameError('');
-        }
-      }}
-      autoCapitalize="none"
-      placeholderTextColor={selectedTheme.colors.text}
-    />
-    {robloxUsernameError ? (
-      <Text style={[styles.errorText, { color: 'red', marginBottom: 15 }]}>
-        {robloxUsernameError}
-      </Text>
-    ) : null}
-    <View style={styles.container}>
-                        <View style={styles.line} />
-                        <Image
-  source={require('../../assets/roblox.png')}
+                        {!showEmailForm && (
+                            <>
+                                <TouchableOpacity
+                                    style={[styles.bigButton, { backgroundColor: config.colors.primary }]}
+                                    onPress={handleRobloxSignIn}
+                                    disabled={isLoadingRoblox}
+                                    activeOpacity={0.85}
+                                    accessibilityRole="button"
+                                >
+                                    {isLoadingRoblox ? (
+                                        <ActivityIndicator size="small" color="white" />
+                                    ) : (
+                                        <>
+                                            <Icon name="gamepad" size={22} color="white" style={styles.buttonIcon} />
+                                            <Text style={styles.bigButtonText}>{t("signin.roblox_signin")}</Text>
+                                        </>
+                                    )}
+                                </TouchableOpacity>
+                                <Text style={[styles.hint, { color: selectedTheme.colors.text }]}>{t("signin.roblox_age_hint")}</Text>
 
-  style={{ width: 24, height: 24 }}
-  resizeMode="contain"
-/>
-                        <View style={styles.line} />
-                    </View>
-  </>
-)} */}
+                                <TouchableOpacity
+                                    style={[styles.bigButton, styles.outlineButton, isDarkMode && styles.outlineButtonDark]}
+                                    onPress={() => handleGoogleSignIn()}
+                                    disabled={isLoading}
+                                    activeOpacity={0.85}
+                                    accessibilityRole="button"
+                                >
+                                    {isLoading ? (
+                                        <ActivityIndicator size="small" color={isDarkMode ? 'white' : '#DB4437'} />
+                                    ) : (
+                                        <>
+                                            <Icon name="google" size={20} color="#DB4437" style={styles.buttonIcon} />
+                                            <Text style={[styles.outlineButtonText, { color: selectedTheme.colors.text }]}>{t("signin.google_signin")}</Text>
+                                        </>
+                                    )}
+                                </TouchableOpacity>
 
-
-
-                        {!isForgotPasswordMode && <TextInput
-                            style={[styles.input, { color: selectedTheme.colors.text }]}
-                            placeholder={t("signin.placeholder_email")}
-                            value={email}
-                            onChangeText={setEmail}
-                            keyboardType="email-address"
-                            autoCapitalize="none"
-                            placeholderTextColor={selectedTheme.colors.text}
-                        />}
-
-                        {!isForgotPasswordMode && <TextInput
-                            style={[styles.input, { color: selectedTheme.colors.text }]}
-                            placeholder={t("signin.placeholder_password")}
-                            value={password}
-                            onChangeText={setPassword}
-                            secureTextEntry
-                            placeholderTextColor={selectedTheme.colors.text}
-                        />}
-
-                        {/* ── Phone verification — register mode only ── */}
-                        {isRegisterMode && !isForgotPasswordMode && (
-                            <View style={{ marginTop: 10 }}>
-                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                                    <TextInput
-                                        style={[
-                                            styles.input,
-                                            {
-                                                flex: 1, marginTop: 0, color: selectedTheme.colors.text,
-                                                borderColor: otpSent ? '#29AB87' : 'grey'
-                                            },
-                                        ]}
-                                        placeholder={t('app.signin_drawer.phone_placeholder')}
-                                        value={phoneNumber}
-                                        onChangeText={setPhoneNumber}
-                                        keyboardType="phone-pad"
-                                        editable={!otpSent}
-                                        placeholderTextColor={selectedTheme.colors.text}
+                                {Platform.OS === 'ios' && (
+                                    <AppleButton
+                                        buttonStyle={isDarkMode ? AppleButton.Style.WHITE : AppleButton.Style.BLACK}
+                                        buttonType={AppleButton.Type.SIGN_IN}
+                                        cornerRadius={16}
+                                        style={styles.appleButton}
+                                        onPress={() => onAppleButtonPress()}
                                     />
-                                    <TouchableOpacity
-                                        onPress={otpSent ? () => { setOtpSent(false); setConfirmationResult(null); setOtpCode(''); } : handleSendOtp}
-                                        disabled={isSendingOtp}
-                                        style={{
-                                            backgroundColor: otpSent ? '#555' : '#28A784',
-                                            paddingHorizontal: 12, paddingVertical: 10,
-                                            borderRadius: 6, alignItems: 'center',
-                                        }}
-                                    >
-                                        {isSendingOtp
-                                            ? <ActivityIndicator size="small" color="white" />
-                                            : <Text style={{ color: 'white', fontSize: 12, fontWeight: 'bold' }}>
-                                                {otpSent ? t('app.signin_drawer.resend') : t('app.signin_drawer.send_code')}
-                                            </Text>
-                                        }
-                                    </TouchableOpacity>
-                                </View>
+                                )}
 
-                                {otpSent && (
-                                    <View style={{ marginTop: 8 }}>
-                                        <TextInput
-                                            style={[styles.input, { marginTop: 0, color: selectedTheme.colors.text, borderColor: '#29AB87' }]}
-                                            placeholder={t('app.signin_drawer.code_placeholder')}
-                                            value={otpCode}
-                                            onChangeText={setOtpCode}
-                                            keyboardType="number-pad"
-                                            maxLength={6}
-                                            placeholderTextColor={selectedTheme.colors.text}
-                                        />
-                                        <Text style={{ fontSize: 11, color: '#29AB87', marginTop: 4 }}>
-                                            {t('app.signin_drawer.code_sent_hint')}
-                                        </Text>
+                                <TouchableOpacity
+                                    style={[styles.bigButton, styles.outlineButton, isDarkMode && styles.outlineButtonDark]}
+                                    onPress={() => { triggerHapticFeedback('impactLight'); setShowEmailForm(true); }}
+                                    activeOpacity={0.85}
+                                    accessibilityRole="button"
+                                >
+                                    <Icon name="envelope" size={18} color={config.colors.primary} style={styles.buttonIcon} />
+                                    <Text style={[styles.outlineButtonText, { color: selectedTheme.colors.text }]}>{t("signin.email_continue")}</Text>
+                                </TouchableOpacity>
+                            </>
+                        )}
+
+                        {showEmailForm && (
+                            <>
+                                {!isForgotPasswordMode && <TextInput
+                                    style={[styles.input, isDarkMode && styles.inputDark, { color: selectedTheme.colors.text }]}
+                                    placeholder={t("signin.placeholder_email")}
+                                    value={email}
+                                    onChangeText={setEmail}
+                                    keyboardType="email-address"
+                                    autoCapitalize="none"
+                                    placeholderTextColor={isDarkMode ? '#9ca3af' : '#6b7280'}
+                                />}
+
+                                {!isForgotPasswordMode && <TextInput
+                                    style={[styles.input, isDarkMode && styles.inputDark, { color: selectedTheme.colors.text }]}
+                                    placeholder={t("signin.placeholder_password")}
+                                    value={password}
+                                    onChangeText={setPassword}
+                                    secureTextEntry
+                                    placeholderTextColor={isDarkMode ? '#9ca3af' : '#6b7280'}
+                                />}
+
+                                {/* ── Phone verification — register mode only ── */}
+                                {isRegisterMode && !isForgotPasswordMode && (
+                                    <View style={{ marginTop: 10 }}>
+                                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                                            <TextInput
+                                                style={[
+                                                    styles.input,
+                                                    isDarkMode && styles.inputDark,
+                                                    {
+                                                        flex: 1, marginTop: 0, color: selectedTheme.colors.text,
+                                                        borderColor: otpSent ? '#29AB87' : (isDarkMode ? '#4b5563' : '#e5e7eb')
+                                                    },
+                                                ]}
+                                                placeholder={t('app.signin_drawer.phone_placeholder')}
+                                                value={phoneNumber}
+                                                onChangeText={setPhoneNumber}
+                                                keyboardType="phone-pad"
+                                                editable={!otpSent}
+                                                placeholderTextColor={isDarkMode ? '#9ca3af' : '#6b7280'}
+                                            />
+                                            <TouchableOpacity
+                                                onPress={otpSent ? () => { setOtpSent(false); setConfirmationResult(null); setOtpCode(''); } : handleSendOtp}
+                                                disabled={isSendingOtp}
+                                                style={{
+                                                    backgroundColor: otpSent ? '#555' : '#28A784',
+                                                    paddingHorizontal: 12, paddingVertical: 10,
+                                                    borderRadius: 12, alignItems: 'center',
+                                                }}
+                                            >
+                                                {isSendingOtp
+                                                    ? <ActivityIndicator size="small" color="white" />
+                                                    : <Text style={{ color: 'white', fontSize: 12, fontWeight: 'bold' }}>
+                                                        {otpSent ? t('app.signin_drawer.resend') : t('app.signin_drawer.send_code')}
+                                                    </Text>
+                                                }
+                                            </TouchableOpacity>
+                                        </View>
+
+                                        {otpSent && (
+                                            <View style={{ marginTop: 8 }}>
+                                                <TextInput
+                                                    style={[styles.input, isDarkMode && styles.inputDark, { marginTop: 0, color: selectedTheme.colors.text, borderColor: '#29AB87' }]}
+                                                    placeholder={t('app.signin_drawer.code_placeholder')}
+                                                    value={otpCode}
+                                                    onChangeText={setOtpCode}
+                                                    keyboardType="number-pad"
+                                                    maxLength={6}
+                                                    placeholderTextColor={isDarkMode ? '#9ca3af' : '#6b7280'}
+                                                />
+                                                <Text style={{ fontSize: 11, color: '#29AB87', marginTop: 4 }}>
+                                                    {t('app.signin_drawer.code_sent_hint')}
+                                                </Text>
+                                            </View>
+                                        )}
                                     </View>
                                 )}
-                            </View>
+                                {isForgotPasswordMode && (
+                                    <TextInput
+                                        style={[styles.input, isDarkMode && styles.inputDark, { color: selectedTheme.colors.text }]}
+                                        placeholder={t("signin.placeholder_email")}
+                                        value={email}
+                                        onChangeText={setEmail}
+                                        keyboardType="email-address"
+                                        autoCapitalize="none"
+                                        placeholderTextColor={isDarkMode ? '#9ca3af' : '#6b7280'}
+                                    />
+                                )}
+                                <TouchableOpacity
+                                    style={styles.forgotRow}
+                                    onPress={() => setIsForgotPasswordMode(!isForgotPasswordMode)} // Toggle mode
+                                >
+                                    <Text style={[styles.linkText, { color: config.colors.primary }]}>
+                                        {isForgotPasswordMode ? t('app.signin_drawer.signin_mode') : t('app.signin_drawer.forget_password_mode')}
+                                    </Text>
+                                </TouchableOpacity>
+
+                                {isForgotPasswordMode ? (
+                                    <TouchableOpacity
+                                        style={[styles.bigButton, { backgroundColor: config.colors.primary }]}
+                                        onPress={handleForgotPassword}
+                                        disabled={isLoading}
+                                    >
+                                        {isLoading ? (
+                                            <ActivityIndicator size="small" color="white" />
+                                        ) : (
+                                            <Text style={styles.bigButtonText}>{t('app.signin_drawer.send_reset_link')}</Text>
+                                        )}
+                                    </TouchableOpacity>
+                                ) : (
+                                    <TouchableOpacity
+                                        style={[styles.bigButton, { backgroundColor: config.colors.primary }]}
+                                        onPress={handleSignInOrRegister}
+                                        disabled={isLoadingSecondary}
+                                    >
+                                        {isLoadingSecondary ? (
+                                            <ActivityIndicator size="small" color="white" />
+                                        ) : (
+                                            <Text style={styles.bigButtonText}>
+                                                {isRegisterMode ? t("signin.title_register") : t("signin.title_signin")}
+                                            </Text>
+                                        )}
+                                    </TouchableOpacity>
+                                )}
+
+                                {!isForgotPasswordMode && (
+                                    <TouchableOpacity
+                                        style={styles.secondaryButton}
+                                        onPress={() => { setIsRegisterMode(!isRegisterMode); resetPhoneState(); }}
+                                    >
+                                        <Text style={[styles.linkText, { color: config.colors.primary }]}>
+                                            {isRegisterMode ? t("signin.button_switch_signin") : t("signin.button_switch_register")}
+                                        </Text>
+                                    </TouchableOpacity>
+                                )}
+
+                                <TouchableOpacity
+                                    style={styles.secondaryButton}
+                                    onPress={() => { setShowEmailForm(false); setIsForgotPasswordMode(false); }}
+                                >
+                                    <Text style={[styles.linkText, { color: selectedTheme.colors.text }]}>{t("signin.other_ways")}</Text>
+                                </TouchableOpacity>
+                            </>
                         )}
-                        {isForgotPasswordMode && (
-                            <TextInput
-                                style={[styles.input, { color: selectedTheme.colors.text }]}
-                                placeholder={t("signin.placeholder_email")}
-                                value={email}
-                                onChangeText={setEmail}
-                                keyboardType="email-address"
-                                autoCapitalize="none"
-                                placeholderTextColor={selectedTheme.colors.text}
-                            />
-                        )}
-                        <TouchableOpacity
-                            style={[styles.secondaryButton, { alignItems: 'flex-end', paddingBottom: 10 }]}
-                            onPress={() => setIsForgotPasswordMode(!isForgotPasswordMode)} // Toggle mode
-                        >
-                            <Text style={styles.secondaryButtonText}>
-                                {isForgotPasswordMode ? t('app.signin_drawer.signin_mode') : t('app.signin_drawer.forget_password_mode')}
-                            </Text>
-                        </TouchableOpacity>
 
                         {!isForgotPasswordMode && (
                             <TouchableOpacity
@@ -606,7 +699,7 @@ const SignInDrawer = ({ visible, onClose, selectedTheme, message, screen }) => {
                                 accessibilityRole="checkbox"
                                 accessibilityState={{ checked: emailUpdates }}
                             >
-                                <View style={[styles.checkbox, emailUpdates && styles.checkboxChecked]}>
+                                <View style={[styles.checkbox, emailUpdates && { backgroundColor: config.colors.primary, borderColor: config.colors.primary }]}>
                                     {emailUpdates && <Icon name="check" size={12} color="white" />}
                                 </View>
                                 <Text style={[styles.optInText, { color: selectedTheme.colors.text }]}>
@@ -615,87 +708,13 @@ const SignInDrawer = ({ visible, onClose, selectedTheme, message, screen }) => {
                             </TouchableOpacity>
                         )}
 
-                        {isForgotPasswordMode ? (
-                            <TouchableOpacity
-                                style={styles.primaryButton}
-                                onPress={handleForgotPassword}
-                                disabled={isLoading}
-                            >
-                                {isLoading ? (
-                                    <ActivityIndicator size="small" color="white" />
-                                ) : (
-                                    <Text style={styles.primaryButtonText}>{t('app.signin_drawer.send_reset_link')}</Text>
-                                )}
-                            </TouchableOpacity>
-                        ) : (
-                            <TouchableOpacity
-                                style={styles.primaryButton}
-                                onPress={handleSignInOrRegister}
-                                disabled={isLoadingSecondary}
-                            >
-                                {isLoadingSecondary ? (
-                                    <ActivityIndicator size="small" color="white" />
-                                ) : (
-                                    <Text style={styles.primaryButtonText}>
-                                        {isRegisterMode ? t("signin.title_register") : t("signin.title_signin")}
-                                    </Text>
-                                )}
-                            </TouchableOpacity>
-                        )}
-
-
-
-
-
-                        <View style={styles.container}>
-                            <View style={styles.line} />
-                            <Text style={[styles.textoR, { color: selectedTheme.colors.text }]}>
-                                {t("signin.or")}
-                            </Text>
-                            <View style={styles.line} />
-                        </View>
-
-
-                        <TouchableOpacity
-                            style={styles.googleButton}
-                            onPress={() => handleGoogleSignIn()}
-                            disabled={isLoading}
-                        >
-                            {isLoading ? (
-                                <ActivityIndicator size="small" color="white" />
-                            ) : (
-                                <>
-                                    <Icon name="google" size={20} color="white" style={styles.googleIcon} />
-                                    <Text style={styles.googleButtonText}>{t("signin.google_signin")}</Text>
-                                </>
-                            )}
-                        </TouchableOpacity>
-
-                        {Platform.OS === 'ios' && (
-                            <AppleButton
-                                buttonStyle={isDarkMode ? AppleButton.Style.WHITE : AppleButton.Style.BLACK}
-                                buttonType={AppleButton.Type.SIGN_IN}
-                                style={styles.applebUUTON}
-                                onPress={() => onAppleButtonPress().then(() => {/* console.log('Apple sign-in complete!') */ })}
-                            />
-                        )}
-
-                        <TouchableOpacity
-                            style={styles.secondaryButton}
-                            onPress={() => { if (!isForgotPasswordMode) { setIsRegisterMode(!isRegisterMode); resetPhoneState(); } }}
-                        >
-                            <Text style={styles.secondaryButtonText}>
-                                {isRegisterMode ? t("signin.button_switch_signin") : t("signin.button_switch_register")}
-                            </Text>
-                        </TouchableOpacity>
-
                         <Text style={[styles.legalText, { color: selectedTheme.colors.text }]}>
                             {t('signin.legal_prefix', { defaultValue: 'By continuing, you agree to our ' })}
-                            <Text style={styles.legalLink} onPress={handleOpenTerms}>
+                            <Text style={[styles.legalLink, { color: config.colors.primary }]} onPress={handleOpenTerms}>
                                 {t('signin.legal_terms', { defaultValue: 'Terms' })}
                             </Text>
                             {t('signin.legal_and', { defaultValue: ' and ' })}
-                            <Text style={styles.legalLink} onPress={handleOpenPrivacy}>
+                            <Text style={[styles.legalLink, { color: config.colors.primary }]} onPress={handleOpenPrivacy}>
                                 {t('signin.legal_privacy', { defaultValue: 'Privacy Policy' })}
                             </Text>
                             {t('signin.legal_suffix', { defaultValue: '.' })}
@@ -713,7 +732,8 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         paddingVertical: 8,
-        marginBottom: 6,
+        marginTop: 10,
+        marginBottom: 4,
     },
     checkbox: {
         width: 20,
@@ -724,10 +744,6 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
         marginRight: 10,
-    },
-    checkboxChecked: {
-        backgroundColor: '#007BFF',
-        borderColor: '#007BFF',
     },
     optInText: {
         flex: 1,
@@ -767,87 +783,94 @@ const styles = StyleSheet.create({
         right: 0,
     },
     title: {
-        fontSize: 18,
-        fontWeight: 'bold',
+        fontSize: 22,
+        fontWeight: '800',
         textAlign: 'center',
-    },
-    input: {
-        width: '100%',
-        height: 40,
-        borderColor: 'grey',
-        borderWidth: 1,
-        borderRadius: 5,
-        paddingHorizontal: 10,
-        marginTop: 15,
-    },
-    primaryButton: {
-        backgroundColor: '#007BFF',
-        padding: 10,
-        borderRadius: 5,
-        alignItems: 'center',
-        // marginBottom: 10,
-    },
-    primaryButtonText: {
-        color: 'white',
-        fontWeight: 'bold',
-    },
-    secondaryButton: {
-        padding: 10,
-        alignItems: 'center',
-        // marginBottom: 10,
-    },
-    secondaryButtonText: {
-        color: '#007BFF',
-        textDecorationLine: 'underline',
-    },
-    googleButton: {
-        flexDirection: 'row', // Ensures the icon and text are in a row
-        alignItems: 'center', // Vertically centers the content
-        justifyContent: 'center', // Centers content horizontally
-        backgroundColor: '#DB4437', // Google brand red color
-        padding: 10,
-        borderRadius: 5,
-        marginBottom: 10,
-        height: 40,
-
-
-    },
-    applebUUTON: {
-        height: 40,
-        width: '100%',
-        // marginBottom: 10,
-    },
-    googleIcon: {
-        marginRight: 10, // Space between the icon and the text
-    },
-    googleButtonText: {
-        color: 'white',
-        fontSize: 16,
-        fontWeight: 'bold',
-    },
-    closeText: {
-        color: 'white',
+        marginTop: 4,
     },
     text: {
         alignSelf: 'center',
-        fontSize: 12,
-        paddingVertical: 3,
-        marginBottom: 10
+        textAlign: 'center',
+        fontSize: 14,
+        lineHeight: 20,
+        opacity: 0.8,
+        marginTop: 6,
+        marginBottom: 14,
     },
-    container: {
+    bigButton: {
         flexDirection: 'row',
         alignItems: 'center',
-        marginVertical: 10, // Adjust spacing
+        justifyContent: 'center',
+        minHeight: 52,
+        paddingHorizontal: 16,
+        paddingVertical: 12,
+        borderRadius: 16,
+        marginTop: 10,
     },
-    line: {
-        flex: 1,
-        height: 1,
-        backgroundColor: '#ccc', // Adjust color
+    bigButtonText: {
+        color: 'white',
+        fontSize: 17,
+        fontWeight: '800',
+        textAlign: 'center',
+        flexShrink: 1,
     },
-    textoR: {
-        marginHorizontal: 10, // Spacing around the text
+    buttonIcon: {
+        marginRight: 10,
+    },
+    hint: {
+        fontSize: 12,
+        textAlign: 'center',
+        opacity: 0.7,
+        marginTop: 6,
+        marginBottom: 6,
+        lineHeight: 17,
+    },
+    outlineButton: {
+        backgroundColor: 'transparent',
+        borderWidth: 1.5,
+        borderColor: '#e5e7eb',
+    },
+    outlineButtonDark: {
+        borderColor: '#4b5563',
+    },
+    outlineButtonText: {
         fontSize: 16,
-        fontWeight: 'bold',
+        fontWeight: '700',
+        textAlign: 'center',
+        flexShrink: 1,
+    },
+    appleButton: {
+        height: 52,
+        width: '100%',
+        marginTop: 10,
+    },
+    input: {
+        width: '100%',
+        minHeight: 50,
+        borderColor: '#e5e7eb',
+        borderWidth: 1.5,
+        borderRadius: 14,
+        paddingHorizontal: 14,
+        marginTop: 12,
+        fontSize: 16,
+        backgroundColor: 'rgba(0,0,0,0.02)',
+    },
+    inputDark: {
+        borderColor: '#4b5563',
+        backgroundColor: 'rgba(255,255,255,0.04)',
+    },
+    forgotRow: {
+        alignItems: 'flex-end',
+        paddingVertical: 10,
+    },
+    linkText: {
+        fontSize: 14,
+        fontWeight: '700',
+        textAlign: 'center',
+    },
+    secondaryButton: {
+        paddingVertical: 10,
+        alignItems: 'center',
     },
     errorText: {
         fontSize: 12,
