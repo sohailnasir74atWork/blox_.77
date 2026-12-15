@@ -117,6 +117,9 @@ configurations.configureEach {
 dependencies {
   implementation("com.facebook.react:react-android")
   implementation("androidx.collection:collection:1.4.4")
+  // Chrome Custom Tab for Sign in with Roblox (RobloxAuthTabModule.kt); already
+  // on the classpath through other libraries at this version.
+  implementation("androidx.browser:browser:1.8.0")
 
   // JS engine
   if (hermesEnabled.toBoolean()) {

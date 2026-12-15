@@ -9,7 +9,7 @@
  *      name onto users/{uid} (clients can't: RTDB rules).
  *   3. When the app is back in front, readRobloxFields() re-reads the record.
  */
-import { Linking } from 'react-native';
+import { Linking, NativeModules, Platform } from 'react-native';
 import { getAuth, getIdToken } from '@react-native-firebase/auth';
 import { ref, get } from '@react-native-firebase/database';
 
@@ -22,6 +22,44 @@ const TIMEOUT_MS = 20000;
 const skipReturnAd = () => {
   try { require('../Ads/openApp').default.skipNextForeground(30 * 60 * 1000); } catch (_) { /* ads optional */ }
 };
+
+// In-app sign-in window (2026-12-15): iOS ASWebAuthenticationSession / Android
+// Chrome Custom Tab (native module RobloxAuthTab, ios/RobloxAuthTab.swift,
+// RobloxAuthTabModule.kt), so the player stays in the app and both share the
+// browser's Roblox login. Builds without the module use the browser app.
+const AuthTab = NativeModules.RobloxAuthTab;
+const APP_SCHEME = 'bloxvalues';
+
+/**
+ * login: the page ends at bloxvalues://roblox-login. On iOS the sheet hands
+ * that URL back here; on Android it arrives through Linking as before.
+ * Link mode (Settings) has no return URL, so on iOS it keeps using Safari:
+ * Settings re-reads the record when the app comes back to the front.
+ */
+async function openRobloxPage(url, { login }) {
+  skipReturnAd();
+  const useSheet = AuthTab && typeof AuthTab.open === 'function' && (login || Platform.OS === 'android');
+  if (useSheet) {
+    let back;
+    let failed = false;
+    try {
+      // Rejects only when the window could not open (no Custom Tabs browser,
+      // sheet refused): then fall back to the browser app below. A closed
+      // sheet resolves empty (null/undefined), not an error.
+      back = await AuthTab.open(url, APP_SCHEME);
+    } catch (_) {
+      failed = true;
+    }
+    if (!failed) {
+      if (Platform.OS === 'ios') {
+        if (typeof back === 'string') handleReturnUrl(back);
+        else emit({ ok: false, error: 'cancelled' });
+      }
+      return;
+    }
+  }
+  await Linking.openURL(url);
+}
 
 /** Opens Roblox's login page. Resolves { ok: true } or { ok: false, error }. */
 export async function startRobloxLink() {
@@ -41,8 +79,7 @@ export async function startRobloxLink() {
     if (!res.ok || typeof json.url !== 'string' || !json.url.startsWith('https://apis.roblox.com/')) {
       return { ok: false, error: json.error || 'generic' };
     }
-    skipReturnAd();
-    await Linking.openURL(json.url);
+    await openRobloxPage(json.url, { login: false });
     return { ok: true };
   } catch (_) {
     return { ok: false, error: 'generic' };
@@ -108,8 +145,8 @@ export async function startRobloxSignIn() {
     }
     mmkv?.set(NONCE_KEY, json.nonce);
     mmkv?.set(NONCE_AT_KEY, Date.now());
-    skipReturnAd();
-    await Linking.openURL(json.url);
+    // Not awaited: on iOS it resolves only when the sheet closes.
+    openRobloxPage(json.url, { login: true }).catch(() => emit({ ok: false, error: 'generic' }));
     return { ok: true };
   } catch (_) {
     return { ok: false, error: 'generic' };
@@ -122,13 +159,22 @@ const listeners = new Set();
 export const onRobloxSignInResult = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 const emit = (r) => listeners.forEach((fn) => { try { fn(r); } catch (_) {} });
 
+// Busy while the code from the browser is being swapped for a sign-in (a few
+// seconds): the sign-in button and the app-wide spinner show it.
+const busyListeners = new Set();
+/** isRobloxSignInBusy(): true while a Roblox sign-in is finishing. */
+export const isRobloxSignInBusy = () => redeeming;
+/** Hear busy on/off: fn(boolean). Returns unsubscribe. */
+export const onRobloxSignInBusy = (fn) => { busyListeners.add(fn); return () => busyListeners.delete(fn); };
+const setBusy = (b) => { redeeming = b; busyListeners.forEach((fn) => { try { fn(b); } catch (_) {} }); };
+
 async function handleReturnUrl(url) {
   if (typeof url !== 'string' || !url.startsWith(RETURN_PREFIX) || redeeming) return;
   const m = /[?&]code=([A-Za-z0-9_-]+)/.exec(url);
   const nonce = mmkv?.getString(NONCE_KEY);
   const at = mmkv?.getNumber(NONCE_AT_KEY) || 0;
   if (!m || !nonce || Date.now() - at > NONCE_TTL_MS) { emit({ ok: false, error: 'expired' }); return; }
-  redeeming = true;
+  setBusy(true);
   try {
     const json = await post('robloxLoginRedeem', { code: m[1], nonce });
     if (typeof json.token !== 'string') { emit({ ok: false, error: json.error || 'generic' }); return; }
@@ -139,7 +185,7 @@ async function handleReturnUrl(url) {
   } catch (_) {
     emit({ ok: false, error: 'generic' });
   } finally {
-    redeeming = false;
+    setBusy(false);
   }
 }
 

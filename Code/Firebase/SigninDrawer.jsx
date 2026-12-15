@@ -25,7 +25,7 @@ import { requestPermission } from '../Helper/PermissionCheck';
 import { setPendingSigninChoice, clearPendingSigninChoice } from '../Helper/emailOptIn';
 import { handleOpenPrivacy, handleOpenTerms } from '../SettingScreen/settinghelper';
 import config from '../Helper/Environment';
-import { startRobloxSignIn, onRobloxSignInResult } from '../Helper/robloxLink';
+import { startRobloxSignIn, onRobloxSignInResult, onRobloxSignInBusy, isRobloxSignInBusy } from '../Helper/robloxLink';
 import { getApp } from '@react-native-firebase/app';
 import {
     getAuth,
@@ -380,6 +380,11 @@ const SignInDrawer = ({ visible, onClose, selectedTheme, message, screen }) => {
     const [isLoadingRoblox, setIsLoadingRoblox] = useState(false);
     const [showEmailForm, setShowEmailForm] = useState(false);
     useEffect(() => { if (!visible) { setShowEmailForm(false); setIsLoadingRoblox(false); } }, [visible]);
+    // Back from Roblox: keep the button spinning until the sign-in is done.
+    useEffect(() => {
+      if (isRobloxSignInBusy()) setIsLoadingRoblox(true);
+      return onRobloxSignInBusy((b) => { if (b) setIsLoadingRoblox(true); });
+    }, [visible]);
     useEffect(() => onRobloxSignInResult((r) => {
         setIsLoadingRoblox(false);
         if (r.ok) {
@@ -388,7 +393,8 @@ const SignInDrawer = ({ visible, onClose, selectedTheme, message, screen }) => {
             requestPermission().catch(() => {});
         } else {
             clearPendingSigninChoice();
-            showErrorMessage(t("home.alert.error"), t("signin.roblox_failed"));
+            // Player closed the Roblox window: no error, just free the button.
+            if (r.error !== "cancelled") showErrorMessage(t("home.alert.error"), t("signin.roblox_failed"));
         }
     }), [t, onClose]);
     const handleRobloxSignIn = useCallback(async () => {

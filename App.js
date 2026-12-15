@@ -34,6 +34,7 @@ import useDobGate from './Code/AppHelper/useDobGate';
 import { gatherAdsConsent, openAdsGate } from './Code/Ads/init';
 import { installLeaveAppGuard } from './Code/Ads/leaveAppGuard';
 import { installRobloxSignInListener } from './Code/Helper/robloxLink';
+import RobloxSignInOverlay from './Code/Helper/RobloxSignInOverlay';
 import MainTabs from './Code/AppHelper/MainTabs';
 import Icon from 'react-native-vector-icons/Ionicons';
 import {
@@ -148,8 +149,6 @@ function App() {
   const [modalVisibleChatinfo, setModalVisibleChatinfo] = useState(false)
   const [loading, setLoading] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
-  // Sign in with Roblox: the browser comes back via bloxvalues://roblox-login.
-  useEffect(() => installRobloxSignInListener(), []);
 
   const [showofferwall, setShowofferwall] = useState(false);
   // ATT priming pre-prompt (iOS). The resolver ref lets the async consent
@@ -537,6 +536,10 @@ function App() {
 }
 
 export default function AppWrapper() {
+  // Sign in with Roblox: the browser comes back via bloxvalues://roblox-login.
+  // Here, not in App, so the link is also caught while onboarding is on screen
+  // (App is not mounted then, and new players sign in from onboarding).
+  useEffect(() => installRobloxSignInListener(), []);
   const { localState, updateLocalState } = useLocalState();
   const { theme, proGranted } = useGlobalState();
   const adFree = !!(localState.isPro || proGranted);
@@ -618,8 +621,18 @@ export default function AppWrapper() {
   }, []); // ✅ Empty deps - uses ref instead
 
   if (localState.showOnBoardingScreen) {
-    return <OnboardingScreen onFinish={handleSplashFinish} selectedTheme={selectedTheme} />;
+    return (
+      <>
+        <OnboardingScreen onFinish={handleSplashFinish} selectedTheme={selectedTheme} />
+        <RobloxSignInOverlay />
+      </>
+    );
   }
 
-  return <App />;
+  return (
+    <>
+      <App />
+      <RobloxSignInOverlay />
+    </>
+  );
 }
