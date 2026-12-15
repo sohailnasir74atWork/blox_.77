@@ -3728,5 +3728,12 @@
     "sign_in_goals": "Melde dich an, um Ziele zu speichern.",
     "calc_button": "Was bekomme ich dafür?",
     "item_button": "Was bekomme ich für diese Frucht?"
+  },
+  "tier_list": {
+    "title": "Tier-Liste",
+    "all": "Alle",
+    "subtitle": "Alle Früchte nach derselben Regel wie bloxfruitscalc.com: Wert plus Nachfrage (jeder Nachfragepunkt zählt 500K). S = 50M+, A = 15M+, B = 5M+, C = 1M+, D = 100K+, F darunter.",
+    "empty": "Noch keine Werte geladen. Öffne Werte und zieh nach unten zum Aktualisieren.",
+    "note": "Werte sind Community-Schätzungen und ändern sich mit dem Markt. Ohne physischen Wert zählt der Permanent-Wert."
   }
 }

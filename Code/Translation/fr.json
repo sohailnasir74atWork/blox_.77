@@ -3728,5 +3728,12 @@
         "sign_in_goals": "Connecte-toi pour enregistrer des objectifs.",
         "calc_button": "Que puis-je obtenir pour ça ?",
         "item_button": "Que puis-je obtenir pour ce fruit ?"
-    }
+    },
+  "tier_list": {
+    "title": "Tier list",
+    "all": "Tous",
+    "subtitle": "Tous les fruits avec la même règle que bloxfruitscalc.com : valeur plus demande (chaque point de demande ajoute 500K). S = 50M+, A = 15M+, B = 5M+, C = 1M+, D = 100K+, F en dessous.",
+    "empty": "Aucune valeur chargée. Ouvre Valeurs et tire vers le bas pour actualiser.",
+    "note": "Les valeurs sont des estimations de la communauté et changent avec le marché. Sans valeur physique, on prend la valeur permanente."
+  }
 }

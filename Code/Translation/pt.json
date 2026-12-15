@@ -3731,5 +3731,12 @@
     "sign_in_goals": "Entre na conta para salvar objetivos.",
     "calc_button": "O que consigo por estas?",
     "item_button": "O que consigo por esta fruta?"
+  },
+  "tier_list": {
+    "title": "Tier list",
+    "all": "Todas",
+    "subtitle": "Todas as frutas com a mesma regra do bloxfruitscalc.com: valor mais demanda (cada ponto de demanda soma 500K). S = 50M+, A = 15M+, B = 5M+, C = 1M+, D = 100K+, F abaixo.",
+    "empty": "Os valores ainda não carregaram. Abra Valores e puxe para baixo para atualizar.",
+    "note": "Os valores são estimativas da comunidade e mudam com o mercado. Se a fruta não tem valor físico, usamos o permanente."
   }
 }

@@ -3724,5 +3724,12 @@
     "sign_in_goals": "Masuk untuk menyimpan target.",
     "calc_button": "Apa yang bisa kudapat untuk ini?",
     "item_button": "Apa yang bisa kudapat untuk buah ini?"
+  },
+  "tier_list": {
+    "title": "Tier list",
+    "all": "Semua",
+    "subtitle": "Semua buah diurutkan dengan aturan yang sama seperti bloxfruitscalc.com: value ditambah demand (tiap poin demand menambah 500K). S = 50M+, A = 15M+, B = 5M+, C = 1M+, D = 100K+, F di bawahnya.",
+    "empty": "Value belum dimuat. Buka Value lalu tarik ke bawah untuk menyegarkan.",
+    "note": "Value adalah perkiraan komunitas dan berubah mengikuti pasar. Jika buah tidak punya value fisik, value permanen yang dipakai."
   }
 }

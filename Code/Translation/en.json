@@ -3726,5 +3726,12 @@
     "sign_in_goals": "Sign in to save goals.",
     "calc_button": "What can I get for these?",
     "item_button": "What can I get for this?"
+  },
+  "tier_list": {
+    "title": "Tier list",
+    "all": "All",
+    "subtitle": "Every fruit ranked the same way as bloxfruitscalc.com: value plus demand (each demand point adds 500K). S = 50M+, A = 15M+, B = 5M+, C = 1M+, D = 100K+, F below.",
+    "empty": "No values loaded yet. Open Values and pull down to refresh.",
+    "note": "Values are community estimates and change with the market. Permanent value is used when a fruit has no physical value."
   }
 }

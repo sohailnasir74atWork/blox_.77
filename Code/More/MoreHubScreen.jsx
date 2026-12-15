@@ -33,6 +33,7 @@ export const MORE_ICONS = {
   more: require('../../assets/more-hub/more.png'),
   stock: require('../../assets/more-hub/stock.png'),
   codes: require('../../assets/more-hub/codes.png'),
+  tierlist: require('../../assets/more-hub/tierlist.png'),
   wallpaper: require('../../assets/more-hub/wallpaper.png'),
   scammer: require('../../assets/more-hub/scammer.png'),
   news: require('../../assets/more-hub/news.png'),
@@ -94,6 +95,8 @@ const MoreHubScreen = ({ navigation, showBack = true }) => {
   // Most-used first (GA4 monthly users, 30 Oct – 26 Nov 2026).
   const groups = useMemo(() => {
     const tools = [
+      // Tier list (2026-12-15): "tier list" is a top search in every country.
+      { key: 'tierlist', label: t('tier_list.title'), screen: 'MoreTierList' },
       { key: 'analytics', label: t('trending.market', { defaultValue: 'Market' }), screen: 'Analytics' },
       { key: 'scammer', label: t('more_hub.scammer_title'), screen: 'MoreScammers' },
       { key: 'wallpaper', label: t('more_hub.wallpaper_title'), screen: 'MoreWallpapers' },

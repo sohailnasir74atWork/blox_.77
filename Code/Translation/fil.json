@@ -3728,5 +3728,12 @@
     "sign_in_goals": "Mag-sign in para mag-save ng layunin.",
     "calc_button": "Ano ang makukuha ko sa mga ito?",
     "item_button": "Ano ang makukuha ko sa prutas na ito?"
+  },
+  "tier_list": {
+    "title": "Tier list",
+    "all": "Lahat",
+    "subtitle": "Lahat ng prutas ay nirangko gaya ng bloxfruitscalc.com: value plus demand (bawat demand point ay +500K). S = 50M+, A = 15M+, B = 5M+, C = 1M+, D = 100K+, F pababa.",
+    "empty": "Wala pang value. Buksan ang Values at hilahin pababa para mag-refresh.",
+    "note": "Ang values ay tantya ng komunidad at nagbabago ayon sa market. Kung walang physical value ang prutas, permanent value ang gamit."
   }
 }

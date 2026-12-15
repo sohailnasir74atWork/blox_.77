@@ -29,7 +29,7 @@ const MIN_ACTIVE_DAYS = 3; // a returning user, not a first-day install
 const COOLDOWN_MS = 90 * 24 * 60 * 60 * 1000;
 const AD_GAP_MS = 60 * 1000; // since any interstitial / rewarded / app-open ad
 const ASK_DELAY_MS = 1500; // let the success toast or card land first
-const CALC_CHECKS_PER_SESSION = 5;
+const CALC_CHECKS_PER_SESSION = 2; // 2nd settled Win/Fair check (was 5: most players never reached it; owner 2026-12-15)
 const COLLECTION_ADDS_NEEDED = 3;
 
 let calcChecksThisSession = 0;

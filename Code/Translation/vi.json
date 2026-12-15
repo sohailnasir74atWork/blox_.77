@@ -3724,5 +3724,12 @@
     "sign_in_goals": "Đăng nhập để lưu mục tiêu.",
     "calc_button": "Mình đổi được gì với những trái này?",
     "item_button": "Mình đổi được gì với trái này?"
+  },
+  "tier_list": {
+    "title": "Bảng tier",
+    "all": "Tất cả",
+    "subtitle": "Xếp hạng mọi trái theo cùng quy tắc với bloxfruitscalc.com: giá trị cộng độ hot (mỗi điểm hot cộng 500K). S = 50M+, A = 15M+, B = 5M+, C = 1M+, D = 100K+, F thấp hơn.",
+    "empty": "Chưa có giá trị. Mở mục Giá trị và kéo xuống để làm mới.",
+    "note": "Giá trị là ước tính của cộng đồng và thay đổi theo thị trường. Trái không có giá trị vật lý thì dùng giá trị perm."
   }
 }

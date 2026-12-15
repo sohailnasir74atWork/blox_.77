@@ -75,9 +75,9 @@ test('does not ask while an ad is on screen or within 60 s of one', () => {
   expect(b.review.calls).toBe(0);
 });
 
-test('calculator asks on the 5th check of a session, not before', () => {
+test('calculator asks on the 2nd check of a session, not before', () => {
   const m = load({ seed: returning() });
-  for (let i = 0; i < 4; i += 1) m.maybeAskForReview('calculator');
+  m.maybeAskForReview('calculator');
   jest.advanceTimersByTime(5000);
   expect(m.review.calls).toBe(0);
   m.maybeAskForReview('calculator');

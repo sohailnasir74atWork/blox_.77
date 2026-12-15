@@ -43,6 +43,7 @@ import NewsScreen from '../ValuesScreen/News';
 import AdminReportsInbox from '../ValuesScreen/AdminReport';
 import AdminDashboard from '../AppHelper/AdminDashboard';
 import ReportScreen from '../Reports/ReportScreen';
+import TierListScreen from '../ValuesScreen/TierListScreen';
 import TopLevelStockComponent from '../StockScreen/StockNavigator';
 
 const Stack = createNativeStackNavigator();
@@ -125,6 +126,11 @@ const ReportPage = () => {
   const { t } = useTranslation();
   return <Page title={t('reports.title')} ad={false}><ReportScreen /></Page>;
 };
+// Tier list (2026-12-15): same rule as bloxfruitscalc.com/tier-list.
+const TierListPage = () => {
+  const { t } = useTranslation();
+  return <Page title={t('tier_list.title')}><TierListScreen /></Page>;
+};
 const AdminPage = () => <Page title="Reports inbox" ad={false}><AdminReportsInbox /></Page>;
 
 const SCREEN_OPTIONS = { headerShown: false, animation: 'slide_from_right' };
@@ -144,6 +150,7 @@ export const MoreStack = ({ selectedTheme, inTab = false }) => {
         <Stack.Screen name="MoreScammers" component={ScammersPage} />
         <Stack.Screen name="MoreWallpapers" component={WallpapersPage} />
         <Stack.Screen name="MoreNews" component={NewsPage} />
+        <Stack.Screen name="MoreTierList" component={TierListPage} />
         <Stack.Screen name="MoreReport" component={ReportPage} />
         {(isAdmin || isSeniorMod) && (
           <Stack.Screen name="MoreAdmin" component={AdminPage} />
