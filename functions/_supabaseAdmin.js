@@ -20,6 +20,7 @@
  */
 
 const { createClient } = require('@supabase/supabase-js');
+const { supabaseFetch } = require('./_supabaseFetch');
 
 let _client = null;
 
@@ -36,6 +37,8 @@ function getSupabaseAdmin() {
 
   _client = createClient(url, key, {
     auth: { autoRefreshToken: false, persistSession: false },
+    // 5 s limit per call, one retry for reads (bugs LOG 2026-12-17).
+    global: { fetch: supabaseFetch },
   });
   return _client;
 }

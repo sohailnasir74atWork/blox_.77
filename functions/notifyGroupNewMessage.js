@@ -34,6 +34,7 @@
 const functions = require('firebase-functions/v1');
 const admin = require('firebase-admin');
 const { createClient } = require('@supabase/supabase-js');
+const { supabaseFetch } = require('./_supabaseFetch');
 const { groupMessageT: T } = require('./_pushTexts');
 
 if (!admin.apps.length) admin.initializeApp();
@@ -46,7 +47,11 @@ function getSupabase() {
   _supabase = createClient(
     process.env.SUPABASE_URL,
     process.env.SUPABASE_SERVICE_ROLE_KEY,
-    { auth: { autoRefreshToken: false, persistSession: false } },
+    {
+      auth: { autoRefreshToken: false, persistSession: false },
+      // 5 s limit per call, one retry for reads (bugs LOG 2026-12-17).
+      global: { fetch: supabaseFetch },
+    },
   );
   return _supabase;
 }
