@@ -449,6 +449,18 @@ function App() {
               component={GameScreen}
             />
 
+            {/* Blocked users opened from Settings ▸ Privacy and chat (2026-12-20). Same screen as Chat ▸ ⋯ ▸ Blocked users; root route so Back returns to Settings. */}
+            <Stack.Screen
+              name="BlockedUsersRoot"
+              options={{
+                title: t('chat.blocked_users'),
+                headerStyle: { backgroundColor: selectedTheme.colors.background },
+                headerTintColor: selectedTheme.colors.text,
+                headerTitleStyle: { fontWeight: 'bold' },
+              }}
+              getComponent={() => require('./Code/ChatScreen/PrivateChat/BlockUserList').default}
+            />
+
             <Stack.Screen
               name="BadgesScreen"
               options={{ headerShown: false, animation: 'fade' }}

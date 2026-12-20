@@ -63,6 +63,8 @@ export const LocalStateProvider = ({ children }) => {
     usedCodes: safeParseJSON('usedCodes', []),
     normalStock: safeParseJSON('normalStock', []),
     bannedUsers: safeParseJSON('bannedUsers', []),
+    // uid whose block list was last reconciled with RTDB (ChatScreen/PrivateChat/blockSync.js)
+    blocksSyncedUid: storage.getString('blocksSyncedUid') || null,
     mirageStock: safeParseJSON('mirageStock', []),
     prenormalStock: safeParseJSON('prenormalStock', []),
     premirageStock: safeParseJSON('premirageStock', []),

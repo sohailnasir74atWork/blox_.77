@@ -18,6 +18,7 @@ import i18next from 'i18next';
 import { showSuccessMessage } from '../../Helper/MessageHelper';
 import FramedAvatar from '../GroupChat/FramedAvatar';
 import { getCachedProfile } from '../../Helper/profileCache';
+import { setServerBlock } from './blockSync';
 
 
 const BlockedUsersScreen = () => {
@@ -107,6 +108,7 @@ const BlockedUsersScreen = () => {
 
       // ✅ Update Local Storage
       await updateLocalState('bannedUsers', updatedBannedUsers);
+      setServerBlock(appdatabase, user?.id, selectedUserId, false);
 
       // ✅ Update UI immediately
       setBlockedUsers(prevBlockedUsers =>

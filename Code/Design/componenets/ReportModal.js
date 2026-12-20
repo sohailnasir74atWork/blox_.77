@@ -7,6 +7,7 @@ import { showMessage } from 'react-native-flash-message';
 import { doc, collection, runTransaction } from '@react-native-firebase/firestore';
 import { useLocalState } from '../../LocalGlobelStats';
 import { useGlobalState, modGateText } from '../../GlobelStats';
+import { setServerBlock } from '../../ChatScreen/PrivateChat/blockSync';
 import { submitUserReport, REPORT_TEXT_MAX } from '../../Helper/userReports';
 import { useTranslation } from 'react-i18next';
 import { useThemeColors } from '../../Helper/themeColors';
@@ -49,7 +50,7 @@ const ReportModal = ({ visible, onClose, item, kind = 'post', onReported }) => {
   const [reportText, setReportText] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const { updateLocalState, localState } = useLocalState()
-  const { user, firestoreDB, getModGate } = useGlobalState();
+  const { user, firestoreDB, getModGate, appdatabase } = useGlobalState();
   const { t } = useTranslation();
 
   // const handleBanToggle = async () => {
@@ -234,6 +235,7 @@ const ReportModal = ({ visible, onClose, item, kind = 'post', onReported }) => {
 
       // local state/UI updates
       await updateLocalState('bannedUsers', [...(localState.bannedUsers || []), item.userId]);
+      setServerBlock(appdatabase, user?.id, item.userId, true);
       setReportText('');
       onClose();
     } catch (e) {

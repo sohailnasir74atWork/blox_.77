@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
+import { useNavigation } from '@react-navigation/native';
 import { invalidateTradesFeed } from '../Trades/feedCache';
 import {
   View,
@@ -495,6 +496,7 @@ const EditProfileDrawerContent = ({
 const formatName = (name) => name.replace(/^\+/, '').replace(/\s+/g, '-');
 
 export default function SettingsScreen({ selectedTheme }) {
+  const settingsNav = useNavigation();
   const insets = useSafeAreaInsets();
   const [isDrawerVisible, setDrawerVisible] = useState(false);
   // Public-profile preview. The drawer starts loading the moment it has a
@@ -736,11 +738,14 @@ export default function SettingsScreen({ selectedTheme }) {
   useEffect(() => {
     if (!subPage) return undefined;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      // A screen opened from a sub-page (Blocked Users) sits on top while
+      // Settings stays mounted: let Back close that screen instead.
+      if (!settingsNav.isFocused()) return false;
       setSubPage(null);
       return true;
     });
     return () => sub.remove();
-  }, [subPage]);
+  }, [subPage, settingsNav]);
 
   const handleViewPublicProfile = useCallback(() => {
     triggerHapticFeedback('impactLight');
@@ -2516,6 +2521,21 @@ export default function SettingsScreen({ selectedTheme }) {
             </SettingsGroup>
           )}
           {user?.id && <Text style={rs.note}>{t('settings.chat_off_note')}</Text>}
+
+          {/* Blocked users, reachable from Settings too (players asked where
+              to find it; before only Chat ▸ ⋯). Count comes from the phone, no reads. */}
+          {user?.id && (
+            <SettingsGroup rs={rs}>
+              <SettingsRow
+                rs={rs}
+                icon="ban-outline"
+                label={t('chat.blocked_users')}
+                value={Array.isArray(localState.bannedUsers) && localState.bannedUsers.length ? String(localState.bannedUsers.length) : ''}
+                chevron
+                onPress={() => { triggerHapticFeedback('impactLight'); settingsNav.navigate('BlockedUsersRoot'); }}
+              />
+            </SettingsGroup>
+          )}
 
           {user?.id && (
             <SettingsGroup rs={rs} title={t('settings.what_others_see')}>

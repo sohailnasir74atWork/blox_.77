@@ -20,6 +20,7 @@ import config from '../../Helper/Environment';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { getStyles } from '../../SettingScreen/settingstyle';
 import { useLocalState } from '../../LocalGlobelStats';
+import { setServerBlock } from '../PrivateChat/blockSync';
 import InterstitialAdManager from '../../Ads/IntAd';
 import { useTranslation } from 'react-i18next';
 import { showSuccessMessage } from '../../Helper/MessageHelper';
@@ -1234,6 +1235,9 @@ const ProfileBottomDrawer = ({
               }
 
               await updateLocalState('bannedUsers', updatedBannedUsers);
+              // Server copy too, so the block survives a reinstall and the
+              // chat server can refuse this person's DMs (blockSync.js).
+              setServerBlock(appdatabase, user?.id, selectedUserId, !isBlock);
 
               setTimeout(() => {
                 showSuccessMessage(

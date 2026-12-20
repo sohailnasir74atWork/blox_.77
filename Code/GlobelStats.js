@@ -7,6 +7,7 @@ import { getApps } from '@react-native-firebase/app';
 import { getAuth, onAuthStateChanged } from '@react-native-firebase/auth';
 import { ref, set, update, get, onDisconnect, getDatabase, onValue } from '@react-native-firebase/database';
 import { getUserRecordWithoutShop } from './Helper/userRecord';
+import { syncBlocksOnLogin } from './ChatScreen/PrivateChat/blockSync';
 import { startCustomBadgeRegistry } from './Helper/customBadges';
 import { getFirestore } from '@react-native-firebase/firestore';
 import { createNewUser, firebaseConfig, registerForNotifications } from './Globelhelper';
@@ -308,6 +309,9 @@ export const useGlobalState = () => useContext(GlobalStateContext);
 
 export const GlobalStateProvider = ({ children }) => {
   const { localState, updateLocalState } = useLocalState()
+  // Latest local state for callbacks that must not re-create on every change.
+  const localStateRef = useRef(localState);
+  useEffect(() => { localStateRef.current = localState; }, [localState]);
 
   const colorScheme = useColorScheme(); // 'light' or 'dark'
 
@@ -704,6 +708,18 @@ export const GlobalStateProvider = ({ children }) => {
           update(userRef, { OS: Platform.OS }).catch(() => {});
         }
 
+        // Block list: restore it after a reinstall / new phone and push blocks
+        // the server never heard of (bugs LOG 2026-12-03). Uses blocked_users
+        // from the record read above — no extra read.
+        syncBlocksOnLogin({
+          db: appdatabase,
+          uid: userId,
+          serverMap: existing.blocked_users,
+          localList: localStateRef.current?.bannedUsers,
+          syncedUid: localStateRef.current?.blocksSyncedUid,
+          updateLocalState,
+        });
+
       } else {
         // console.log(robloxUsernameRef?.current, 'robloxUsername_inside')
         const newRecord = {
@@ -745,7 +761,7 @@ export const GlobalStateProvider = ({ children }) => {
     } catch (error) {
       console.error("❌ Auth state change error:", error);
     }
-  }, [appdatabase, clearSignedInState]); // ✅ Uses memoized clearSignedInState
+  }, [appdatabase, clearSignedInState, updateLocalState]); // ✅ Uses memoized clearSignedInState
 
   useEffect(() => {
     if (!user?.id) return;
@@ -903,8 +919,6 @@ export const GlobalStateProvider = ({ children }) => {
 
 
   // ✅ Ref to always have latest localState without adding it to useCallback deps
-  const localStateRef = useRef(localState);
-  useEffect(() => { localStateRef.current = localState; }, [localState]);
 
   // 6h-throttled Supabase activity heartbeat. Replaces the old RTDB-write →
   // mirror-CF fan-out (see the lastActivity effect above) — the single largest

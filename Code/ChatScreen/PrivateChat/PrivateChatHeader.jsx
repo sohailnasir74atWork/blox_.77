@@ -10,6 +10,7 @@ import Clipboard from '@react-native-clipboard/clipboard';
 import { useHaptic } from '../../Helper/HepticFeedBack';
 import { useGlobalState } from '../../GlobelStats';
 import { ref, get, set, remove } from '@react-native-firebase/database';
+import { setServerBlock } from './blockSync';
 import { softDeleteAllInChat as sbSoftDeleteAllInChat } from '../../Supabase/privateMessagesBackend';
 import { getThemeColors } from '../../Helper/themeColors';
 import FramedAvatar from '../GroupChat/FramedAvatar';
@@ -268,14 +269,7 @@ const PrivateChatHeader = React.memo(({ selectedUser, selectedTheme, bannedUsers
 
               await updateLocalState('bannedUsers', updatedBannedUsers);
 
-              if (user?.id && appdatabase) {
-                const blockedRef = ref(appdatabase, `users/${user.id}/blocked_users/${selectedUserId}`);
-                if (isBanned) {
-                  await set(blockedRef, null);
-                } else {
-                  await set(blockedRef, true);
-                }
-              }
+              await setServerBlock(appdatabase, user?.id, selectedUserId, !isBanned);
             } catch (error) {
               console.error('Error toggling ban status:', error);
             }
