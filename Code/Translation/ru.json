@@ -730,7 +730,11 @@
     "removed": "Удалено",
     "trade_unsaved": "Обмен удалён из сохранённых",
     "saved": "Обмен сохранён!",
-    "got_it": "Понятно"
+    "got_it": "Понятно",
+    "pick_item_title": "Выбери предмет для поиска",
+    "pick_item_search": "Искать фрукты, геймпассы…",
+    "pick_item_all": "Все",
+    "pick_item_none": "Ничего не найдено"
   },
   "signin": {
     "title_signin": "Войти",

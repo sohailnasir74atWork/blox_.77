@@ -704,7 +704,11 @@
     "removed": "Inalis",
     "trade_unsaved": "Inalis ang trade sa mga naka-save",
     "saved": "Naka-save ang Trade!",
-    "got_it": "Nakuha ko"
+    "got_it": "Nakuha ko",
+    "pick_item_title": "Pumili ng item na hahanapin",
+    "pick_item_search": "Maghanap ng prutas, gamepass…",
+    "pick_item_all": "Lahat",
+    "pick_item_none": "Walang nahanap"
   },
   "signin": {
     "title_signin": "Mag-sign In",

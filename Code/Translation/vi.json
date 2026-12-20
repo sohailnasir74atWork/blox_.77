@@ -702,7 +702,11 @@
     "removed": "Đã xóa",
     "trade_unsaved": "Đã xóa giao dịch khỏi mục đã lưu",
     "saved": "Đã lưu giao dịch!",
-    "got_it": "Đã hiểu"
+    "got_it": "Đã hiểu",
+    "pick_item_title": "Chọn vật phẩm để tìm",
+    "pick_item_search": "Tìm trái ác quỷ, gamepass…",
+    "pick_item_all": "Tất cả",
+    "pick_item_none": "Không tìm thấy"
   },
   "signin": {
     "title_signin": "Đăng nhập",

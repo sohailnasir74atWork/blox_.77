@@ -73,11 +73,18 @@ import {
   serverTimestamp,
 } from '@react-native-firebase/firestore';
 import { trackGrowthEvent } from '../Helper/growthAnalytics';
+import TradeItemPicker from './TradeItemPicker';
 
 import { FIRST_PAGE_TTL_MS, firstPageCache, invalidateTradesFeed } from './feedCache';
 
 // Initialize dayjs plugins
 dayjs.extend(relativeTime);
+// Trade-search picker (TradeItemPicker): fruit types first, most valuable first.
+const BLOX_PICKER_ORDER = ['beast', 'logia', 'natural', 'limited', 'gamepass'];
+const bloxPickerImage = (it) => (it?.name
+  ? `https://bloxfruitscalc.com/wp-content/uploads/2024/09/${it.name.replace(/^\+/, '').replace(/\s+/g, '-')}_Icon.webp`
+  : '');
+
 const iconMap = {
   "camping": require("../../assets/Icons/camping.png"),
   "dinamite": require("../../assets/Icons/dinamite.png"),
@@ -118,6 +125,8 @@ const TradeList = ({ route }) => {
   // Floating buttons clear the real banner height (Ads/bannerHeight.js).
   const bannerHeight = useBannerHeight();
   const [searchQuery, setSearchQuery] = useState('');
+  const [pickerOpen, setPickerOpen] = useState(false); // item grid (TradeItemPicker)
+  const pickedRef = useRef(false);
   const [searchInHas, setSearchInHas] = useState(true); // ✅ Search in "ME" side (hasItems)
   const [searchInWants, setSearchInWants] = useState(true); // ✅ Search in "YOU" side (wantsItems)
   const [isSearching, setIsSearching] = useState(false); // ✅ Loading state for search
@@ -194,6 +203,15 @@ const TradeList = ({ route }) => {
     return new Set(list.map(e => normalizeTerm(e?.name)).filter(Boolean));
   }, [localState.data]);
   const catalogNameList = useMemo(() => [...catalogNames], [catalogNames]);
+  // Picker grid items: the same catalogue, parsed only while it is open.
+  const pickerItems = useMemo(() => {
+    if (!pickerOpen) return [];
+    let data = localState.data;
+    if (typeof data === 'string') {
+      try { data = JSON.parse(data); } catch { data = null; }
+    }
+    return Array.isArray(data) ? data : Object.values(data || {});
+  }, [pickerOpen, localState.data]);
   const navigation = useNavigation()
   const { theme, firestoreDB } = useGlobalState()
   const [isProStatus, setIsProStatus] = useState(localState.isPro || proGranted);
@@ -982,6 +1000,22 @@ const TradeList = ({ route }) => {
       setIsSearching(false);
     }
   }, [searchQuery, searchInHas, searchInWants, selectedFilters, firestoreDB, searchLastDoc, catalogNames, catalogNameList, searchPermOnly, searchOnlyThis]);
+
+  // A name picked in the grid searches straight away, once it has rendered.
+  useEffect(() => {
+    if (!pickedRef.current || !searchQuery.trim()) return;
+    pickedRef.current = false;
+    setSearchLastDoc(null);
+    setSearchHasMore(true);
+    handleSearchTrades(false);
+  }, [searchQuery, handleSearchTrades]);
+
+  const handlePickItem = useCallback((name) => {
+    setPickerOpen(false);
+    pickedRef.current = true;
+    setSearchQuery(name);
+    trackGrowthEvent('trade_search_pick', {});
+  }, []);
 
   // Toggling a search filter re-runs the search that is on screen. Skips the
   // first render so it never searches on its own.
@@ -2122,6 +2156,16 @@ const TradeList = ({ route }) => {
 
   return (
     <View style={styles.container}>
+      <TradeItemPicker
+        visible={pickerOpen}
+        items={pickerItems}
+        imageUrlOf={bloxPickerImage}
+        isDarkMode={isDarkMode}
+        onPick={handlePickItem}
+        onClose={() => setPickerOpen(false)}
+        order={BLOX_PICKER_ORDER}
+        searchHint={t('trade.pick_item_search', { defaultValue: 'Search fruits, gamepasses…' })}
+      />
       {/* ── Compact Search Bar ─────────────────────────────────────────────── */}
       <View style={[
         styles.searchContainer,
@@ -2143,6 +2187,14 @@ const TradeList = ({ route }) => {
             }}
             returnKeyType="search"
           />
+          <TouchableOpacity
+            onPress={() => { triggerHapticFeedback('impactLight'); setPickerOpen(true); }}
+            style={{ paddingHorizontal: 8, height: '100%', justifyContent: 'center' }}
+            accessibilityRole="button"
+            accessibilityLabel={t('trade.pick_item_title', { defaultValue: 'Pick an item to search' })}
+          >
+            <Icon name="grid-outline" size={17} color={config.colors.primary} />
+          </TouchableOpacity>
           {searchQuery.length > 0 && (
             <TouchableOpacity
               onPress={() => {

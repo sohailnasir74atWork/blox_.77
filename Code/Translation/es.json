@@ -704,7 +704,11 @@
     "removed": "Quitado",
     "trade_unsaved": "Intercambio quitado de guardados",
     "saved": "¡Intercambio guardado!",
-    "got_it": "Entendido"
+    "got_it": "Entendido",
+    "pick_item_title": "Elige un objeto para buscar",
+    "pick_item_search": "Busca frutas, gamepasses…",
+    "pick_item_all": "Todo",
+    "pick_item_none": "No se encontró nada"
   },
   "signin": {
     "title_signin": "Iniciar sesión",

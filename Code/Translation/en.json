@@ -704,7 +704,11 @@
     "removed": "Removed",
     "trade_unsaved": "Trade removed from saved",
     "saved": "Trade Saved!",
-    "got_it": "Got it!"
+    "got_it": "Got it!",
+    "pick_item_title": "Pick an item to search",
+    "pick_item_search": "Search fruits, gamepasses…",
+    "pick_item_all": "All",
+    "pick_item_none": "Nothing found"
   },
   "signin": {
     "title_signin": "Sign In",

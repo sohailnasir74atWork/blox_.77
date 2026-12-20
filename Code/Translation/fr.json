@@ -701,7 +701,11 @@
         "removed": "Retiré",
         "trade_unsaved": "Échange retiré des favoris",
         "saved": "Échange enregistré !",
-        "got_it": "Compris"
+        "got_it": "Compris",
+        "pick_item_title": "Choisis un objet à chercher",
+        "pick_item_search": "Cherche fruits, gamepasses…",
+        "pick_item_all": "Tout",
+        "pick_item_none": "Aucun résultat"
     },
     "signin": {
         "title_signin": "Connexion",

@@ -704,7 +704,11 @@
     "removed": "Entfernt",
     "trade_unsaved": "Tausch aus Gespeichert entfernt",
     "saved": "Tausch gespeichert!",
-    "got_it": "Verstanden"
+    "got_it": "Verstanden",
+    "pick_item_title": "Item zum Suchen wählen",
+    "pick_item_search": "Früchte, Gamepässe suchen…",
+    "pick_item_all": "Alle",
+    "pick_item_none": "Nichts gefunden"
   },
   "signin": {
     "title_signin": "Anmelden",

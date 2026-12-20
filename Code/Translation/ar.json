@@ -758,7 +758,11 @@
     "removed": "تمت الإزالة",
     "trade_unsaved": "تمت إزالة التبادل من المحفوظات",
     "saved": "تم حفظ التبادل!",
-    "got_it": "حسنًا"
+    "got_it": "حسنًا",
+    "pick_item_title": "اختر عنصرًا للبحث",
+    "pick_item_search": "ابحث عن الفواكه وبطاقات اللعب…",
+    "pick_item_all": "الكل",
+    "pick_item_none": "لا توجد نتائج"
   },
   "signin": {
     "title_signin": "تسجيل الدخول",

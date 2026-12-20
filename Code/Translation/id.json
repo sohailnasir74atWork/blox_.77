@@ -702,7 +702,11 @@
     "removed": "Dihapus",
     "trade_unsaved": "Trade dihapus dari tersimpan",
     "saved": "Trade Tersimpan!",
-    "got_it": "Mengerti"
+    "got_it": "Mengerti",
+    "pick_item_title": "Pilih item untuk dicari",
+    "pick_item_search": "Cari buah, gamepass…",
+    "pick_item_all": "Semua",
+    "pick_item_none": "Tidak ditemukan"
   },
   "signin": {
     "title_signin": "Masuk",

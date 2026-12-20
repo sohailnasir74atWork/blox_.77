@@ -704,7 +704,11 @@
     "removed": "Removido",
     "trade_unsaved": "Troca removida dos salvos",
     "saved": "Troca salva!",
-    "got_it": "Entendi"
+    "got_it": "Entendi",
+    "pick_item_title": "Escolha um item para buscar",
+    "pick_item_search": "Busque frutas, gamepasses…",
+    "pick_item_all": "Todos",
+    "pick_item_none": "Nada encontrado"
   },
   "signin": {
     "title_signin": "Entrar",

@@ -702,7 +702,11 @@
     "removed": "削除しました",
     "trade_unsaved": "保存したトレードから外しました",
     "saved": "トレードを保存しました！",
-    "got_it": "OK"
+    "got_it": "OK",
+    "pick_item_title": "検索するアイテムを選ぶ",
+    "pick_item_search": "フルーツ・ゲームパスを検索…",
+    "pick_item_all": "すべて",
+    "pick_item_none": "見つかりません"
   },
   "signin": {
     "title_signin": "ログイン",
