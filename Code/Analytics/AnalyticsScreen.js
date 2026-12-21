@@ -8,8 +8,8 @@
  *   trades this week + fair share · last value update (up / down, dated) ·
  *   asked for in trades (20+) · most traded · hard / easy to find.
  * Same data as before: analytics-blox.b-cdn.net and blox-api.b-cdn.net/diff.json.
- * Pro keeps the same lock spots (paywall triggers): all value changes
- * (analytics_all_movers), full demand list (analytics_full_demand), full
+ * Pro keeps the same lock spots (paywall triggers): value changes past the
+ * first 10 (analytics_all_movers; first 10 free since 2026-12-21), full demand list (analytics_full_demand), full
  * supply list (analytics_full_supply), demand/supply list
  * (analytics_demand_supply); plus "Check any fruit" (analytics_search).
  *
@@ -36,7 +36,7 @@ import { trackGrowthEvent } from '../Helper/growthAnalytics';
 import { isMatch } from '../Helper/itemSearch';
 import { bloxOfferImageUrl, bloxFormatValue } from '../Helper/counterOfferBlox';
 import {
-  FREE_ROWS, FREE_VALUE_ROWS, MIN_TRADES, fairPct, askedInTrades, hardToFind, easyToFind,
+  FREE_ROWS, FREE_VALUE_ROWS, FREE_CHANGE_ROWS, MIN_TRADES, fairPct, askedInTrades, hardToFind, easyToFind,
   mostTraded, valueUpdate, fruitMarket,
 } from './marketData';
 import { fetchValueChangesText } from '../Helper/analyticsDataHelper';
@@ -200,6 +200,31 @@ const AnalyticsScreen = () => {
     setOffer({ visible: true, trigger });
   };
 
+  // Value-change list (owner 2026-12-21): 3 rows, then "See all" opens the
+  // first 10 for everyone; the rows past 10 are Pro (paywall spot `spot`).
+  const changeRows = (rows, key) =>
+    rows.slice(0, !open[key] ? FREE_VALUE_ROWS : isPro ? rows.length : FREE_CHANGE_ROWS);
+  const changeMore = (len, key, spot, label) => {
+    if (len <= FREE_VALUE_ROWS) return null;
+    if (!open[key]) {
+      return (
+        <MoreButton s={s} locked={false} label={label} onPress={() => {
+          trackGrowthEvent('market_changes_expand', { spot, pro: isPro ? 1 : 0 });
+          setOpen((o) => ({ ...o, [key]: true }));
+        }} />
+      );
+    }
+    return (
+      <>
+        {!isPro && len > FREE_CHANGE_ROWS && (
+          <MoreButton s={s} locked label={label} onPress={() => lockOr(spot, key)} />
+        )}
+        <MoreButton s={s} locked={false} label={t('market.show_less', { defaultValue: 'Show less' })}
+          onPress={() => setOpen((o) => ({ ...o, [key]: false }))} />
+      </>
+    );
+  };
+
   // ── Check any fruit (Pro) ──
   const suggestions = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -318,15 +343,13 @@ const AnalyticsScreen = () => {
               ]} />
               {vals.length === 0 ? (
                 <Text style={s.sub}>{t('market.no_changes', { defaultValue: 'No changes this side in the last update.' })}</Text>
-              ) : (open.values ? vals : vals.slice(0, FREE_VALUE_ROWS)).map((x) => (
+              ) : changeRows(vals, 'values').map((x) => (
                 <Row key={`${x.name}${x.perm ? 'p' : ''}`} item={x} s={s} permLabel={permLabel}
                   right={`${bloxFormatValue(x.from)} → ${bloxFormatValue(x.to)}  ${x.pct > 0 ? '▲' : '▼'}${Math.abs(x.pct)}%`}
                   rightColor={x.pct > 0 ? UP : DOWN} />
               ))}
-              {vals.length > FREE_VALUE_ROWS && (
-                <MoreButton s={s} locked={!isPro} onPress={() => lockOr('analytics_all_movers', 'values')}
-                  label={open.values ? t('market.show_less', { defaultValue: 'Show less' }) : t('market.see_all_changes', { defaultValue: 'See all {{n}} changes', n: upd.up.length + upd.down.length })} />
-              )}
+              {changeMore(vals.length, 'values', 'analytics_all_movers',
+                t('market.see_all_changes', { defaultValue: 'See all {{n}} changes', n: upd.up.length + upd.down.length }))}
             </View>
 
             {/* Asked for in trades (20+) */}

@@ -16,6 +16,9 @@
 export const MIN_TRADES = 20;
 export const FREE_ROWS = 5;
 export const FREE_VALUE_ROWS = 3;
+// Value-change lists (owner 2026-12-21): tap "See all" and everyone gets the
+// first 10 rows; past 10 is Pro.
+export const FREE_CHANGE_ROWS = 10;
 export const STALE_DAYS = 10;
 
 const nameKey = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
