@@ -37,7 +37,8 @@ const daysSinceInstall = () =>
 
 // growthAnalytics event → first-time event logged once per install.
 export const FIRST_EVENTS = {
-  calc_item_add: 'first_calc',
+  calc_item_add: 'first_calc', // Legacy item-add milestone, not activation.
+  calculator_complete: 'first_calculator_complete',
   trade_posted: 'first_trade_post',
   chat_message_send: 'first_chat',
   trade_scan: 'first_scan',

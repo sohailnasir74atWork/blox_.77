@@ -23,3 +23,23 @@ test('first-time events fire once and only for tracked actions', () => {
   expect(firstEventFor('trade_posted', false)).toBe('first_trade_post');
   expect(firstEventFor('screen_view', false)).toBe(null);
 });
+
+import { measureBoard } from '../Code/Helper/calculatorJourney';
+test('one valid two-sided result per board, independently of legacy first_calc', () => {
+  const board = {};
+  const emit = jest.fn();
+  const step = (a,b,v,t) => measureBoard(board,a,b,v,emit,t);
+  step(false,false,false,0);
+  step(true,false,true,1000);
+  step(true,true,false,2000);
+  expect(emit.mock.calls).toEqual([['calculator_start']]);
+  step(true,true,true,4100);
+  step(true,false,false,5000);
+  step(true,true,true,6000);
+  expect(emit.mock.calls).toEqual([['calculator_start'],['calculator_complete',{elapsed_sec:3}]]);
+  step(false,false,false,7000);
+  step(true,true,true,8000);
+  expect(emit).toHaveBeenCalledTimes(4);
+  expect(firstEventFor('calculator_complete',false)).toBe('first_calculator_complete');
+  expect(firstEventFor('calculator_complete',true)).toBe(null);
+});

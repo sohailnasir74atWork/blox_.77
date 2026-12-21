@@ -1,3 +1,4 @@
+import {useChatJourney} from '../../Helper/useChatJourney';
 import React, { useState, useRef, useEffect } from 'react';
 import { View, TextInput, TouchableOpacity, Text, FlatList, ActivityIndicator, StyleSheet, Image } from 'react-native';
 import { getStyles } from './../Style';
@@ -38,6 +39,7 @@ const MessageInput = ({
 }) => {
   const styles = getStyles(selectedTheme.colors.text === 'white');
   const [isSending, setIsSending] = useState(false);
+  const noteChat = useChatJourney('community');
   const { triggerHapticFeedback } = useHaptic();
   const [messageCount, setMessageCount] = useState(0);
   const { t } = useTranslation();
@@ -169,6 +171,7 @@ const MessageInput = ({
     const adCallback = () => setIsSending(false);
 
     try {
+      noteChat('chat_send_attempt');
       const success = await handleSendMessage(replyTo, trimmedInput, fruits, emojiToSend);
 
       // ✅ Don't clear input if validation failed — keep user's typed message
@@ -296,7 +299,7 @@ const MessageInput = ({
           placeholder={t("chat.type_message")}
           placeholderTextColor="#888"
           value={input} // The input text, no emojis/GIFs added here
-          onChangeText={setInput}
+          onChangeText={value => { if (value.trim()) noteChat('chat_compose'); setInput(value); }}
           multiline
         />
 

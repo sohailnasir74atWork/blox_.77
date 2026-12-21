@@ -127,7 +127,11 @@ describe('telemetry', () => {
 
   test('found straight away through a local name: the alias is confirmed', () => {
     tele.reportSearchPick('calculator', 'Kitsune', 'кицунэ');
-    expect(events).toEqual([['search_pick', expect.objectContaining({term: 'кицунэ', item: 'Kitsune', via: 'words', screen: 'calculator', lang: 'en'})]]);
+    // A real selection from results is also counted as search_result_select (added 2026-12-20).
+    expect(events).toEqual([
+      ['search_pick', expect.objectContaining({term: 'кицунэ', item: 'Kitsune', via: 'words', screen: 'calculator', lang: 'en'})],
+      ['search_result_select', {screen: 'calculator'}],
+    ]);
   });
 
   test('results found: only a search_hit, without the term; unsafe term: nothing sent', () => {

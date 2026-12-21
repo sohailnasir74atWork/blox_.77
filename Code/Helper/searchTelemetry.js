@@ -65,6 +65,21 @@ export function reportSearchResults(screen, query, count, fixedTo = null) {
 // Call when the player opens / adds an item while a search is typed.
 // via: 'suggestion' | 'popular' | undefined (picked from the results)
 export function reportSearchPick(screen, itemName, query, via) {
+  try {
+    diagnosticPick(screen, itemName, query, via);
+    // Legacy search_pick is selective. Count actual selections independently
+    // from suggestions, which only replace the text in the search box.
+    const log = getSearchConfig()?.log;
+    if (log?.pick === false || !itemName || !String(query || '').trim()) return;
+    const sample = Number(log?.sample ?? 1);
+    if (!(sample >= 1 || Math.random() < sample)) return;
+    trackGrowthEvent(via ? 'search_suggestion_click' : 'search_result_select', {screen});
+  } catch {
+    // Never block an item selection on analytics.
+  }
+}
+
+function diagnosticPick(screen, itemName, query, via) {
   telemetry.pick(screen, itemName, query, via);
 }
 

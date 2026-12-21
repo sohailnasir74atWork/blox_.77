@@ -1,3 +1,4 @@
+import { measureBoard } from '../Helper/calculatorJourney';
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { invalidateTradesFeed } from '../Trades/feedCache';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Modal, FlatList, TextInput, Image, Keyboard, Pressable, Platform, ActivityIndicator, Alert } from 'react-native';
@@ -1225,6 +1226,14 @@ const HomeScreen = ({ selectedTheme, hideBanner = false }) => {
   const profitLoss = wantsTotal.value - hasTotal.value;
   const isProfit = profitLoss >= 0;
   const neutral = profitLoss === 0;
+
+  const journey = useRef({});
+  const hasGive = hasItems.some(Boolean);
+  const hasGet = wantsItems.some(Boolean);
+  const pricedResult = hasTotal.value > 0 && wantsTotal.value > 0;
+  useEffect(() => {
+    measureBoard(journey.current, hasGive, hasGet, pricedResult, trackGrowthEvent);
+  }, [hasGive, hasGet, pricedResult]);
 
   // Store review: a profit/even result with both sides filled, left unchanged
   // for 3 s, counts as one finished check (the 5th in a session may ask).

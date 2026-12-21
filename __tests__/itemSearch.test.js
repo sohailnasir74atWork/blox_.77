@@ -30,3 +30,8 @@ test('aliases do not match incidental substrings or unrelated items', () => {
   expect(matchesItemName('Dog', 'кошка')).toBe(false);
   expect(matchesItemName('Frost Dragon', 'теневой дракон')).toBe(false);
 });
+
+test('alternate Russian spellings work without remote lists', () => {
+  expect(matchesItemName('Dough', 'доу')).toBe(true);
+  expect(matchesItemName('Venom', 'вэном')).toBe(true);
+});

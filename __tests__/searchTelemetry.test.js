@@ -2,7 +2,7 @@
 // something; every event says the script of the term and the phone language.
 jest.mock('../Code/Helper/growthAnalytics', () => ({trackGrowthEvent: jest.fn()}));
 jest.mock('../Code/Helper/searchRemote', () => ({getSearchConfig: () => global.__searchCfg || {}, subscribeSearchLists: () => () => {}, subscribeSearchConfig: () => () => {}, initSearchRemote: () => {}}));
-jest.mock('react-native-localize', () => ({getLocales: () => [{languageCode: 'ko'}]}), {virtual: true});
+jest.mock('react-native-localize', () => ({getLocales: () => [{languageCode: 'ko'}]}));
 
 const {trackGrowthEvent} = require('../Code/Helper/growthAnalytics');
 const {reportSearchResults, reportSearchPick} = require('../Code/Helper/searchTelemetry');
@@ -39,4 +39,19 @@ test('config log.hit = false switches search_hit off', () => {
   reportSearchResults('values', 'dragon', 5);
   jest.advanceTimersByTime(2600);
   expect(trackGrowthEvent).not.toHaveBeenCalled();
+});
+
+test('ordinary results and suggestions are distinct and never include query text', () => {
+  reportSearchPick('calculator', 'Dragon', 'dragon');
+  reportSearchPick('calculator', 'Dragon', 'dragn', 'suggestion');
+  reportSearchPick('calculator', 'Dragon', '  ');
+  const rows = trackGrowthEvent.mock.calls.filter(([e]) => e === 'search_result_select' || e === 'search_suggestion_click');
+  expect(rows).toEqual([['search_result_select', {screen:'calculator'}], ['search_suggestion_click', {screen:'calculator'}]]);
+});
+test('selection measurement honours remote opt-out and sampling', () => {
+  for (const log of [{pick:false},{sample:0}]) {
+    global.__searchCfg = {log};
+    reportSearchPick('values','Dragon','dragon');
+  }
+  expect(trackGrowthEvent.mock.calls.some(([e]) => e === 'search_result_select')).toBe(false);
 });

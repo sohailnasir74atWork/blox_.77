@@ -1,3 +1,4 @@
+import {useChatJourney} from '../../Helper/useChatJourney';
 import React, { useState, useCallback } from 'react';
 import {
   View,
@@ -50,6 +51,7 @@ const PrivateMessageInput = ({ onSend, replyTo, onCancelReply, isBanned, setPetM
 }) => {
   const [input, setInput] = useState('');
   const [isSending, setIsSending] = useState(false);
+  const noteChat = useChatJourney('private');
   const [imageUri, setImageUri] = useState(null); // single image only
   const { openEditor, editorElement } = usePhotoEditor();
   const [showTemplates, setShowTemplates] = useState(false);
@@ -200,6 +202,7 @@ const PrivateMessageInput = ({ onSend, replyTo, onCancelReply, isBanned, setPetM
       }
 
       // 🔺 onSend: text, imageUrl, fruits, replyTo
+      noteChat('chat_send_attempt');
       await onSend(textToSend, imageUrl, fruitsToSend, replyTo);
       if (onCancelReply) onCancelReply(); // Clear reply context if any
     } catch (error) {
@@ -214,6 +217,7 @@ const PrivateMessageInput = ({ onSend, replyTo, onCancelReply, isBanned, setPetM
     if (isSending || isBanned) return;
     setIsSending(true);
     try {
+      noteChat('chat_send_attempt');
       await onSend('', null, [], replyTo, url);
       if (onCancelReply) onCancelReply();
     } catch (error) {
@@ -229,6 +233,7 @@ const PrivateMessageInput = ({ onSend, replyTo, onCancelReply, isBanned, setPetM
     if (!tpl || isSending || isBanned) return;
     setIsSending(true);
     try {
+      noteChat('chat_send_attempt');
       await onSend(tpl.en, null, [], replyTo, null, null, null, tpl.id);
       if (onCancelReply) onCancelReply();
     } catch (error) {
@@ -251,6 +256,7 @@ const PrivateMessageInput = ({ onSend, replyTo, onCancelReply, isBanned, setPetM
     }
     setIsSending(true);
     try {
+      noteChat('chat_send_attempt');
       await onSend(myGameId, null, [], replyTo, null, null, null, GAME_ID_TEMPLATE_ID);
       if (onCancelReply) onCancelReply();
     } catch (error) {
@@ -393,7 +399,7 @@ const PrivateMessageInput = ({ onSend, replyTo, onCancelReply, isBanned, setPetM
             placeholder={isBanned ? t('chat.private_message_input.blocked_user') : t("chat.type_message")}
             placeholderTextColor="#888"
             value={input}
-            onChangeText={setInput}
+            onChangeText={value => { if (value.trim()) noteChat('chat_compose'); setInput(value); }}
             multiline
             maxLength={MAX_MESSAGE_LENGTH}
             editable={!isBanned} // Disable input if user is banned

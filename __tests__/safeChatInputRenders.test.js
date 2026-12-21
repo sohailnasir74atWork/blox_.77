@@ -21,6 +21,7 @@ jest.mock('../Code/ChatScreen/Stickers/StickerPicker', () => ({ __esModule: true
 jest.mock('../Code/ChatScreen/ChatHelper', () => ({ MAX_MESSAGE_LENGTH: 500 }));
 jest.mock('../Code/Helper/Environment', () => ({ colors: { primary: '#000' } }));
 jest.mock('react-native-vector-icons/Ionicons', () => () => null);
+jest.mock('../Code/Helper/growthAnalytics', () => ({ trackGrowthEvent: () => {} }));
 jest.mock('@react-native-firebase/database', () => ({ ref: () => ({}), get: () => Promise.resolve({ val: () => null }) }));
 
 const PrivateMessageInput = require('../Code/ChatScreen/PrivateChat/PrivateMessageInput').default;

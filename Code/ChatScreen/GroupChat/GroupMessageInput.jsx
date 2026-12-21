@@ -1,3 +1,4 @@
+import {useChatJourney} from '../../Helper/useChatJourney';
 import React, { useState, useCallback, useMemo } from 'react';
 import { View, TextInput, TouchableOpacity, Text, Alert } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -29,6 +30,7 @@ const GroupMessageInput = ({
 }) => {
   const [input, setInput] = useState('');
   const [isSending, setIsSending] = useState(false);
+  const noteChat = useChatJourney('group');
   const [imageUri, setImageUri] = useState(null);
   const { openEditor, editorElement } = usePhotoEditor();
   const [showStickers, setShowStickers] = useState(false);
@@ -130,6 +132,7 @@ const GroupMessageInput = ({
         imageUrl = await uploadToBunny(imageToSend);
       }
 
+      noteChat('chat_send_attempt');
       await onSend(textToSend, imageUrl, fruitsToSend, replyTo);
 
       // Clear reply after successful send
@@ -142,7 +145,7 @@ const GroupMessageInput = ({
     } finally {
       setIsSending(false);
     }
-  }, [
+  }, [canBypassModeration, noteChat,
     input,
     imageUri,
     selectedFruits,
@@ -161,6 +164,7 @@ const GroupMessageInput = ({
     if (isSending || isBanned) return;
     setIsSending(true);
     try {
+      noteChat('chat_send_attempt');
       await onSend('', null, [], replyTo, url);
       if (onCancelReply) onCancelReply();
     } catch (error) {
@@ -169,7 +173,7 @@ const GroupMessageInput = ({
     } finally {
       setIsSending(false);
     }
-  }, [isSending, isBanned, onSend, replyTo, onCancelReply, t]);
+  }, [noteChat, isSending, isBanned, onSend, replyTo, onCancelReply, t]);
 
   const hasFruits = useMemo(
     () => Array.isArray(selectedFruits) && selectedFruits.length > 0,
@@ -265,7 +269,7 @@ const GroupMessageInput = ({
           placeholder={t('chat.type_message')}
           placeholderTextColor="#888"
           value={input}
-          onChangeText={setInput}
+          onChangeText={value => { if (value.trim()) noteChat('chat_compose'); setInput(value); }}
           multiline
           maxLength={MAX_MESSAGE_LENGTH}
           editable={!isBanned}
