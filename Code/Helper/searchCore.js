@@ -748,8 +748,10 @@ export function createSearchTelemetry({ send, lang = () => 'en', config = () => 
       if (h) {
         clearTimeout(h.timer);
         held.delete(screen);
-        // the search ended in a pick: still count it as a search that found something
-        if (h.count > 0 && log().hit !== false && sampled()) emit('search_hit', { screen, lang: lang(), script: scriptOf(h.term) });
+        // the search ended in a pick: still count it as a search that found something,
+        // but only the search the pick came from (a stale held query is dropped, so a
+        // re-shown search is never counted twice; 2026-12-21)
+        if (h.count > 0 && typed === h.term && log().hit !== false && sampled()) emit('search_hit', { screen, lang: lang(), script: scriptOf(h.term) });
       }
       const windowMs = Number(log().pickWindowMs) || 90000;
       const t = now();
