@@ -235,6 +235,51 @@ test('result page escapes the name and has no script', async () => {
   assert.ok(core.renderPage({ ok: false, reason: 'weird' }).includes('Something went wrong'));
 });
 
+// --- Websites (2026-12-20) ---
+const SITE = 'https://bloxfruitscalc.com';
+core.io.webOrigins = () => [SITE];
+
+test('web login: returns to the site page with the code, app flow unchanged', async () => {
+  const { url, nonce } = await core.startLogin({ returnTo: `${SITE}/en/auth/roblox?next=%2Ftrades#x` });
+  const r = await core.callback({ code: 'c1', state: stateFrom(url) });
+  const back = new URL(core.webRedirect(r));
+  assert.strictEqual(back.origin + back.pathname, `${SITE}/en/auth/roblox`);
+  assert.strictEqual(back.searchParams.get('next'), '/trades');
+  assert.strictEqual(back.hash, '');
+  assert.strictEqual((await core.redeemLogin({ code: back.searchParams.get('code'), nonce })).token, 'token-for-bob');
+  const app = await core.startLogin();
+  const ra = await core.callback({ code: 'c2', state: stateFrom(app.url) });
+  assert.strictEqual(core.webRedirect(ra), null);
+});
+
+test('web login: other sites, tricks and long URLs are refused', async () => {
+  for (const bad of ['https://evil.example/auth', 'https://www.adoptmevalues.app.evil.example/', `https://user:pw@${SITE.slice(8)}/`,
+    'javascript:alert(1)', 'http://localhost/', 'https://localhost:3000/', `${SITE}/${'a'.repeat(300)}`, 42]) {
+    await assert.rejects(core.startLogin({ returnTo: bad }), (e) => e.reason === 'bad_return', String(bad));
+  }
+  await core.startLogin({ returnTo: 'http://localhost:3000/auth/roblox' });
+});
+
+test('web link: settings page gets linked + name, errors come back too', async () => {
+  const { url } = await core.start('alice', { returnTo: `${SITE}/settings` });
+  const r = await core.callback({ code: 'c1', state: stateFrom(url) });
+  const back = new URL(core.webRedirect(r));
+  assert.strictEqual(back.searchParams.get('roblox'), 'linked');
+  assert.strictEqual(back.searchParams.get('name'), 'SameKid');
+  assert.strictEqual(db.users.alice.robloxUsernameVerified, true);
+  const c = await core.start('alice', { returnTo: `${SITE}/settings` });
+  const rc = await core.callback({ error: 'access_denied', state: stateFrom(c.url) });
+  assert.strictEqual(new URL(core.webRedirect(rc)).searchParams.get('roblox_error'), 'cancelled');
+  assert.strictEqual(core.webRedirect(await core.callback({ state: 'x'.repeat(30) })), null);
+});
+
+test('web origins: CORS check matches exact origins only', async () => {
+  assert.strictEqual(core.isWebOrigin(SITE), true);
+  assert.strictEqual(core.isWebOrigin('http://localhost:3005'), true);
+  assert.strictEqual(core.isWebOrigin(`${SITE}.evil.example`), false);
+  assert.strictEqual(core.isWebOrigin(undefined), false);
+});
+
 (async () => {
   let failed = 0;
   for (const t of tests) {

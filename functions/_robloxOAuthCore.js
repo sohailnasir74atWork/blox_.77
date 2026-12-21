@@ -52,6 +52,8 @@ const io = {
   clientId: () => process.env.ROBLOX_OAUTH_CLIENT_ID || '',
   clientSecret: () => process.env.ROBLOX_OAUTH_CLIENT_SECRET || '',
   redirectUri: () => process.env.ROBLOX_OAUTH_REDIRECT_URI || '',
+  // Our websites that may start a sign-in and get the player back (exact origins).
+  webOrigins: () => [],
   fetch: (...a) => fetch(...a),
   // RTDB access, replaced in tests.
   get: async (path) => { throw new Error(`io.get not wired: ${path}`); },
@@ -67,6 +69,39 @@ const LOGIN_CODE_TTL_MS = 5 * 60 * 1000;
 const APP_RETURN_URL = 'bloxvalues://roblox-login';
 const DEFAULT_AVATAR = 'https://bloxfruitscalc.com/wp-content/uploads/2025/display-pic.png';
 const sha256 = (s) => b64url(crypto.createHash('sha256').update(String(s)).digest());
+
+/**
+ * Websites (2026-12-20): a sign-in started on one of our sites names the page
+ * to come back to. Only our own site origins (io.webOrigins) or
+ * http://localhost:<port> while developing; anything else is refused, so the
+ * one-time code can never be sent to someone else's site.
+ */
+const LOCALHOST_RE = /^http:\/\/localhost:[0-9]{2,5}$/;
+const isWebOrigin = (origin) => typeof origin === 'string'
+  && (io.webOrigins().includes(origin) || LOCALHOST_RE.test(origin));
+
+function cleanReturnTo(raw) {
+  if (raw == null || raw === '') return null;
+  if (typeof raw !== 'string' || raw.length > 300) throw new RobloxOAuthError('bad_return', 400);
+  let u;
+  try { u = new URL(raw); } catch (_) { throw new RobloxOAuthError('bad_return', 400); }
+  if (u.username || u.password || !isWebOrigin(u.origin)) throw new RobloxOAuthError('bad_return', 400);
+  u.hash = '';
+  return u.toString();
+}
+
+/** Where Roblox's redirect should send a website player next (null = app flow). */
+function webRedirect(result) {
+  if (!result || typeof result.returnTo !== 'string') return null;
+  let u;
+  try { u = new URL(result.returnTo); } catch (_) { return null; }
+  if (!isWebOrigin(u.origin)) return null;
+  for (const k of ['code', 'roblox', 'name', 'roblox_error']) u.searchParams.delete(k);
+  if (result.ok && result.login) u.searchParams.set('code', result.code);
+  else if (result.ok) { u.searchParams.set('roblox', 'linked'); u.searchParams.set('name', result.name); }
+  else u.searchParams.set('roblox_error', result.reason || 'generic');
+  return u.toString();
+}
 
 async function buildAuthorizeUrl(saved) {
   const clientId = io.clientId();
@@ -91,9 +126,10 @@ async function buildAuthorizeUrl(saved) {
 }
 
 /** Link mode: a signed-in player proves which Roblox account is theirs. */
-async function start(uid) {
+async function start(uid, opts = {}) {
   if (typeof uid !== 'string' || !UID_RE.test(uid)) throw new RobloxOAuthError('sign_in', 401);
-  return { url: await buildAuthorizeUrl({ uid }) };
+  const returnTo = cleanReturnTo(opts && opts.returnTo);
+  return { url: await buildAuthorizeUrl(returnTo ? { uid, returnTo } : { uid }) };
 }
 
 /**
@@ -102,9 +138,12 @@ async function start(uid) {
  * show it again when it redeems the one-time code, so a code caught from the
  * bloxvalues:// link by another app is useless.
  */
-async function startLogin() {
+async function startLogin(opts = {}) {
+  const returnTo = cleanReturnTo(opts && opts.returnTo);
   const nonce = b64url(io.randomBytes(24));
-  const url = await buildAuthorizeUrl({ mode: 'login', nonceHash: sha256(nonce) });
+  const saved = { mode: 'login', nonceHash: sha256(nonce) };
+  if (returnTo) saved.returnTo = returnTo;
+  const url = await buildAuthorizeUrl(saved);
   return { url, nonce };
 }
 
@@ -144,11 +183,18 @@ async function readUserInfo(accessToken) {
  * The state is deleted before anything else, so a link works exactly once.
  */
 async function callback(query = {}) {
+  const ctx = {};
+  const result = await handleCallback(query, ctx);
+  return ctx.returnTo ? { ...result, returnTo: ctx.returnTo } : result;
+}
+
+async function handleCallback(query, ctx) {
   const state = typeof query.state === 'string' ? query.state : '';
   if (!STATE_RE.test(state)) return { ok: false, status: 400, reason: 'bad_request' };
 
   const saved = await io.get(`roblox_oauth/${state}`);
   if (saved) await io.set(`roblox_oauth/${state}`, null);
+  if (saved && typeof saved.returnTo === 'string') ctx.returnTo = saved.returnTo;
   const isLogin = saved && saved.mode === 'login';
   if (!saved || typeof saved.verifier !== 'string' || (isLogin ? typeof saved.nonceHash !== 'string' : typeof saved.uid !== 'string')) {
     return { ok: false, status: 400, reason: 'expired' };
@@ -283,4 +329,4 @@ h1{font-size:22px;margin:0 0 10px;color:${color}}p{font-size:16px;line-height:1.
 <body><div class="card"><h1>${escapeHtml(pick.title)}</h1><p>${escapeHtml(pick.body)}</p>${button}</div></body></html>`;
 }
 
-module.exports = { io, start, startLogin, callback, redeemLogin, renderPage, RobloxOAuthError, STATE_TTL_MS, LOGIN_CODE_TTL_MS };
+module.exports = { io, start, startLogin, callback, redeemLogin, renderPage, webRedirect, isWebOrigin, RobloxOAuthError, STATE_TTL_MS, LOGIN_CODE_TTL_MS };
