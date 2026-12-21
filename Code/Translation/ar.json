@@ -603,7 +603,8 @@
       "limit_body": "يمكنك اختيار 3 فواكه كحد أقصى في النسخة المجانية. اشترك في Pro أو اشترِ خدمة التنبيه لاختيار المزيد.",
       "ok": "حسنًا",
       "refresh": "تحديث"
-    }
+    },
+    "restock_at": "عند {{time}}"
   },
   "trade": {
     "roblox_verified_locked": "اسمك الموثّق في Roblox. لتغييره، وثّق اسمًا جديدًا من الإعدادات.",
@@ -750,7 +751,10 @@
       "reopen_trade": "إعادة فتح",
       "traded_badge": "تم التداول — لم يعد متاحًا",
       "mark_traded_title": "هل تريد وضع علامة على هذا التداول كمكتمل؟",
-      "mark_traded_msg": "سيرى الجميع أنه لم يعد متاحًا. يمكنك إعادة فتحه لاحقًا."
+      "mark_traded_msg": "سيرى الجميع أنه لم يعد متاحًا. يمكنك إعادة فتحه لاحقًا.",
+      "search_without": "بدون…",
+      "search_min_value": "الأدنى (مثل 100m)",
+      "search_max_value": "الأقصى (مثل 1b)"
     },
     "my_trades_title": "تبادلاتي",
     "following_trades_title": "تبادلات من أتابعهم",
@@ -1176,7 +1180,11 @@
       "inactive_delete_in_few": "غير نشطة · تُحذف خلال {{count}} أيام",
       "inactive_delete_in_many": "غير نشطة · تُحذف خلال {{count}} يومًا",
       "inactive_delete_in_other": "غير نشطة · تُحذف خلال {{count}} يوم",
-      "inactive_delete_today": "غير نشطة · تُحذف اليوم"
+      "inactive_delete_today": "غير نشطة · تُحذف اليوم",
+      "pin_group": "تثبيت المجموعة",
+      "unpin_group": "إلغاء تثبيت المجموعة",
+      "pin_limit_groups": "يمكنك تثبيت {{max}} مجموعات كحد أقصى. ألغِ تثبيت واحدة أولاً.",
+      "search_my_groups_placeholder": "ابحث في مجموعاتي"
     },
     "group_chat_screen": {
       "load_failed": "تعذّر تحميل المجموعة",

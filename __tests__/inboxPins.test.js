@@ -45,3 +45,17 @@ describe('inbox pins', () => {
     expect(dropPins(pins, ['a'])).toEqual({ b: 2 });
   });
 });
+
+// Groups tab pins (2026-12-20): same helper, rows keyed by groupId.
+describe('group pins', () => {
+  const { orderWithPins: order } = require('../Code/ChatScreen/PrivateChat/inboxPins');
+  test('orderWithPins reads groupId when given idOf', () => {
+    const groups = [{ groupId: 'a' }, { groupId: 'b' }, { groupId: 'c' }];
+    const out = order(groups, { c: 2, b: 1 }, (g) => g.groupId);
+    expect(out.map((g) => g.groupId)).toEqual(['c', 'b', 'a']);
+  });
+  test('DM default still reads otherUserId', () => {
+    const chats = [{ otherUserId: 'x' }, { otherUserId: 'y' }];
+    expect(order(chats, { y: 1 }).map((c) => c.otherUserId)).toEqual(['y', 'x']);
+  });
+});

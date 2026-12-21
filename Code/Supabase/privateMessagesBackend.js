@@ -44,16 +44,27 @@ const isUnknownTplColumn = (error) =>
   !!error && (error.code === '42703' || error.code === 'PGRST204') &&
   /\btpl\b/.test(String(error.message || ''));
 
-const privateMsgCols = (withGif = stickersSupported('private_messages')) => {
+// `reactions` (DM emoji reactions, supabase/068_private_reactions.sql): read
+// paths only — never on the insert's returning list, so a database without
+// 068 can never break sending. Same one-way switch as tpl.
+let reactionsColumnSupported = true;
+const isUnknownReactionsColumn = (error) =>
+  !!error && (error.code === '42703' || error.code === 'PGRST204') &&
+  /\breactions\b/.test(String(error.message || ''));
+
+const privateMsgCols = (withGif = stickersSupported('private_messages'), withReactions = false) => {
   const base = withGif ? PRIVATE_MSG_COLS : PRIVATE_MSG_COLS_NO_GIF;
-  return tplColumnSupported ? `${base}, tpl` : base;
+  const cols = tplColumnSupported ? `${base}, tpl` : base;
+  return withReactions && reactionsColumnSupported ? `${cols}, reactions` : cols;
 };
 
-// selectWithGifFallback, plus one retry without `tpl` if the column is missing.
+// selectWithGifFallback, plus one retry per missing column (tpl, reactions).
 async function selectPrivateWithFallback(build) {
   let res = await selectWithGifFallback('private_messages', build);
-  if (tplColumnSupported && isUnknownTplColumn(res.error)) {
-    tplColumnSupported = false;
+  for (let i = 0; i < 2 && res.error; i += 1) {
+    if (tplColumnSupported && isUnknownTplColumn(res.error)) tplColumnSupported = false;
+    else if (reactionsColumnSupported && isUnknownReactionsColumn(res.error)) reactionsColumnSupported = false;
+    else break;
     res = await selectWithGifFallback('private_messages', build);
   }
   return res;
@@ -103,6 +114,8 @@ export function fromPrivateMessageRow(row) {
     // this instead of `timestamp`, which is truncated to ms and would make a
     // `lt`/`gt` cursor skip or repeat rows that share a millisecond.
     createdAt: row.created_at ?? null,
+    // DM emoji reactions { uid: '🔥' } (supabase/068_private_reactions.sql).
+    reactions: row.reactions && typeof row.reactions === 'object' ? row.reactions : null,
   };
 }
 
@@ -155,7 +168,7 @@ export async function loadPrivateMessages(chatId, { limit = PAGE_SIZE_DEFAULT, b
   const { data, error } = await selectPrivateWithFallback((withGif) => {
     let q = supabase
       .from('private_messages')
-      .select(privateMsgCols(withGif))
+      .select(privateMsgCols(withGif, true))
       .eq('chat_id', chatId)
       .eq('deleted', false)
       .order('created_at', { ascending: false })
@@ -206,7 +219,7 @@ export async function loadPrivateMessagesSince(chatId, since = null, { limit = 2
   const { data, error } = await selectPrivateWithFallback((withGif) => {
     let q = supabase
       .from('private_messages')
-      .select(privateMsgCols(withGif))
+      .select(privateMsgCols(withGif, true))
       .eq('chat_id', chatId)
       .eq('deleted', false)
       .order('created_at', { ascending: false })
@@ -357,6 +370,20 @@ export async function sendPrivateMessage({
 
 // Soft-delete a single message. UI filters `deleted` rows out via
 // loadPrivateMessages and via subscribeToPrivateMessages.onUpdate.
+// DM emoji reaction: set (emoji) or clear (null) the caller's reaction on one
+// message. The RPC checks the caller is in the chat and the emoji is one of
+// the five; both players get the change through the UPDATE stream.
+// Returns the message's new reactions map ({} when none).
+export async function setPrivateReaction(messageId, emoji) {
+  if (!messageId) throw new Error('setPrivateReaction: messageId required');
+  const { data, error } = await supabase.rpc('set_private_reaction', {
+    p_message_id: messageId,
+    p_emoji: emoji ?? null,
+  });
+  if (error) throw error;
+  return data && typeof data === 'object' ? data : {};
+}
+
 export async function softDeletePrivateMessage(messageId, deletedBy = null) {
   if (!messageId) return;
   const { error } = await supabase

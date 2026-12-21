@@ -547,7 +547,8 @@
       "limit_body": "Tài khoản miễn phí chỉ chọn được tối đa 3 trái cây. Hãy nâng cấp Pro hoặc mua thông báo để chọn thêm.",
       "ok": "Đồng ý",
       "refresh": "LÀM MỚI"
-    }
+    },
+    "restock_at": "lúc {{time}}"
   },
   "trade": {
     "roblox_verified_locked": "Tên Roblox đã xác minh của bạn. Để đổi, hãy xác minh tên mới trong Cài đặt.",
@@ -694,7 +695,10 @@
       "reopen_trade": "Mở lại",
       "traded_badge": "Đã trao đổi — không còn nữa",
       "mark_traded_title": "Đánh dấu giao dịch này là xong?",
-      "mark_traded_msg": "Mọi người sẽ thấy giao dịch không còn nữa. Bạn có thể mở lại sau."
+      "mark_traded_msg": "Mọi người sẽ thấy giao dịch không còn nữa. Bạn có thể mở lại sau.",
+      "search_without": "Không có…",
+      "search_min_value": "Tối thiểu (vd 100m)",
+      "search_max_value": "Tối đa (vd 1b)"
     },
     "my_trades_title": "Giao dịch của tôi",
     "following_trades_title": "Giao dịch từ người bạn theo dõi",
@@ -1068,7 +1072,11 @@
       "no_group_info": "Chưa có thông tin về nhóm.",
       "inactive_delete_in_one": "Không hoạt động · xóa sau {{count}} ngày",
       "inactive_delete_in_other": "Không hoạt động · xóa sau {{count}} ngày",
-      "inactive_delete_today": "Không hoạt động · xóa hôm nay"
+      "inactive_delete_today": "Không hoạt động · xóa hôm nay",
+      "pin_group": "Ghim nhóm",
+      "unpin_group": "Bỏ ghim nhóm",
+      "pin_limit_groups": "Bạn chỉ ghim được tối đa {{max}} nhóm. Hãy bỏ ghim một nhóm trước.",
+      "search_my_groups_placeholder": "Tìm trong nhóm của tôi"
     },
     "group_chat_screen": {
       "load_failed": "Không thể tải nhóm",

@@ -210,6 +210,26 @@ const TimerScreen = ({ selectedTheme }) => {
   const normalTimer = useMemo(() => formatTime(calculateTimeLeft(normalInterval)), [currentTime]);
   const mirageTimer = useMemo(() => formatTime(calculateTimeLeft(mirageInterval)), [currentTime]);
 
+  // The next restock as a clock time in the phone's own time zone, e.g.
+  // "at 9:00 PM" (Blox suggestion: restock times in the player's time zone).
+  // Changes only once per interval, so it is keyed to the restock, not the tick.
+  const nextRestockAt = (intervalHours) => {
+    const step = intervalHours * 3600 * 1000;
+    return Math.floor(currentTime / step) * step + step;
+  };
+  const normalNextMs = nextRestockAt(normalInterval);
+  const mirageNextMs = nextRestockAt(mirageInterval);
+  const clockText = (ms) => {
+    try {
+      return new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    } catch (_) {
+      const d = new Date(ms);
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+  };
+  const normalAt = useMemo(() => t('stock.restock_at', { time: clockText(normalNextMs), defaultValue: 'at {{time}}' }), [normalNextMs, t]);
+  const mirageAt = useMemo(() => t('stock.restock_at', { time: clockText(mirageNextMs), defaultValue: 'at {{time}}' }), [mirageNextMs, t]);
+
   useEffect(() => {
     if (!isFocused) {
       clearInterval(intervalRef.current);
@@ -268,7 +288,7 @@ const TimerScreen = ({ selectedTheme }) => {
   const styles = useMemo(() => getStyles(isDarkMode), [isDarkMode]);
 
   // ── Stock section component ──
-  const StockSection = ({ label, timer, timerColor, stockData, isPrevious }) => (
+  const StockSection = ({ label, timer, timerColor, stockData, isPrevious, at }) => (
     <View style={[styles.stockSection, isPrevious && { opacity: 0.35 }]}>
       {/* Section header with timer */}
       <View style={[styles.stockSectionHeader, { backgroundColor: timerColor }]}>
@@ -276,9 +296,12 @@ const TimerScreen = ({ selectedTheme }) => {
           <Icon name="leaf" size={16} color="white" />
           <Text style={styles.stockSectionLabel}>{label}</Text>
         </View>
-        <View style={styles.stockSectionTimerWrap}>
-          <Icon name="time-outline" size={14} color="rgba(255,255,255,0.8)" />
-          <Text style={styles.stockSectionTimer}>{timer}</Text>
+        <View style={{ alignItems: 'flex-end' }}>
+          <View style={styles.stockSectionTimerWrap}>
+            <Icon name="time-outline" size={14} color="rgba(255,255,255,0.8)" />
+            <Text style={styles.stockSectionTimer}>{timer}</Text>
+          </View>
+          {!!at && <Text style={styles.stockSectionAt}>{at}</Text>}
         </View>
       </View>
 
@@ -397,6 +420,7 @@ const TimerScreen = ({ selectedTheme }) => {
             <StockSection
               label={t('stock.normal_stock')}
               timer={normalTimer}
+              at={normalAt}
               timerColor={config.colors.primary}
               stockData={normalStock}
             />
@@ -404,6 +428,7 @@ const TimerScreen = ({ selectedTheme }) => {
             <StockSection
               label={t('stock.mirage_stock')}
               timer={mirageTimer}
+              at={mirageAt}
               timerColor={config.colors.secondary}
               stockData={mirageStock}
             />
@@ -618,6 +643,12 @@ const getStyles = (isDarkMode) =>
       borderRadius: 10,
       paddingVertical: 6,
       paddingHorizontal: 12,
+    },
+    stockSectionAt: {
+      color: 'rgba(255,255,255,0.85)',
+      fontSize: 11,
+      fontWeight: '600',
+      marginTop: 2,
     },
     stockSectionTimer: {
       color: 'white',

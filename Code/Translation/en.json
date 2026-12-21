@@ -549,7 +549,8 @@
       "limit_body": "You can only select up to 3 fruits as a free user. Upgrade to Pro or purchse notifier to select more.",
       "ok": "OK",
       "refresh": "REFRESH"
-    }
+    },
+    "restock_at": "at {{time}}"
   },
   "trade": {
     "roblox_verified_locked": "Your verified Roblox name. To change it, verify a new name in Settings.",
@@ -696,7 +697,10 @@
       "reopen_trade": "Reopen",
       "traded_badge": "Traded — no longer available",
       "mark_traded_title": "Mark this trade as done?",
-      "mark_traded_msg": "Everyone will see it is no longer available. You can reopen it later."
+      "mark_traded_msg": "Everyone will see it is no longer available. You can reopen it later.",
+      "search_without": "Without…",
+      "search_min_value": "Min (e.g. 100m)",
+      "search_max_value": "Max (e.g. 1b)"
     },
     "my_trades_title": "My Trades",
     "following_trades_title": "Following Trades",
@@ -1070,7 +1074,11 @@
       "no_group_info": "No group information available",
       "inactive_delete_in_one": "Inactive · deleted in {{count}} day",
       "inactive_delete_in_other": "Inactive · deleted in {{count}} days",
-      "inactive_delete_today": "Inactive · deleted today"
+      "inactive_delete_today": "Inactive · deleted today",
+      "pin_group": "Pin group",
+      "unpin_group": "Unpin group",
+      "pin_limit_groups": "You can pin up to {{max}} groups. Unpin one first.",
+      "search_my_groups_placeholder": "Search my groups"
     },
     "group_chat_screen": {
       "load_failed": "Failed to load group",

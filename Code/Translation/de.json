@@ -549,7 +549,8 @@
       "limit_body": "Mit der kostenlosen Version kannst du bis zu 3 Früchte auswählen. Hol dir Pro oder den Notifier, um mehr auszuwählen.",
       "ok": "OK",
       "refresh": "AKTUALISIEREN"
-    }
+    },
+    "restock_at": "um {{time}}"
   },
   "trade": {
     "roblox_verified_locked": "Dein verifizierter Roblox-Name. Um ihn zu ändern, verifiziere in den Einstellungen einen neuen Namen.",
@@ -696,7 +697,10 @@
       "reopen_trade": "Wieder öffnen",
       "traded_badge": "Getauscht — nicht mehr verfügbar",
       "mark_traded_title": "Diesen Tausch als erledigt markieren?",
-      "mark_traded_msg": "Alle sehen, dass er nicht mehr verfügbar ist. Du kannst ihn später wieder öffnen."
+      "mark_traded_msg": "Alle sehen, dass er nicht mehr verfügbar ist. Du kannst ihn später wieder öffnen.",
+      "search_without": "Ohne…",
+      "search_min_value": "Min (z. B. 100m)",
+      "search_max_value": "Max (z. B. 1b)"
     },
     "my_trades_title": "Meine Tausche",
     "following_trades_title": "Getauschangebote von Nutzern, denen ich folge",
@@ -1070,7 +1074,11 @@
       "no_group_info": "Keine Gruppeninformationen verfügbar.",
       "inactive_delete_in_one": "Inaktiv · wird in {{count}} Tag gelöscht",
       "inactive_delete_in_other": "Inaktiv · wird in {{count}} Tagen gelöscht",
-      "inactive_delete_today": "Inaktiv · wird heute gelöscht"
+      "inactive_delete_today": "Inaktiv · wird heute gelöscht",
+      "pin_group": "Gruppe anheften",
+      "unpin_group": "Gruppe lösen",
+      "pin_limit_groups": "Du kannst bis zu {{max}} Gruppen anheften. Löse zuerst eine.",
+      "search_my_groups_placeholder": "Meine Gruppen durchsuchen"
     },
     "group_chat_screen": {
       "load_failed": "Gruppe konnte nicht geladen werden",

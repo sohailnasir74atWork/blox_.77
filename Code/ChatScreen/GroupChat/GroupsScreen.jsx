@@ -22,7 +22,8 @@ import config from '../../Helper/Environment';
 import { Menu, MenuOptions, MenuOption, MenuTrigger } from 'react-native-popup-menu';
 import { useTranslation } from 'react-i18next';
 import { leaveGroup, acceptGroupInvite, declineGroupInvite, updateGroupAvatar, approveJoinRequest, rejectJoinRequest, getAllGroups, sendJoinRequest, deleteGroup, getGroupPermissions, isGroupStaff, getGroupCap } from '../utils/groupUtils';
-import { showSuccessMessage, showErrorMessage } from '../../Helper/MessageHelper';
+import { showSuccessMessage, showErrorMessage, showWarningMessage } from '../../Helper/MessageHelper';
+import { MAX_PINS as MAX_GROUP_PINS, orderWithPins, togglePin, useInboxPins } from '../PrivateChat/inboxPins';
 import { collection, query, where, onSnapshot, doc, getDoc, getCountFromServer, limit } from '@react-native-firebase/firestore';
 import { ref, get, set } from '@react-native-firebase/database';
 import { setGroupMuted as sbSetGroupMuted } from '../../Supabase/groupMetaBackend';
@@ -85,6 +86,8 @@ const GroupsScreen = ({ groups = [], setGroups, groupsLoading = false }) => {
   const [allGroupsLoadingMore, setAllGroupsLoadingMore] = useState(false);
   const [allGroupsSearchQuery, setAllGroupsSearchQuery] = useState('');
   const [allGroupsSearchText, setAllGroupsSearchText] = useState(''); // typed; the query follows after a pause
+  // Joined tab: filters the groups already on the phone (no server reads).
+  const [joinedSearchText, setJoinedSearchText] = useState('');
   const allGroupsLoadSeq = useRef(0);
   const [creatorNames, setCreatorNames] = useState({}); // Cache creator names
   const [allGroupsHasMore, setAllGroupsHasMore] = useState(true);
@@ -663,6 +666,26 @@ const GroupsScreen = ({ groups = [], setGroups, groupsLoading = false }) => {
   );
   const groupActivity = useGroupsLastActivity(firestoreDB, myGroupIds);
 
+  // Pinned groups (player suggestion 2026-12-20): same helper and rules as
+  // pinned DMs, own list 'groupPins', on this phone only — no server reads or writes.
+  const { pins: groupPins, pinsRef: groupPinsRef, commit: commitGroupPins } = useInboxPins(user?.id, 'groupPins');
+  const handleToggleGroupPin = useCallback((groupId, groupName) => {
+    if (!groupId) return;
+    const present = new Set((Array.isArray(groups) ? groups : []).map((g) => g?.groupId));
+    const { pins: next, result } = togglePin(groupPinsRef.current, groupId, present);
+    if (result === 'full') {
+      showWarningMessage(t('chat.inbox_screen.pin_limit_title'), t('chat.groups_screen.pin_limit_groups', { max: MAX_GROUP_PINS, defaultValue: 'You can pin up to {{max}} groups. Unpin one first.' }));
+      return;
+    }
+    commitGroupPins(next);
+    showSuccessMessage(
+      t('home.alert.success', { defaultValue: 'Success' }),
+      result === 'pinned'
+        ? t('chat.inbox_screen.pinned_toast', { name: groupName })
+        : t('chat.inbox_screen.unpinned_toast', { name: groupName }),
+    );
+  }, [groups, groupPinsRef, commitGroupPins, t]);
+
   const renderGroupItem = useCallback(({ item }) => {
     if (!item || typeof item !== 'object') return null;
 
@@ -687,6 +710,8 @@ const GroupsScreen = ({ groups = [], setGroups, groupsLoading = false }) => {
         <TouchableOpacity
           style={styles.chatItem}
           onPress={() => handleOpenGroup(groupId, groupName)}
+          onLongPress={() => handleToggleGroupPin(groupId, groupName)}
+          delayLongPress={400}
         >
           <Image resizeMethod="resize"
             source={groupAvatar ? { uri: groupAvatar } : require('../../../assets/groups.png')}
@@ -725,6 +750,7 @@ const GroupsScreen = ({ groups = [], setGroups, groupsLoading = false }) => {
               isDarkMode={isDarkMode}
             />
           </View>
+          {!!groupPins[groupId] && <Text style={{ fontSize: 14, marginHorizontal: 4 }}>📌</Text>}
           {unreadCount > 0 && (
             <View style={styles.unreadBadge}>
               <Text style={styles.unreadBadgeText}>
@@ -743,6 +769,12 @@ const GroupsScreen = ({ groups = [], setGroups, groupsLoading = false }) => {
             />
           </MenuTrigger>
           <MenuOptions>
+            {/* Pin / unpin (2026-12-20) */}
+            <MenuOption onSelect={() => handleToggleGroupPin(groupId, groupName)}>
+              <Text style={{ fontSize: 16, padding: 10, color: isDarkMode ? '#f1f5f9' : '#1a1a2e' }}>
+                {groupPins[groupId] ? t('chat.groups_screen.unpin_group', { defaultValue: 'Unpin group' }) : t('chat.groups_screen.pin_group', { defaultValue: 'Pin group' })}
+              </Text>
+            </MenuOption>
             {/* Group Info */}
             <MenuOption onSelect={() => handleShowGroupInfo(groupId)}>
               <Text style={{ fontSize: 16, padding: 10 }}>{t('chat.groups_screen.group_info')}</Text>
@@ -787,15 +819,28 @@ const GroupsScreen = ({ groups = [], setGroups, groupsLoading = false }) => {
         </Menu>
       </View>
     );
-  }, [styles, handleOpenGroup, handleLeaveGroup, handleUpdateGroupIcon, handleEditGroup, handleDeleteGroup, handleToggleMute, user?.id, isDarkMode, roles, groups, mutedGroups, t, groupActivity]);
+  }, [styles, handleOpenGroup, handleLeaveGroup, handleUpdateGroupIcon, handleEditGroup, handleDeleteGroup, handleToggleMute, user?.id, isDarkMode, roles, groups, mutedGroups, t, groupActivity, groupPins, handleToggleGroupPin]);
 
   const filteredGroups = useMemo(() => {
     if (!Array.isArray(groups)) return [];
     // Filter out any groups without a valid groupId
-    return groups
+    // Pinned groups on top (newest pin first), the rest by latest message.
+    return orderWithPins(groups
       .filter(group => group && typeof group === 'object' && group.groupId)
-      .sort((a, b) => (b?.lastMessageTimestamp || 0) - (a?.lastMessageTimestamp || 0));
-  }, [groups]);
+      .sort((a, b) => (b?.lastMessageTimestamp || 0) - (a?.lastMessageTimestamp || 0)), groupPins, (g) => g.groupId);
+  }, [groups, groupPins]);
+
+  // Joined tab search box (player suggestion 2026-12-20): shown from 4 joined
+  // groups; matches the group name, case- and accent-insensitive.
+  const JOINED_SEARCH_MIN = 4;
+  const showJoinedSearch = filteredGroups.length >= JOINED_SEARCH_MIN;
+  const joinedShown = useMemo(() => {
+    const needle = joinedSearchText.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (!needle) return filteredGroups;
+    return filteredGroups.filter((g) => String(g.groupName || g.name || '')
+      .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .includes(needle));
+  }, [filteredGroups, joinedSearchText]);
 
   // Up to getGroupCap() own groups (2; 10 for Senior Mod+): below that the
   // button still creates (the picker then offers "Add to <group>" too); at
@@ -1401,14 +1446,43 @@ const GroupsScreen = ({ groups = [], setGroups, groupsLoading = false }) => {
             <Text style={styles.emptyText}>{t('chat.groups_screen.no_groups_yet')}</Text>
           </View>
         ) : (
-          <FlatList
-            data={filteredGroups}
-            keyExtractor={(item, index) => item?.groupId || `group-${index}`}
-            renderItem={renderGroupItem}
-            removeClippedSubviews={false}
-            maxToRenderPerBatch={10}
-            windowSize={10}
-          />
+          <View style={styles.allGroupsTab}>
+            {showJoinedSearch && (
+              <View style={[styles.allGroupsSearchBar, { marginTop: 8 }]}>
+                <Icon name="search" size={16} color={isDarkMode ? '#9CA3AF' : '#6B7280'} />
+                <TextInput
+                  value={joinedSearchText}
+                  onChangeText={setJoinedSearchText}
+                  placeholder={t('chat.groups_screen.search_my_groups_placeholder', { defaultValue: 'Search my groups' })}
+                  placeholderTextColor={isDarkMode ? '#6B7280' : '#9CA3AF'}
+                  style={styles.allGroupsSearchInput}
+                  autoCorrect={false}
+                  autoCapitalize="none"
+                  returnKeyType="search"
+                  maxLength={50}
+                />
+                {joinedSearchText.length > 0 && (
+                  <TouchableOpacity onPress={() => setJoinedSearchText('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                    <Icon name="close-circle" size={16} color={isDarkMode ? '#9CA3AF' : '#6B7280'} />
+                  </TouchableOpacity>
+                )}
+              </View>
+            )}
+            <FlatList
+              data={joinedShown}
+              keyExtractor={(item, index) => item?.groupId || `group-${index}`}
+              renderItem={renderGroupItem}
+              removeClippedSubviews={false}
+              maxToRenderPerBatch={10}
+              windowSize={10}
+              keyboardShouldPersistTaps="handled"
+              ListEmptyComponent={joinedSearchText.trim() ? (
+                <View style={styles.emptyContainer}>
+                  <Text style={styles.emptyText}>{t('chat.groups_screen.no_groups_found')}</Text>
+                </View>
+              ) : null}
+            />
+          </View>
         )
       ) : (
         // All Groups Tab: name search (server side, groupUtils.searchGroups), then the list.

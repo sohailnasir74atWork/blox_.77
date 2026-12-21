@@ -547,7 +547,8 @@
       "limit_body": "Pengguna gratis hanya bisa memilih hingga 3 buah. Upgrade ke Pro atau beli notifikasi agar bisa memilih lebih banyak.",
       "ok": "Oke",
       "refresh": "SEGARKAN"
-    }
+    },
+    "restock_at": "pukul {{time}}"
   },
   "trade": {
     "roblox_verified_locked": "Nama Roblox kamu yang terverifikasi. Untuk menggantinya, verifikasi nama baru di Pengaturan.",
@@ -694,7 +695,10 @@
       "reopen_trade": "Buka lagi",
       "traded_badge": "Sudah ditukar — tidak tersedia lagi",
       "mark_traded_title": "Tandai trade ini sudah selesai?",
-      "mark_traded_msg": "Semua orang akan melihat trade ini tidak tersedia lagi. Kamu bisa membukanya lagi nanti."
+      "mark_traded_msg": "Semua orang akan melihat trade ini tidak tersedia lagi. Kamu bisa membukanya lagi nanti.",
+      "search_without": "Tanpa…",
+      "search_min_value": "Min (mis. 100m)",
+      "search_max_value": "Maks (mis. 1b)"
     },
     "my_trades_title": "Trade-ku",
     "following_trades_title": "Trade dari yang kuikuti",
@@ -1068,7 +1072,11 @@
       "no_group_info": "Info grup tidak tersedia.",
       "inactive_delete_in_one": "Tidak aktif · dihapus dalam {{count}} hari",
       "inactive_delete_in_other": "Tidak aktif · dihapus dalam {{count}} hari",
-      "inactive_delete_today": "Tidak aktif · dihapus hari ini"
+      "inactive_delete_today": "Tidak aktif · dihapus hari ini",
+      "pin_group": "Sematkan grup",
+      "unpin_group": "Lepas sematan grup",
+      "pin_limit_groups": "Kamu bisa menyematkan hingga {{max}} grup. Lepas satu dulu.",
+      "search_my_groups_placeholder": "Cari grupku"
     },
     "group_chat_screen": {
       "load_failed": "Grup gagal dimuat",

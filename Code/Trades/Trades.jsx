@@ -49,7 +49,7 @@ import ProfileBottomDrawer from '../ChatScreen/GroupChat/BottomDrawer';
 import { isUserOnline } from '../ChatScreen/utils';
 import { useHaptic } from '../Helper/HepticFeedBack';
 import { saveTrade, unsaveTrade, fetchSavedTradeRefs } from './tradeHelpers';
-import { normalizeTerm, tradeMatchesSearch } from './tradeSearch';
+import { normalizeTerm, tradeMatchesSearch, parseValueInput } from './tradeSearch';
 import { resolveAlias } from '../Helper/itemSearch';
 import { requestCounterOffer } from '../CounterOffer/counterOffer';
 import { fetchAnalyticsData } from '../Helper/analyticsDataHelper';
@@ -140,6 +140,10 @@ const TradeList = ({ route }) => {
   // "Perm only" / "Only this item" search filters (2026-11-20, Code/Trades/tradeSearch.js).
   const [searchPermOnly, setSearchPermOnly] = useState(false);
   const [searchOnlyThis, setSearchOnlyThis] = useState(false);
+  // "Without" item + ME-side value range (tradeSearch.js; player suggestion 2026-12-20).
+  const [searchExclude, setSearchExclude] = useState('');
+  const [searchMinText, setSearchMinText] = useState('');
+  const [searchMaxText, setSearchMaxText] = useState('');
   const { selectedTheme } = route.params
   const { user, analytics, single_offer_wall, proGranted, appdatabase, getModGate } = useGlobalState()
   const [trades, setTrades] = useState([]);
@@ -911,8 +915,14 @@ const TradeList = ({ route }) => {
         exact: catalogNames.has(searchTermLower),
         permOnly: searchPermOnly,
         onlyThis: searchOnlyThis,
+        excludeTerm: searchExclude.trim()
+          ? normalizeTerm(resolveAlias(searchExclude, catalogNameList) || searchExclude)
+          : '',
+        minValue: parseValueInput(searchMinText),
+        maxValue: parseValueInput(searchMaxText),
       };
-      const filtering = matchOpts.exact || matchOpts.permOnly || matchOpts.onlyThis || !!statusValues;
+      const filtering = matchOpts.exact || matchOpts.permOnly || matchOpts.onlyThis || !!statusValues
+        || !!matchOpts.excludeTerm || matchOpts.minValue != null || matchOpts.maxValue != null;
       // Filters drop much of each page (12 of the 15 newest "gravity" hits were
       // Starlight Gravity), so pull bigger pages and keep going until a page of
       // matches is in — at most MAX_ROUNDS per tap.
@@ -999,7 +1009,7 @@ const TradeList = ({ route }) => {
     } finally {
       setIsSearching(false);
     }
-  }, [searchQuery, searchInHas, searchInWants, selectedFilters, firestoreDB, searchLastDoc, catalogNames, catalogNameList, searchPermOnly, searchOnlyThis]);
+  }, [searchQuery, searchInHas, searchInWants, selectedFilters, firestoreDB, searchLastDoc, catalogNames, catalogNameList, searchPermOnly, searchOnlyThis, searchExclude, searchMinText, searchMaxText]);
 
   // A name picked in the grid searches straight away, once it has rendered.
   useEffect(() => {
@@ -2286,6 +2296,46 @@ const TradeList = ({ route }) => {
                 {t('trade.trades.search_only_this', { defaultValue: 'Only this item' })}
               </Text>
             </TouchableOpacity>
+            {/* Without <item> · Value min–max (ME side). Applied when typing
+                ends (Done / leaving the box) or with the next search. */}
+            <View style={styles.searchRefineRow}>
+              <TextInput
+                value={searchExclude}
+                onChangeText={setSearchExclude}
+                onEndEditing={() => rerunSearchRef.current?.()}
+                placeholder={t('trade.trades.search_without', { defaultValue: 'Without…' })}
+                placeholderTextColor={isDarkMode ? '#64748b' : '#94a3b8'}
+                style={[styles.searchRefineInput, { flex: 1.4 }]}
+                autoCorrect={false}
+                autoCapitalize="none"
+                returnKeyType="done"
+                maxLength={30}
+              />
+              <TextInput
+                value={searchMinText}
+                onChangeText={setSearchMinText}
+                onEndEditing={() => rerunSearchRef.current?.()}
+                placeholder={t('trade.trades.search_min_value', { defaultValue: 'Min (e.g. 100m)' })}
+                placeholderTextColor={isDarkMode ? '#64748b' : '#94a3b8'}
+                style={[styles.searchRefineInput, searchMinText && parseValueInput(searchMinText) == null && styles.searchRefineBad]}
+                autoCorrect={false}
+                autoCapitalize="none"
+                returnKeyType="done"
+                maxLength={12}
+              />
+              <TextInput
+                value={searchMaxText}
+                onChangeText={setSearchMaxText}
+                onEndEditing={() => rerunSearchRef.current?.()}
+                placeholder={t('trade.trades.search_max_value', { defaultValue: 'Max (e.g. 1b)' })}
+                placeholderTextColor={isDarkMode ? '#64748b' : '#94a3b8'}
+                style={[styles.searchRefineInput, searchMaxText && parseValueInput(searchMaxText) == null && styles.searchRefineBad]}
+                autoCorrect={false}
+                autoCapitalize="none"
+                returnKeyType="done"
+                maxLength={12}
+              />
+            </View>
           </View>
         )}
       </View>
@@ -2883,6 +2933,27 @@ const getStyles = (isDarkMode) =>
     searchChipActive: {
       backgroundColor: config.colors.primary,
       borderColor: config.colors.primary,
+    },
+    searchRefineRow: {
+      width: '100%',
+      flexDirection: 'row',
+      gap: 6,
+    },
+    searchRefineInput: {
+      flex: 1,
+      minWidth: 0,
+      height: 30,
+      paddingVertical: 0,
+      paddingHorizontal: 8,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: isDarkMode ? '#334155' : '#e2e8f0',
+      backgroundColor: isDarkMode ? '#1e293b' : '#f8fafc',
+      color: isDarkMode ? '#e2e8f0' : '#0f172a',
+      fontSize: 12,
+    },
+    searchRefineBad: {
+      borderColor: '#ef4444',
     },
     searchChipText: {
       fontSize: 11,

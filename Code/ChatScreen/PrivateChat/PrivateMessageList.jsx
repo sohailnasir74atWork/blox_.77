@@ -13,6 +13,7 @@ import {
   TouchableOpacity,
 } from 'react-native'; // Image kept for fruit icons and chat images
 import { Menu, MenuOptions, MenuOption, MenuTrigger } from 'react-native-popup-menu';
+import { DmReactionMenuRow, DmReactionBadges } from './dmReactions';
 import { useGlobalState } from '../../GlobelStats';
 import { getStyles } from '../Style';
 import ReportPopup from '../ReportPopUp';
@@ -84,7 +85,21 @@ const replyPreviewText = (replyTo, t) => {
 const PrivateMessageRow = memo(({
   item, isMyMessage, highlighted, receipt, dateLabel, bubbleBg, textColor,
   isDarkMode, styles, fruitColors, canDeleteAll, t, actions,
+  userId, canReact,
 }) => {
+  const myReaction = (userId && item.reactions && item.reactions[userId]) || null;
+  // Only on saved rows; inside the same View as the bubble (inverted list:
+  // a Fragment sibling would sit ABOVE it).
+  const reactable = canReact && !item._optimistic;
+  const reactionBadges = (
+    <DmReactionBadges
+      reactions={item.reactions}
+      userId={userId}
+      onToggle={reactable ? (emoji) => actions.react(item, emoji) : null}
+      isDarkMode={isDarkMode}
+      alignRight={isMyMessage}
+    />
+  );
   const fruits = Array.isArray(item.fruits) ? item.fruits : [];
   const hasFruits = fruits.length > 0;
   const totalFruitValue = hasFruits
@@ -108,6 +123,13 @@ const PrivateMessageRow = memo(({
       optionWrapper: styles.menuOption,
       optionText: styles.menuOptionText,
     }}>
+      {reactable && (
+        <DmReactionMenuRow
+          onPick={(emoji) => actions.react(item, emoji)}
+          myReaction={myReaction}
+          isDarkMode={isDarkMode}
+        />
+      )}
       <MenuOption onSelect={() => actions.copy(item)}>
         <Text style={styles.menuOptionText}>{t('chat.copy')}</Text>
       </MenuOption>
@@ -133,6 +155,7 @@ const PrivateMessageRow = memo(({
   if (item.tradeOffer) {
     return (
       <>
+        <View>
         <View style={[offerStyles.wrap, isMyMessage ? offerStyles.mine : offerStyles.theirs, highlighted && offerStyles.highlighted]}>
           <Menu>
             <MenuTrigger
@@ -169,6 +192,8 @@ const PrivateMessageRow = memo(({
             )}
           </View>
         </View>
+        {reactionBadges}
+        </View>
         {dateLabel !== null && (
           <View style={offerStyles.dateWrap}>
             <View style={[offerStyles.datePill, isDarkMode ? offerStyles.datePillDark : offerStyles.datePillLight]}>
@@ -184,6 +209,7 @@ const PrivateMessageRow = memo(({
 
   return (
     <>
+      <View>
       <View
         style={[
           isMyMessage
@@ -335,6 +361,8 @@ const PrivateMessageRow = memo(({
           </View>
         </View>
       </View>
+      {reactionBadges}
+      </View>
       {dateLabel !== null && (
         <View style={{ alignItems: 'center', marginVertical: 8 }}>
           <View style={{
@@ -372,6 +400,7 @@ const PrivateMessageList = ({
   isAdmin,
   otherLastRead,
   onDeleteAllChat,
+  onReaction, // (message, emoji) => void — DM emoji reactions; null hides them
   onOfferAction, // (message, action) => Promise — counter offer status buttons
 }) => {
   const { theme, isAdmin: globalIsAdmin, api, freeTranslation, proGranted } = useGlobalState();
@@ -483,6 +512,11 @@ const PrivateMessageList = ({
       initialIndex: 0,
     }),
     offerAction: (item, action) => (onOfferAction ? onOfferAction(item, action) : undefined),
+    react: (item, emoji) => {
+      if (!onReaction) return;
+      triggerHapticFeedback('impactLight');
+      onReaction(item, emoji);
+    },
   };
   const actions = useMemo(() => ({
     copy: (m) => actionsRef.current.copy(m),
@@ -492,6 +526,7 @@ const PrivateMessageList = ({
     scrollTo: (id) => actionsRef.current.scrollTo(id),
     openImage: (url) => actionsRef.current.openImage(url),
     offerAction: (m, a) => actionsRef.current.offerAction(m, a),
+    react: (m, e) => actionsRef.current.react(m, e),
   }), []);
 
   const showReceipts = localState?.showReadReceipts ?? true;
@@ -530,6 +565,8 @@ const PrivateMessageList = ({
         canDeleteAll={canDeleteAll}
         t={t}
         actions={actions}
+        userId={userId}
+        canReact={!!onReaction}
       />
     );
   };

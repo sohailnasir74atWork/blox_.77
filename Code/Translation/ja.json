@@ -547,7 +547,8 @@
       "limit_body": "無料で選べるフルーツは3つまでです。もっと選ぶにはProにするか、入荷通知を購入してください。",
       "ok": "OK",
       "refresh": "更新"
-    }
+    },
+    "restock_at": "{{time}}に更新"
   },
   "trade": {
     "roblox_verified_locked": "認証済みのRoblox名です。変更するには、設定で新しい名前を認証してください。",
@@ -694,7 +695,10 @@
       "reopen_trade": "再開",
       "traded_badge": "取引済み — 受付終了",
       "mark_traded_title": "この取引を完了にしますか？",
-      "mark_traded_msg": "受付終了と全員に表示されます。あとで再開できます。"
+      "mark_traded_msg": "受付終了と全員に表示されます。あとで再開できます。",
+      "search_without": "除外…",
+      "search_min_value": "最小 (例 100m)",
+      "search_max_value": "最大 (例 1b)"
     },
     "my_trades_title": "自分のトレード",
     "following_trades_title": "フォロー中のトレード",
@@ -1068,7 +1072,11 @@
       "no_group_info": "グループ情報はありません",
       "inactive_delete_in_one": "非アクティブ · {{count}}日後に削除",
       "inactive_delete_in_other": "非アクティブ · {{count}}日後に削除",
-      "inactive_delete_today": "非アクティブ · 今日削除"
+      "inactive_delete_today": "非アクティブ · 今日削除",
+      "pin_group": "グループをピン留め",
+      "unpin_group": "ピン留めを外す",
+      "pin_limit_groups": "ピン留めできるグループは{{max}}個までです。先に1つ外してください。",
+      "search_my_groups_placeholder": "参加中のグループを検索"
     },
     "group_chat_screen": {
       "load_failed": "グループを読み込めませんでした",

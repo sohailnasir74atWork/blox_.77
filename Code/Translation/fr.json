@@ -547,7 +547,8 @@
             "limit_body": "Avec le compte gratuit, tu peux choisir jusqu’à 3 fruits. Passe à Pro ou achète le notificateur pour en choisir plus.",
             "ok": "OK",
             "refresh": "ACTUALISER"
-        }
+        },
+        "restock_at": "à {{time}}"
     },
     "trade": {
         "search_placeholder": "Rechercher",
@@ -693,7 +694,10 @@
             "mark_traded_msg": "Tout le monde verra qu’il n’est plus disponible. Tu peux le rouvrir plus tard.",
             "no_trades": "Aucun échange trouvé",
             "you_total": "TOI {{value}}",
-            "me_total": "MOI {{value}}"
+            "me_total": "MOI {{value}}",
+            "search_without": "Sans…",
+            "search_min_value": "Min (ex. 100m)",
+            "search_max_value": "Max (ex. 1b)"
         },
         "my_trades_title": "Mes échanges",
         "following_trades_title": "Échanges des abonnements",
@@ -1068,7 +1072,11 @@
             "no_group_info": "Aucune information sur le groupe.",
             "inactive_delete_in_one": "Inactif · supprimé dans {{count}} jour",
             "inactive_delete_in_other": "Inactif · supprimé dans {{count}} jours",
-            "inactive_delete_today": "Inactif · supprimé aujourd'hui"
+            "inactive_delete_today": "Inactif · supprimé aujourd'hui",
+            "pin_group": "Épingler le groupe",
+            "unpin_group": "Désépingler le groupe",
+            "pin_limit_groups": "Tu peux épingler jusqu’à {{max}} groupes. Désépingles-en un d’abord.",
+            "search_my_groups_placeholder": "Chercher dans mes groupes"
         },
         "group_chat_screen": {
             "load_failed": "Impossible de charger le groupe",

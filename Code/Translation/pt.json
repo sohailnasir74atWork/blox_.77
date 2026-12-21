@@ -549,7 +549,8 @@
       "limit_body": "Como usuário grátis, você pode selecionar até 3 frutas. Assine o Pro ou compre o notificador para escolher mais.",
       "ok": "OK",
       "refresh": "ATUALIZAR"
-    }
+    },
+    "restock_at": "às {{time}}"
   },
   "trade": {
     "roblox_verified_locked": "Seu nome do Roblox verificado. Para mudar, verifique um novo nome nas Configurações.",
@@ -696,7 +697,10 @@
       "reopen_trade": "Reabrir",
       "traded_badge": "Trocado — não está mais disponível",
       "mark_traded_title": "Marcar esta troca como feita?",
-      "mark_traded_msg": "Todos vão ver que ela não está mais disponível. Você pode reabrir depois."
+      "mark_traded_msg": "Todos vão ver que ela não está mais disponível. Você pode reabrir depois.",
+      "search_without": "Sem…",
+      "search_min_value": "Mín (ex. 100m)",
+      "search_max_value": "Máx (ex. 1b)"
     },
     "my_trades_title": "Minhas trocas",
     "following_trades_title": "Trocas de quem sigo",
@@ -1071,7 +1075,11 @@
       "no_group_info": "Não há informações sobre o grupo.",
       "inactive_delete_in_one": "Inativo · excluído em {{count}} dia",
       "inactive_delete_in_other": "Inativo · excluído em {{count}} dias",
-      "inactive_delete_today": "Inativo · excluído hoje"
+      "inactive_delete_today": "Inativo · excluído hoje",
+      "pin_group": "Fixar grupo",
+      "unpin_group": "Desafixar grupo",
+      "pin_limit_groups": "Você pode fixar até {{max}} grupos. Desafixe um primeiro.",
+      "search_my_groups_placeholder": "Buscar nos meus grupos"
     },
     "group_chat_screen": {
       "load_failed": "Não foi possível carregar o grupo",

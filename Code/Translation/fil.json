@@ -549,7 +549,8 @@
       "limit_body": "Hanggang 3 prutas lang ang puwedeng piliin ng libreng user. Mag-upgrade sa Pro o bumili ng notifier para makapili pa.",
       "ok": "Sige",
       "refresh": "I-REFRESH"
-    }
+    },
+    "restock_at": "sa {{time}}"
   },
   "trade": {
     "roblox_verified_locked": "Ang iyong verified na Roblox name. Para palitan, mag-verify ng bagong pangalan sa Settings.",
@@ -696,7 +697,10 @@
       "reopen_trade": "Buksan muli",
       "traded_badge": "Na-trade na — hindi na available",
       "mark_traded_title": "Markahan ang trade na ito bilang tapos?",
-      "mark_traded_msg": "Makikita ng lahat na hindi na ito available. Puwede mo itong buksan muli mamaya."
+      "mark_traded_msg": "Makikita ng lahat na hindi na ito available. Puwede mo itong buksan muli mamaya.",
+      "search_without": "Wala ang…",
+      "search_min_value": "Min (hal. 100m)",
+      "search_max_value": "Max (hal. 1b)"
     },
     "my_trades_title": "Mga Trade Ko",
     "following_trades_title": "Mga Trade ng Sinusubaybayan Ko",
@@ -1070,7 +1074,11 @@
       "no_group_info": "Walang impormasyon tungkol sa grupo.",
       "inactive_delete_in_one": "Hindi aktibo · buburahin sa {{count}} araw",
       "inactive_delete_in_other": "Hindi aktibo · buburahin sa {{count}} araw",
-      "inactive_delete_today": "Hindi aktibo · buburahin ngayon"
+      "inactive_delete_today": "Hindi aktibo · buburahin ngayon",
+      "pin_group": "I-pin ang grupo",
+      "unpin_group": "I-unpin ang grupo",
+      "pin_limit_groups": "Hanggang {{max}} grupo lang ang ma-pin mo. Mag-unpin muna ng isa.",
+      "search_my_groups_placeholder": "Hanapin sa mga grupo ko"
     },
     "group_chat_screen": {
       "load_failed": "Hindi ma-load ang grupo",

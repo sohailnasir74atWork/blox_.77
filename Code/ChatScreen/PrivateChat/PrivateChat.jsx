@@ -52,7 +52,9 @@ import {
   sendPrivateMessage as sbSendPrivateMessage,
   softDeleteAllInChat as sbSoftDeleteAllInChat,
   newClientMsgId as newPvtClientMsgId,
+  setPrivateReaction,
 } from '../../Supabase/privateMessagesBackend';
+import { withReaction } from './dmReactions';
 import {
   isTradeOffer,
   offerFallbackText,
@@ -938,6 +940,30 @@ const PrivateChatScreen = ({ route, bannedUsers, isDrawerVisible, setIsDrawerVis
   // reply message from whoever acts; the card's status is the fold of those
   // replies (earliest valid one wins a race). The optimistic bubble lands in
   // the list at once, so the card updates without waiting for the server.
+  // ── DM emoji reactions (player suggestion 2026-12-20) ────────────────
+  // Stored on the message row (supabase/068_private_reactions.sql); the
+  // other player gets it through the UPDATE stream this screen already has.
+  // Optimistic; reverted if the server refuses.
+  const handleReaction = useCallback(async (message, emoji) => {
+    const id = message?.id;
+    if (!id || !emoji || !myUserId || message?._optimistic) return;
+    const current = messagesRef.current.find((m) => m?.id === id);
+    const before = current?.reactions || null;
+    const { next, value } = withReaction(before, myUserId, emoji);
+    const apply = (map) => setMessages((prev) => (Array.isArray(prev)
+      ? prev.map((m) => (m?.id === id ? { ...m, reactions: map } : m))
+      : prev));
+    apply(next);
+    try {
+      const saved = await setPrivateReaction(id, value);
+      apply(saved && Object.keys(saved).length ? saved : null);
+    } catch (error) {
+      console.warn('[PrivateChat] reaction failed:', error?.message);
+      apply(before);
+      showErrorMessage(t('chat.error'), t('chat.reaction_failed'));
+    }
+  }, [myUserId, t]);
+
   const handleOfferAction = useCallback(async (message, action) => {
     const offer = message?.tradeOffer;
     if (!isTradeOffer(offer) || !message?.id || !myUserId || message._optimistic) return;
@@ -1080,7 +1106,8 @@ const PrivateChatScreen = ({ route, bannedUsers, isDrawerVisible, setIsDrawerVis
         setMessages(prev => prev.filter(m => m?.id !== msg.id));
         return;
       }
-      // Other UPDATE shapes (edit, etc.) — not used today; merge if/when added.
+      // DM emoji reactions (068) arrive as an UPDATE of the reactions column.
+      setMessages(prev => prev.map(m => (m?.id === msg.id ? { ...m, reactions: msg.reactions || null } : m)));
     };
 
     const handleDelete = (id) => {
@@ -1223,6 +1250,7 @@ const PrivateChatScreen = ({ route, bannedUsers, isDrawerVisible, setIsDrawerVis
                 chatKey={chatKey}
                 otherLastRead={otherLastRead}
                 onOfferAction={handleOfferAction}
+                onReaction={isChatUnavailable || isBanned ? null : handleReaction}
               />
             )}
 

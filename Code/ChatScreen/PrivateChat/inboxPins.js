@@ -18,12 +18,14 @@ try {
 
 export const MAX_PINS = 5;
 
-const keyFor = (uid) => `inboxPins:${uid}`;
+// `ns` keeps separate lists: 'inboxPins' (DMs, the default) and 'groupPins'
+// (Groups tab, 2026-12-20). Same rules and cap for both.
+const keyFor = (uid, ns = 'inboxPins') => `${ns}:${uid}`;
 
-export function loadPins(uid) {
+export function loadPins(uid, ns) {
   if (!uid) return {};
   try {
-    const raw = storage?.getString(keyFor(uid));
+    const raw = storage?.getString(keyFor(uid, ns));
     const parsed = raw ? JSON.parse(raw) : {};
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
     const out = {};
@@ -36,22 +38,23 @@ export function loadPins(uid) {
   }
 }
 
-export function savePins(uid, pins) {
+export function savePins(uid, pins, ns) {
   if (!uid) return;
-  try { storage?.set(keyFor(uid), JSON.stringify(pins || {})); } catch (_) {}
+  try { storage?.set(keyFor(uid, ns), JSON.stringify(pins || {})); } catch (_) {}
 }
 
 // Pinned chats first (newest pin on top), then the rest in their own order.
-export function orderWithPins(chats, pins) {
+// `idOf` reads a row's id: the DM partner by default, groupId for groups.
+export function orderWithPins(chats, pins, idOf = (c) => c.otherUserId) {
   if (!Array.isArray(chats) || !pins || Object.keys(pins).length === 0) return chats;
   const pinned = [];
   const rest = [];
   for (const chat of chats) {
-    if (chat && pins[chat.otherUserId]) pinned.push(chat);
+    if (chat && pins[idOf(chat)]) pinned.push(chat);
     else rest.push(chat);
   }
   if (pinned.length === 0) return chats;
-  pinned.sort((a, b) => pins[b.otherUserId] - pins[a.otherUserId]);
+  pinned.sort((a, b) => pins[idOf(b)] - pins[idOf(a)]);
   return pinned.concat(rest);
 }
 
@@ -89,11 +92,11 @@ export function dropPins(pins, partnerIds) {
 }
 
 // Pins for the signed-in account. Switching account reads that account's list.
-export function useInboxPins(uid) {
-  const [state, setState] = useState(() => ({ uid, pins: loadPins(uid) }));
+export function useInboxPins(uid, ns) {
+  const [state, setState] = useState(() => ({ uid, pins: loadPins(uid, ns) }));
   let pins = state.pins;
   if (state.uid !== uid) {
-    pins = loadPins(uid);
+    pins = loadPins(uid, ns);
     setState({ uid, pins });
   }
   const pinsRef = useRef(pins);
@@ -104,9 +107,9 @@ export function useInboxPins(uid) {
   const commit = useCallback((next) => {
     if (next === pinsRef.current) return;
     pinsRef.current = next;
-    savePins(uidRef.current, next);
+    savePins(uidRef.current, next, ns);
     setState({ uid: uidRef.current, pins: next });
-  }, []);
+  }, [ns]);
 
   return { pins, pinsRef, commit };
 }
